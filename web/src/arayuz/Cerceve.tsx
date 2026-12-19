@@ -94,8 +94,8 @@ export function Cerceve({ children }: { children: ReactNode }) {
         // Figma "Üst yüzen hap". `relative` burada: açılır paneller bu kutuya göre yerleşir.
         <header className={`relative mx-auto w-full max-w-[1440px] px-3 py-2.5 sm:px-6 ${akis ? "min-[390px]:max-sm:px-9" : ""}`}>
           <div className={`flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[29px] border border-cizgi bg-yuzey px-3 py-[5px] lg:px-12 ${akis
-            // Telefonda akış ekranı: Figma'daki gibi 50 px'lik tek satır, içte boşluk yok.
-            ? "max-sm:min-h-[50px] max-sm:gap-x-2 max-sm:px-0 max-sm:py-[2px] max-[389px]:gap-x-0.5"
+            // Telefonda akış ekranı: Figma'daki gibi 50 px'lik tek satır; 3 px boşluk köşedekileri hapın içinde tutar.
+            ? "max-sm:min-h-[50px] max-sm:gap-x-2 max-sm:px-0 min-[360px]:max-sm:px-[3px] max-sm:py-[2px] max-[389px]:gap-x-0.5"
             : "max-sm:py-[3px] max-sm:pr-1 max-sm:pl-2"}`}>
             <Link href="/" className="flex min-h-11 items-center gap-2.5 text-xl leading-[26px] font-bold max-[389px]:gap-1.5">
               <span className="grid size-[34px] place-items-center rounded-[9px] bg-birincil text-birincil-ustu"><Simge ad="kopru" /></span>
