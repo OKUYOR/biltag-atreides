@@ -37,6 +37,8 @@ class KayitliSaglayici:
         self._kilit = threading.Lock()
 
     def tamamla(self, istek: LlmIstegi) -> str:
+        if getattr(self.ic, "oynatim", False):
+            return self.ic.tamamla(istek)  # kayıttan oynatma: veri dışarı gitmedi, kayıt yok
         baslangic = time.perf_counter()
         try:
             yanit = self.ic.tamamla(istek)

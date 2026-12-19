@@ -7,6 +7,7 @@ ifadesini yazar, cevabı ve karşılaştırmayı `app.denetim` yapar.
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -16,7 +17,9 @@ from app.denetim import GecersizIfade, denetle, hesapla
 from app.llm import LlmGecersizYanit, LlmSaglayici, LlmZamanAsimi
 from app.semalar import IslemCikarmaYaniti, LlmUyarlamaYaniti
 
-from .istem import islem_istegi, uyarlama_istegi
+from .istem import islem_istegi, uyari_istegi, uyarlama_istegi
+
+gunluk = logging.getLogger(__name__)
 
 EN_COK_YENIDEN_URETIM = 2  # V2, FR-36
 DENEME_SAYISI = 1 + EN_COK_YENIDEN_URETIM
@@ -81,6 +84,17 @@ def islem_cikar(saglayici: LlmSaglayici, metin: str) -> IslemSonucu:
     except ValidationError:
         raise LlmGecersizYanit("İşlem çıkarma yanıtı beklenen biçimde değil.") from None
     return IslemSonucu(yanit.islem, yanit.soru_hedefi, yanit.cozulebilir)
+
+
+def uyari_notu_al(saglayici: LlmSaglayici, asil_metin: str, cumleler: Sequence[str]) -> str | None:
+    """Anlam kayması notu (FR-37). Soruyu durdurmaz; çağrı veya yanıt bozuksa not boş kalır."""
+    try:
+        yanit = _json_oku(saglayici.tamamla(uyari_istegi(asil_metin, cumleler)))
+    except Exception as hata:  # isteğe bağlı not hiçbir hatayla uyarlamayı yarıda bırakmaz
+        gunluk.warning("Uyarı notu alınamadı: %s", type(hata).__name__)
+        return None
+    not_ = yanit.get("uyari_notu") if isinstance(yanit, dict) else None
+    return " ".join(not_.split()) or None if isinstance(not_, str) else None
 
 
 def _hesaplanir(islem: str | None) -> bool:

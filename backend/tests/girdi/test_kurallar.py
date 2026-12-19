@@ -89,7 +89,8 @@ _PDF = b"%PDF-1.7\n" + b"\x00" * 20
 
 @pytest.mark.parametrize(
     ("ad", "icerik", "tur"),
-    [("a.pdf", _PDF, "pdf"), ("a.PNG", _PNG, "png"), ("a.jpg", _JPG, "jpeg"), ("a.jpeg", _JPG, "jpeg"), ("a.png", _JPG, "jpeg")],
+    [("a.pdf", _PDF, "pdf"), ("a.PNG", _PNG, "png"), ("a.jpg", _JPG, "jpeg"), ("a.jpeg", _JPG, "jpeg"), ("a.png", _JPG, "jpeg"),
+     ("a.docx", b"PK\x03\x04abc", "docx"), ("a.DOCX", b"PK\x03\x04abc", "docx")],
 )
 def test_dosya_turu_kabul(ad, icerik, tur):
     assert okuyucu.dosya_turunu_bul(ad, icerik) == tur
@@ -98,7 +99,8 @@ def test_dosya_turu_kabul(ad, icerik, tur):
 @pytest.mark.parametrize(
     ("ad", "icerik", "mesaj"),
     [
-        ("odev.docx", b"PK\x03\x04abc", okuyucu.WORD_MESAJI),
+        ("odev.doc", b"PK\x03\x04abc", okuyucu.WORD_MESAJI),
+        ("odev.odt", b"PK\x03\x04abc", okuyucu.WORD_MESAJI),
         ("odev", b"PK\x03\x04abc", okuyucu.WORD_MESAJI),
         ("odev.gif", b"GIF89a", okuyucu.TUR_MESAJI),
         ("sahte.pdf", _PNG, okuyucu.TUR_MESAJI),
