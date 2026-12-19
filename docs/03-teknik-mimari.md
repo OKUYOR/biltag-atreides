@@ -18,7 +18,7 @@
 
 ## Temel tasarım kararları
 1. **LLM dışarıda, OCR ve kayıtlar sunucuda.** Dış API'ye giden istekte öğrenci kimliği yoktur.
-2. **LLM tek bir arayüzün arkasında.** `LLM_SAGLAYICI`, `LLM_TABAN_ADRES`, `LLM_MODEL` ve `LLM_ANAHTAR` ortam değişkenidir.
+2. **LLM tek bir arayüzün arkasında.** `LLM_SAGLAYICI`, `LLM_TABAN_ADRES`, `LLM_MODEL` ve `LLM_ANAHTAR` ortam değişkenidir. Kod OpenAI uyumlu `/chat/completions` ucuna bağlanır (`backend/app/llm`), bu yüzden sağlayıcı değiştirmek yalnızca ayardır. `LLM_SAGLAYICI` sağlayıcının adıdır ve çıktıdaki `uretim.saglayici` için kullanılır. `LLM_TABAN_ADRES` adresin `/chat/completions` öncesidir (ör. `https://.../v1`). Zaman aşımı ve geçersiz yanıt bir deneme sayılır; API'ye ulaşılamazsa hata `LLM_ULASILAMADI` (502) olur.
 3. **Öğretmenin kâğıdı korunur.** Yalnızca soru olarak tanınan metin değişir. Tanınmayan her şey özgün görüntü olarak kalır, böylece yanlış tanıma kâğıdı bozmaz.
 4. **Kararı kod verir.** Model yalnızca metin ve işlem ifadesi üretir; cevabı ve karşılaştırmayı kod yapar.
 5. **Asıl ve uyarlanmış metin ayrı çağrılarda çözümlenir.** Aynı çağrıda verilirse model ikisini birbirine benzetebilir.

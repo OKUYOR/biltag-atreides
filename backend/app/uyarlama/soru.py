@@ -1,0 +1,170 @@
+"""Bir soruyu bir öğrencinin ayarıyla uyarlar: uyarla → işlem çıkar → denetle → yeniden üret.
+
+Kararı model değil kod verir (AGENTS.md kural 2): model yalnızca cümleleri ve işlem
+ifadesini yazar, cevabı ve karşılaştırmayı `app.denetim` yapar.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from pydantic import ValidationError
+
+from app.denetim import GecersizIfade, denetle, hesapla
+from app.llm import LlmGecersizYanit, LlmSaglayici, LlmZamanAsimi
+from app.semalar import IslemCikarmaYaniti, LlmUyarlamaYaniti
+
+from .istem import islem_istegi, uyarlama_istegi
+
+EN_COK_YENIDEN_URETIM = 2  # V2, FR-36
+DENEME_SAYISI = 1 + EN_COK_YENIDEN_URETIM
+
+
+@dataclass(frozen=True)
+class IslemSonucu:
+    """docs/11-ornek-json.md bölüm 3."""
+
+    islem: str
+    soru_hedefi: str
+    cozulebilir: bool
+
+    @property
+    def ifade(self) -> str | None:
+        """Denetime verilecek işlem; metin çözülemiyorsa `None`."""
+        islem = self.islem.strip()
+        return islem if self.cozulebilir and islem else None
+
+
+def _json_oku(ham: str) -> object:
+    """Model yanıtındaki JSON'u okur. Kod bloğu (```json) ve çevresindeki yazı tolere edilir;
+    doğrulamayı Pydantic yapar."""
+    metin = ham.strip()
+    if metin.startswith("```"):
+        metin = metin.split("\n", 1)[1] if "\n" in metin else ""
+        metin = metin.rstrip().removesuffix("```")
+    try:
+        return json.loads(metin)
+    except json.JSONDecodeError:
+        pass
+    bas, son = metin.find("{"), metin.rfind("}")
+    if bas != -1 and son > bas:
+        try:
+            return json.loads(metin[bas : son + 1])
+        except json.JSONDecodeError:
+            pass
+    raise LlmGecersizYanit("Model geçerli JSON döndürmedi.")
+
+
+def uyarla(
+    saglayici: LlmSaglayici,
+    soru_metni: str,
+    siklar: Sequence[str] | None,
+    max_kelime: int,
+    gerekce: str | None = None,
+) -> list[str]:
+    """Soruyu kısa cümlelere böldürür (bölüm 2). Uymayan yanıt `LlmGecersizYanit` olur."""
+    ham = saglayici.tamamla(uyarlama_istegi(soru_metni, siklar, max_kelime, gerekce))
+    try:
+        yanit = LlmUyarlamaYaniti.model_validate(_json_oku(ham))
+    except ValidationError:
+        raise LlmGecersizYanit("Uyarlama yanıtı beklenen biçimde değil.") from None
+    return list(yanit.cumleler)
+
+
+def islem_cikar(saglayici: LlmSaglayici, metin: str) -> IslemSonucu:
+    """Tek bir metnin işlemini çıkarır (bölüm 3). Asıl ve yeni metin için ayrı ayrı çağrılır."""
+    ham = saglayici.tamamla(islem_istegi(metin))
+    try:
+        yanit = IslemCikarmaYaniti.model_validate(_json_oku(ham))
+    except ValidationError:
+        raise LlmGecersizYanit("İşlem çıkarma yanıtı beklenen biçimde değil.") from None
+    return IslemSonucu(yanit.islem, yanit.soru_hedefi, yanit.cozulebilir)
+
+
+def _hesaplanir(islem: str | None) -> bool:
+    if islem is None:
+        return False
+    try:
+        hesapla(islem)
+    except (GecersizIfade, ZeroDivisionError):
+        return False
+    return True
+
+
+def soru_uyarla(
+    saglayici: LlmSaglayici,
+    soru_metni: str,
+    siklar: Sequence[str] | None,
+    max_kelime: int,
+    asil_islem: str | None,
+) -> dict:
+    """Soruyu uyarlar, denetler, gerekirse gerekçeyle en çok 2 kez yeniden üretir.
+
+    `asil_islem` asıl metnin işlemidir; soru başına bir kez `islem_cikar(...).ifade` ile
+    çıkarılır ve her öğrenci için aynı kalır. Zaman aşımı ve geçersiz yanıt bir deneme
+    sayılır; `LlmUlasilamadi` çağırana çıkar.
+
+    Dönüş: `cumleler`, `islem`, `cevap`, `denetim`, `deneme`, `durum`, `gerekce`
+    (uyarlanmış soru nesnesinin bu alanları, bölüm 4-5) ve modelin hata kayıtları `hatalar`.
+    Hiç yanıt alınamazsa `cumleler` ve `denetim` `None` olur, soru "Üretilemedi" gerekçesiyle durur.
+    """
+    asil_kullanilir = _hesaplanir(asil_islem)
+    hatalar: list[str] = []
+    gerekce: str | None = None
+    secilen: dict | None = None
+    deneme = 0
+
+    for deneme in range(1, DENEME_SAYISI + 1):
+        try:
+            cumleler = uyarla(saglayici, soru_metni, siklar, max_kelime, gerekce)
+        except (LlmZamanAsimi, LlmGecersizYanit) as hata:
+            hatalar.append(f"{deneme}. deneme, uyarlama: {hata}")
+            continue
+
+        yeni_islem_hatasi = False
+        try:
+            yeni_islem = islem_cikar(saglayici, " ".join(cumleler)).ifade
+        except (LlmZamanAsimi, LlmGecersizYanit) as hata:
+            hatalar.append(f"{deneme}. deneme, işlem çıkarma: {hata}")
+            yeni_islem, yeni_islem_hatasi = None, True
+
+        sonuc = denetle(soru_metni, asil_islem, cumleler, yeni_islem, siklar, siklar, max_kelime)
+        aday = {"cumleler": cumleler, "islem": yeni_islem, **sonuc}
+        if sonuc["durum"] == "gecti" and sonuc["denetim"]["cumle_uzunlugu"]["gecti"]:
+            return _sonuc(aday, deneme, hatalar)
+
+        # Yalnızca cümlesi uzun kalan deneme, sonradan duran denemeden iyidir.
+        if secilen is None or aday["durum"] == "gecti" or secilen["durum"] != "gecti":
+            secilen = aday
+        if not asil_kullanilir:
+            break  # asıl işlem yokken yeniden üretim sonucu değiştirmez
+        # Geçici hatanın gerekçesi modele yol göstermez; yalnızca denetim gerekçesi gider.
+        gerekce = None if yeni_islem_hatasi else sonuc["gerekce"]
+
+    if secilen is None:
+        return {
+            "cumleler": None,
+            "islem": None,
+            "cevap": None,
+            "denetim": None,
+            "deneme": deneme,
+            "durum": "durduruldu",
+            "gerekce": f"Üretilemedi: {deneme} denemede modelden geçerli yanıt alınamadı.",
+            "hatalar": hatalar,
+        }
+    return _sonuc(secilen, deneme, hatalar)
+
+
+def _sonuc(aday: dict, deneme: int, hatalar: list[str]) -> dict:
+    return {
+        "cumleler": aday["cumleler"],
+        "islem": aday["islem"],
+        "cevap": aday["cevap"],
+        "denetim": aday["denetim"],
+        "deneme": deneme,
+        "durum": aday["durum"],
+        "gerekce": aday["gerekce"],
+        "hatalar": hatalar,
+    }
