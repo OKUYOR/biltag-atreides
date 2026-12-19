@@ -44,6 +44,8 @@ Tur bir kapı değildir: beklediğin issue'lar bittiyse, diğerleri geride olsa 
 3. BEP belgesi ekleme (#9; form kalır)
 4. Taranmış PDF (#6)
 
+**Tur 5 kesilirse** #13, #14 ve #15'i GitHub'da "not planned" olarak kapatın. Açık kalırlarsa "en küçük numaralı açık issue" kuralı herkesi onlara götürür. Kapatınca sıradaki iş Tur 6'dır (#16, #17, #18); bu issue'lar Tur 5'i beklemez.
+
 **Kesilmez:** fotoğraftan okuma, denetim, yan yana onay, aynı görünümlü iki kâğıt.
 
 ## Yarışmadan sonra
