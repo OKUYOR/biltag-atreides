@@ -43,6 +43,8 @@ TABLO = {
     ("POST", f"{API}/uyarlanmis-sorular/{{us_id}}/yeniden-uret"): None,
     ("POST", f"{API}/uyarlanmis-sorular/{{us_id}}/asli-kullan"): None,
     ("POST", f"{API}/uyarlanmis-kagitlar/{{uk_id}}/onay"): None,
+    ("POST", f"{API}/uyarlanmis-kagitlar/{{uk_id}}/cozum/oneri"): "oneri",
+    ("POST", f"{API}/uyarlanmis-kagitlar/{{uk_id}}/cozum/oneri/karar"): "oneri_karar",
     ("GET", f"{API}/uyarlanmis-kagitlar/{{uk_id}}/baski"): None,
     ("GET", f"{API}/uyarlanmis-kagitlar/{{uyarlanmis_kagit_id}}/word"): None,
     ("GET", f"{API}/giden-veri"): None,
@@ -81,6 +83,8 @@ def _govde(tur: str | None, akis, ids: dict) -> dict:
         "ayarlar": {"json": AYAR},
         "bep": {"files": {"dosya": ("bep.pdf", b"%PDF-1.4\n%%EOF")}},
         "elle": {"json": {"cumleler": ["Değiştirilmiş cümle."]}},
+        "oneri": {"json": {"isaretler": [{"soru_id": akis.soru_idleri[0], "sonuc": "bos"}]}},
+        "oneri_karar": {"json": {"kabul": True}},
     }[tur]
 
 
