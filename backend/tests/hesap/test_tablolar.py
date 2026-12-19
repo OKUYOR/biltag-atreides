@@ -303,6 +303,19 @@ def test_soru_etiket_atla_ve_bos_islem(motor, db):
     assert db.get(Soru, kurulum["soru"].id).atla is True
 
 
+def test_uyarlanmis_soru_gerekce_bos_olabilir(motor, db):
+    sutunlar = {s["name"]: s for s in inspect(motor).get_columns("uyarlanmis_sorular")}
+    assert sutunlar["gerekce"]["nullable"] is True
+
+    kurulum = _tam_kurulum(db)
+    us = db.get(UyarlanmisSoru, db.execute(text("SELECT id FROM uyarlanmis_sorular")).scalar_one())
+    assert us.gerekce is None
+    us.gerekce = "Sayı kontrolünde durdu: 15 → 51."
+    db.commit()
+    db.expire_all()
+    assert db.get(UyarlanmisSoru, us.id).gerekce == "Sayı kontrolünde durdu: 15 → 51."
+
+
 def test_soru_etiketi_zorunlu(db):
     kurulum = _tam_kurulum(db)
     db.add(Soru(kagit_id=kurulum["kagit"].id, sira=3, asil_metin="Etiketsiz"))
