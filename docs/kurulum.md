@@ -17,10 +17,30 @@ docker compose up --build
 | Değişken | Ne | Not |
 |---|---|---|
 | `BEP_SIFRE_ANAHTARI` | BEP belgelerini diskte şifreleyen anahtar | **Zorunlu.** Boşsa BEP yüklenemez. Üretmek için `openssl rand -base64 32`. Kaybolursa yüklenmiş belgeler açılamaz; kimseyle paylaşmayın ve repoya koymayın |
-| `LLM_SAGLAYICI`, `LLM_TABAN_ADRES`, `LLM_MODEL`, `LLM_ANAHTAR` | Uyarlama için LLM API'si (OpenAI uyumlu) | Boşsa uyarlama "Yapay zekâ hizmetine ulaşılamadı" der; giriş, öğrenci kaydı ve kâğıt yükleme çalışır |
+| `LLM_SAGLAYICI`, `LLM_TABAN_ADRES`, `LLM_MODEL`, `LLM_ANAHTAR` | Uyarlama için LLM API'si (OpenAI uyumlu). Varsayılan EVREN, aşağıya bakın | Boşsa uyarlama "Yapay zekâ hizmetine ulaşılamadı" der; giriş, öğrenci kaydı ve kâğıt yükleme çalışır |
 | `OZGUN_SAAT` | Yüklenen özgün dosyanın sunucuda durduğu süre | Boşsa 24; en çok 24 |
 | `UYARLAMA_ES_ZAMANLI` | Aynı anda giden en çok LLM çağrısı | Boşsa 4. API hız sınırına takılırsanız düşürün |
 | `VERI_KLASORU`, `BACKEND_ADRES` | Docker'da kendiliğinden ayarlanır | Boş bırakın |
+
+### LLM: EVREN
+Uyarlama, Savunma Sanayii Başkanlığı'nın yapay zekâ platformu EVREN üzerinden yapılır ([Karar Kaydı](12-karar-kaydi.md), K20). Model yurt içinde çalışır; dışarı yine yalnızca onaylı soru metni gider.
+
+1. https://evren.ssyz.org.tr adresine e-Devlet ile girin. **API Anahtarları** sayfasından "LLM Çıkarım" anahtarı oluşturun (`evren_llm_...`). Anahtarın son kullanma tarihi vardır; demodan önce bakın.
+2. **Kullanım şartlarını** bir kez onaylayın (**Test Alanı** sayfasındaki anahtar kutusu tek tıkla yapar). Onaylanmazsa her istek `403 terms_not_accepted` döner.
+3. API Anahtarları sayfasında anahtarın satırını açıp **Düşünme modu**nu kapatın. Açıksa model önce uzun uzun düşünür; yavaşlar ve kredi harcar.
+4. `.env`:
+   ```
+   LLM_SAGLAYICI=evren
+   LLM_TABAN_ADRES=https://evren-llmapi.ssyz.org.tr/v1
+   LLM_MODEL=qwen3.8-flash-next
+   LLM_ANAHTAR=<anahtarınız>
+   ```
+5. `docker compose up -d --force-recreate backend`
+
+Notlar:
+- Kullanım kredi bakiyesinden düşer; hafta içi 09:00–18:00 fiyat iki katıdır. Bir ceviz sorusunun sadeleştirmesi yaklaşık 0,0001 kredi tuttu.
+- `deepseek-v4.1-flash` ve `glm-5.3` denendi: 20 soruluk ölçüm 8 dakikada bitmedi, demo için yavaş.
+- `429` (hız sınırı) alınırsa `UYARLAMA_ES_ZAMANLI` düşürülür.
 
 Kayıtlar (veritabanı, şifreli BEP dosyaları) `veri` adlı Docker volume'unda durur ve yeniden başlatmada kalır.
 
@@ -74,5 +94,7 @@ Son çare: dosyayı telefondan değil bilgisayardan yükleyin.
 | `docker compose up` ilk derlemede uzun bekliyor | Normal: Paddle ve OCR modelleri iniyor. İnternet bağlantısını kontrol edin |
 | BEP yüklerken "şifreleme anahtarı tanımlı değil" | `.env` içinde `BEP_SIFRE_ANAHTARI` doldurup `docker compose up -d` yapın |
 | Uyarlarken "Yapay zekâ hizmetine ulaşılamadı" | `.env` içindeki `LLM_*` değerlerini ve interneti denetleyin; `docker compose logs backend` |
+| Günlükte `403 terms_not_accepted` | EVREN kullanım şartları onaylanmamış (yukarıdaki 2. adım) |
+| Günlükte `401 unauthorized` | EVREN anahtarı yanlış veya süresi dolmuş; yeni anahtar oluşturun |
 | Telefondan açılmıyor | Aynı ağda mı, güvenlik duvarı 3000'e izin veriyor mu, ağ cihazları ayırıyor mu (yukarıdaki erişim noktası yolu) |
 | Eski veritabanıyla hata | `docker compose down -v` ile veriyi silip yeniden başlatın |

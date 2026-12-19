@@ -24,6 +24,7 @@
 | K17 | Verdana ayarının yazı tipi | Belgede yoktu; Verdana'nın dağıtım izni yok | Ayarda **Verdana** seçilince kâğıda **DejaVu Sans** basılır (2026-12-19) |
 | K18 | Arayüz tasarımı | İlk rehber görünüm, tema ve hareket tanımlamıyordu | **[Arayüz Tasarımı](moduller/arayuz-tasarimi.md) geçerlidir:** sade arayüz, siyah ve gri tonlar (mavi yok), WCAG 2.2 AA, açık ve koyu tema, ikisinde de yüksek kontrast, OpenDyslexic arayüz ayarı, sayılan animasyonlar, Ayarlar ekranı (2026-12-19) |
 | K19 | Figma ile arayüz belgesi farkı | [Arayüz Tasarımı](moduller/arayuz-tasarimi.md): Figma taslaktır, yazı tipi Andika, mıknatıslı düğme yok | **Figma ile belge çelişirse Figma geçerlidir.** Arayüz yazı tipi Inter; mıknatıslı düğmeler ve ögelerin sırayla geldiği sayfa açılışı eklendi (hareket azaltılınca kapalı); alt haptaki düğmeler 640 px ve üstünde 40 px (Figma'da 46). Diğer K18 kuralları geçerli kalır (2026-12-20) |
+| K20 | LLM sağlayıcısı | K3: "Dış API, sağlayıcı açık". Ölçüm Gemini ücretsiz katmanıyla yapılmıştı | **EVREN, `qwen3.8-flash-next`** (yurt içi, OpenAI uyumlu; kod değişmedi). Bozma setinde tek koşu: yakalanan bozuk 19/20, boşuna durdurulan doğru 0/20, 6 soruluk sayfa 38 sn. Aynı prompt ile Gemini 20/20, 0/20, 61 sn (48 sn'si hız sınırı beklemesi). Kaçan soru (s08), Gemini'nin ilk ölçümünde de kaçmıştı. `deepseek-v4.1-flash` ve `glm-5.3` 20 soruyu 8 dakikada bitiremedi (2026-12-20) |
 
 ## Kararların SRS'te değiştirdiği yerler
 - **FR-05 ve "0 bayt" göstergesi:** LLM dışarıda olduğu için bu iddia doğru olmaz. Yerine giden metni aynen gösteren panel geldi.
