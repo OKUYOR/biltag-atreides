@@ -129,6 +129,7 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
         # aynı kutuda bir sonraki soru başlayınca durulur.
         bitisik = True
         son_satir = ilk.satirlar[-1] if karisik else ilk.tam
+        onceki_oncul = False
         for j in range(bas + 1, len(paragraflar)):
             p = paragraflar[j]
             if p.kutu is not ilk.kutu:
@@ -148,9 +149,14 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
             if siklar:
                 continue  # şıklardan sonra gelen başıboş metin soruya katılmaz
             # "9." ya da "Soru 9:" de noktalamayla biter; metin henüz yoksa ilk metin soruya katılır.
-            if not bitisik or (not metin_yok and son_satir.rstrip().endswith(_CUMLE_SONU)):
+            # Öncül ("I. ...") ve öncüllerden hemen sonraki soru kökü ("ifadelerinden hangileri
+            # doğrudur?") önceki satır noktalamayla bitse de sorunun parçasıdır.
+            oncul = kurallar.oncul_mu(t)
+            cumle_bitti = son_satir.rstrip().endswith(_CUMLE_SONU)
+            if not bitisik or (not metin_yok and cumle_bitti and not oncul and not onceki_oncul):
                 bitisik = False
                 continue
+            onceki_oncul = oncul
             parcalar.append(t)
             paragraf_adresleri.append(j)
             guvenli = guvenli and p.guvenli and not _karisik_mi(p)

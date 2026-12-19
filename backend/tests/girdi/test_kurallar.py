@@ -143,3 +143,49 @@ def test_boyut_siniri_413():
 )
 def test_ocr_buyuk_noktali_i_duzeltmesi(ocr, duzgun):
     assert kural.ocr_buyuk_i_duzelt(ocr) == duzgun
+
+
+# --- Cevabi metinden hesaplanamayan soru -----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "metin",
+    [
+        "Aşağıdaki sütun grafiğinde bir kantinde satılan simit sayıları verilmiştir.",
+        "Grafiğe göre en çok satılan ay ile en az satılan ay arasındaki fark kaçtır?",
+        "Şekildeki üçgenlerin sayısı kaçtır?",
+        "Aşağıdaki saatlerden biri sabah, diğeri öğleden sonrayı göstermektedir.",
+        "Tabloya göre en kalabalık sınıf hangisidir?",
+        "Boyalı kısmı sayı doğrusunda gösteriniz.",
+        "Yukarıda üretim tarihi verilen sütün son kullanma tarihini bulunuz.",
+        "ŞEKİLDEKİ kare sayısı kaçtır?",
+        "Ali'nin yaşı ile ilgili: I. 8'den büyüktür. II. Çift sayıdır. III. 10'dan küçüktür. "
+        "ifadelerinden hangileri doğrudur?",
+        "I) 12 çift sayıdır II) 7 tek sayıdır. Hangileri doğrudur?",
+    ],
+)
+def test_cevap_hesaplanamaz(metin):
+    assert kural.cevap_hesaplanamaz_mi(metin) is True
+
+
+@pytest.mark.parametrize(
+    "metin",
+    [
+        "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?",
+        "Artvin'den saat 14.15'te hareket eden otobüs 23.50'de varmıştır. Yolculuk kaç saat sürmüştür?",
+        "Bir dikdörtgenin kısa kenarı 4 cm, uzun kenarı 9 cm'dir. Çevresi kaç cm'dir?",
+        "I. sırada oturan Ali ile 3. sırada oturan Can arasında kaç sıra vardır?",
+        "Tablet alan Ayşe 300 lira ödedi.",
+    ],
+)
+def test_cevap_hesaplanabilir(metin):
+    assert kural.cevap_hesaplanamaz_mi(metin) is False
+
+
+@pytest.mark.parametrize(
+    ("satir", "beklenen"),
+    [("I. 8'den büyüktür.", True), ("II) Çift sayıdır.", True), ("  III - Tek.", True),
+     ("IV. Dördüncü.", True), ("İlk soru", False), ("Işık 3 saniyede gelir.", False), ("1. Soru", False)],
+)
+def test_oncul_mu(satir, beklenen):
+    assert kural.oncul_mu(satir) is beklenen

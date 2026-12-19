@@ -303,13 +303,13 @@ Kâğıdın `durum` sırası: `metin_onayi` → `metin_onaylandi` → `uyarlaniy
   ]
 }
 ```
-`POST /kagitlar` (`dosya`, `baslik`, `sinif`) → 201. `sayfalar` 4. bölümdeki biçimdedir. `elle_kontrol`, kesir gibi güvenilir okunamayan soruda `true` olur; yalnızca bu yanıtta gelir, kaydedilmez. Böyle soruda `atla` da `true` başlar.
+`POST /kagitlar` (`dosya`, `baslik`, `sinif`) → 201. `sayfalar` 4. bölümdeki biçimdedir. `elle_kontrol`, kesir gibi güvenilir okunamayan soruda `true` olur; yalnızca bu yanıtta gelir, kaydedilmez. Böyle soruda `atla` da `true` başlar. `cevap_hesaplanamaz`, soru metni bir görsele gönderme yapıyorsa ("grafik", "şekil", "tablo", "aşağıdaki"…) ya da öncül içeriyorsa (I., II., III.) `true` olur: cevap metinden hesaplanamaz, denetim cevap yerine metnin korunduğunu denetler. Kaydedilmez, her yanıtta soru metninden hesaplanır; kâğıdı durdurmaz, soruyu atlamaz.
 ```json
 {
   "kagit": { "id": "kagit-001", "baslik": "Çıkarma Problemleri", "sinif": 3, "ders": "matematik", "kaynak": "fotograf", "durum": "metin_onayi", "ozgun_silinme": "2026-12-20T10:05:00Z" },
   "sayfalar": [],
   "sorular": [
-    { "id": "soru-1", "sira": 1, "etiket": "1.", "asil_metin": "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?", "siklar": null, "atla": false, "elle_kontrol": false }
+    { "id": "soru-1", "sira": 1, "etiket": "1.", "asil_metin": "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?", "siklar": null, "atla": false, "elle_kontrol": false, "cevap_hesaplanamaz": false }
   ]
 }
 ```

@@ -182,6 +182,60 @@ def kesir_var_mi(metin: str) -> bool:
     return _KESIR.search(metin) is not None
 
 
+# --- Cevabi metinden hesaplanamayan soru -----------------------------------------------------
+
+# Gorsele gonderme: cevap icin gereken sayilar gorselde durur. Kelime basi aranir (kucuk harfli
+# metinde). "saat" tek basina yazilmaz: "saat 14.15'te" metinden hesaplanir; saat resmi
+# "asagidaki saatler" gibi gonderme ile gelir.
+# Kokler ek alinca degisir (grafik -> grafiğe, şekil -> şekle, resim -> resme): kok kisaltilir.
+GORSEL_SOZLERI = (
+    "grafi",
+    "şekil",
+    "şekl",
+    "tablo",
+    "çizelge",
+    "resim",
+    "resm",
+    "görsel",
+    "sayı doğrusu",
+    "aşağıdaki",
+    "aşağıda",
+    "yukarıdaki",
+    "yukarıda",
+    "yandaki",
+)
+_GORSEL = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(s) for s in GORSEL_SOZLERI) + r")")
+
+# Oncul isareti: satir basinda ya da bosluktan sonra "I." "II)" "III -" ...
+_ONCUL = re.compile(r"(?:^|(?<=\s))(?P<no>I{1,3}|IV|V|VI)\s?[.)\-](?=\s)")
+
+
+def oncul_mu(satir: str) -> bool:
+    """Satir bir oncul ile mi basliyor ("I. 8'den buyuktur.")."""
+
+    eslesme = _ONCUL.match(satir.lstrip())
+    return eslesme is not None
+
+
+def onculleri_bul(metin: str) -> list[str]:
+    """Metindeki oncul numaralari sirasiyla: ["I", "II", "III"]."""
+
+    return [e.group("no") for e in _ONCUL.finditer(metin)]
+
+
+def cevap_hesaplanamaz_mi(metin: str) -> bool:
+    """Cevap soru metninden hesaplanamaz: metin gorsele gonderme yapar ya da oncul icerir.
+
+    Oncul icin en az "I" ve "II" birlikte gerekir; tek basina "I." bir kisaltma olabilir.
+    Isaret kagidi durdurmaz; denetim cevap yerine metnin korundugunu denetler.
+    """
+
+    if _GORSEL.search(turkce_kucuk(metin)):
+        return True
+    onculler = onculleri_bul(metin)
+    return "I" in onculler and "II" in onculler
+
+
 # --- OCR'in buyuk noktali I hatasi -------------------------------------------------------------
 
 # latin_PP-OCRv5_mobile_rec buyuk noktali I'yi cogu zaman kucuk "i" okur ("Iki" -> "iki").
