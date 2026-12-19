@@ -136,11 +136,16 @@ def kagit_olustur(
     kagit_id = uuid4_metni()
     soru_kimlikleri = {s.sira: uuid4_metni() for s in okuma.sorular}
     elle_kontrol = {soru_kimlikleri[s.sira]: s.elle_kontrol for s in okuma.sorular}
-    sayfalar = _sayfalari_kur(kagit_id, okuma, soru_kimlikleri)
+    # Word kaynakli kagitta sayfa parcasi yoktur: sayfalar null (docs/11, bolum 4).
+    sayfalar = _sayfalari_kur(kagit_id, okuma, soru_kimlikleri) or None
 
     veri = ayarlar.veri_klasoru
     ozgun_yol = saklama.dosyalari_yaz(veri, kagit_id, icerik, tur, okuma.goruntuler, okuma.dpi)
     try:
+        if okuma.word_eslesme is not None:
+            from app.word import servis as word_servis
+
+            word_servis.eslesmeyi_yaz(veri, kagit_id, okuma.word_eslesme, soru_kimlikleri)
         kagit = Kagit(
             id=kagit_id,
             ogretmen_id=ogretmen.id,
