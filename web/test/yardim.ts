@@ -3,7 +3,7 @@ import path from "node:path";
 import { createCanvas, loadImage, type Canvas } from "@napi-rs/canvas";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
-import type { Baski, Sayfa } from "../src/api/tipler";
+import type { Baski, Kaynak, Sayfa } from "../src/api/tipler";
 import { kagidiHazirla, type HazirKagit } from "../src/kagit/hazirla";
 import { KagitPdf, yaziTipiniKaydet } from "../src/kagit/KagitPdf";
 import { yaziTipiAc } from "../src/kagit/olcum";
@@ -24,8 +24,8 @@ export async function goruntuleriAc(kagitId: string, sayfalar: Sayfa[]): Promise
   );
 }
 
-export async function hazirla(baski: Baski, sayfalar: Sayfa[]): Promise<HazirKagit> {
-  return kagidiHazirla({ baski, sayfalar, goruntuler: await goruntuleriAc(baski.kagit.id, sayfalar), font, tuvalAc });
+export async function hazirla(baski: Baski, sayfalar: Sayfa[], kaynak: Kaynak = "pdf"): Promise<HazirKagit> {
+  return kagidiHazirla({ baski, kaynak, sayfalar, goruntuler: await goruntuleriAc(baski.kagit.id, sayfalar), font, tuvalAc });
 }
 
 export const pdfUret = (kagit: HazirKagit): Promise<Buffer> =>

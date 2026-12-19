@@ -30,7 +30,7 @@ export class SayfaYokHatasi extends Error {
 }
 
 export async function kagitPdfUret(api: Api, kagitId: string, uyarlanmisKagitId: string): Promise<{ blob: Blob; ad: string }> {
-  const [{ sayfalar }, baski] = await Promise.all([api.kagit(kagitId), api.baski(uyarlanmisKagitId)]);
+  const [{ kagit: ozgun, sayfalar }, baski] = await Promise.all([api.kagit(kagitId), api.baski(uyarlanmisKagitId)]);
   if (!sayfalar) throw new SayfaYokHatasi();
 
   const [font, goruntuler] = await Promise.all([
@@ -38,7 +38,7 @@ export async function kagitPdfUret(api: Api, kagitId: string, uyarlanmisKagitId:
     Promise.all(sayfalar.map(async (s) => [s.no, await createImageBitmap(await api.sayfaGorseli(s.gorsel))] as const)),
   ]);
   try {
-    const kagit = kagidiHazirla({ baski, sayfalar, goruntuler: new Map(goruntuler), font, tuvalAc });
+    const kagit = kagidiHazirla({ baski, kaynak: ozgun.kaynak, sayfalar, goruntuler: new Map(goruntuler), font, tuvalAc });
     yaziTipiniKaydet(YAZI_TIPI);
     const belge = createElement(KagitPdf, { kagit }) as Parameters<typeof pdf>[0];
     // Dosya adında öğrenci adı bulunmaz.

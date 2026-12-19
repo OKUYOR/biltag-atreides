@@ -11,12 +11,13 @@ const DPI = 300;
 const cm = (mm: number) => Math.round((mm * DPI) / 25.4);
 
 async function belgeKur(kagitId: string, no: number, degistir: (b: Baski) => void = () => {}) {
-  const sayfalar = (await sahteApi.kagit(kagitId)).sayfalar!;
+  const { kagit: ust, ...sonuc } = await sahteApi.kagit(kagitId);
+  const sayfalar = sonuc.sayfalar!;
   const baski = await sahteApi.baski(`uk-${kagitId}-${no}`);
   degistir(baski);
-  const kagit = await hazirla(baski, sayfalar);
+  const kagit = await hazirla(baski, sayfalar, ust.kaynak);
   const pdf = await pdfUret(kagit);
-  return { baski, sayfalar, kagit, pdf, belge: await pdfAc(pdf) };
+  return { baski, sayfalar, kaynak: ust.kaynak, kagit, pdf, belge: await pdfAc(pdf) };
 }
 
 describe.each([["kagit-001", 1], ["kagit-001", 2], ["kagit-002", 1], ["kagit-002", 2]] as const)("%s, □%i", (id, no) => {
@@ -48,7 +49,7 @@ describe.each([["kagit-001", 1], ["kagit-001", 2], ["kagit-002", 1], ["kagit-002
     for (const o of ogrenciler) expect(basilan.join(" ")).not.toContain(o.ad);
   });
 
-  test("korunan parçalar ve değişmeyen sorular özgünle piksel piksel aynı kesilir ve yerine basılır", async () => {
+  test("korunan parçalar ve değişmeyen sorular özgündeki gibi basılır (PDF kaynağında piksel piksel)", async () => {
     const ozgunler = new Map(await Promise.all(k.sayfalar.map(async (s) => [s.no, await loadImage(sahteSayfaDosyasi(id, s.no))] as const)));
     const degisen = new Set(k.baski.sorular.filter((s) => s.degisti).map((s) => s.soru_id));
     const beklenen = k.sayfalar.flatMap((s) => s.parcalar.filter((p) => p.tur === "koru" || !degisen.has(p.soru_id)).map((p) => ({ s, p })));
@@ -66,8 +67,14 @@ describe.each([["kagit-001", 1], ["kagit-001", 2], ["kagit-002", 1], ["kagit-002
       const adaylar = basilan.filter(({ o }) => o.x_mm === p.x_mm && o.genislik_mm === p.genislik_mm && o.yukseklik_mm === p.yukseklik_mm && o.y_mm >= p.y_mm - 300);
       const eslesen = await Promise.all(adaylar.map(async ({ o, i }) => {
         const png = createCanvas(a.genislik, a.yukseklik).getContext("2d");
-        png.drawImage(await loadImage(o.png), 0, 0);
-        return Buffer.compare(Buffer.from(png.getImageData(0, 0, a.genislik, a.yukseklik).data), Buffer.from(ozgunVeri)) === 0 ? { o, i } : null;
+        png.drawImage(await loadImage(o.src), 0, 0);
+        const kesilen = png.getImageData(0, 0, a.genislik, a.yukseklik).data;
+        expect(o.src.startsWith(k.kaynak === "fotograf" ? "data:image/jpeg" : "data:image/png")).toBe(true);
+        // JPEG küçük sapma yapar: piksel başına ortalama fark 255'te 2'yi geçmemeli.
+        const ayni = k.kaynak === "fotograf"
+          ? kesilen.reduce((t, d, j) => t + Math.abs(d - ozgunVeri[j]!), 0) / kesilen.length < 2
+          : Buffer.compare(Buffer.from(kesilen), Buffer.from(ozgunVeri)) === 0;
+        return ayni ? { o, i } : null;
       }));
       const bulunan = eslesen.find((e) => e !== null);
       expect(bulunan, `${p.id} kesilen görüntü`).toBeTruthy();

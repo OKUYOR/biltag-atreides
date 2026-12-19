@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Parca, Sayfa } from "../src/api/tipler";
 import { rastgele } from "./rastgele";
-import { type CiktiSayfasi, ISARET, KENAR_MM, SigmayanParcaHatasi, isaretYeri, yerlestir } from "../src/kagit/yerlesim";
+import { type CiktiSayfasi, ISARET, ISLEM_YERI_MM, KENAR_MM, SigmayanParcaHatasi, isaretYeri, yerlestir } from "../src/kagit/yerlesim";
 
 type Yer = [x: number, y: number, genislik: number, yukseklik: number];
 const koru = (id: string, [x_mm, y_mm, genislik_mm, yukseklik_mm]: Yer, sabit = false): Parca => ({
@@ -58,19 +58,19 @@ describe("kayma kuralı", () => {
     koru("baslik", [10, 10, 190, 20]),
     soru("sol1", [10, 40, 60, 10]), koru("solresim", [72, 38, 28, 20]), soru("sol2", [10, 90, 90, 10]),
     koru("sagikon", [110, 38, 12, 12]), soru("sag1", [125, 40, 75, 10]), soru("sag2", [110, 90, 90, 10]),
-    koru("sagresim2", [150, 200, 50, 20]), soru("sag3", [110, 200, 38, 10]),
-    koru("alt", [10, 270, 190, 8]),
+    koru("sagresim2", [150, 180, 50, 20]), soru("sag3", [110, 180, 38, 10]),
+    koru("alt", [10, 215, 190, 8]),
   ]);
 
   test("iki sütunda bir sütun uzayınca diğeri kıpırdamaz", () => {
     const sol = yerler(diz([ikiSutun], { sol1: 30 }));
-    expect(sol).toMatchObject({ solresim: [0, 38], sol2: [0, 110], sagikon: [0, 38], sag1: [0, 40], sag2: [0, 90], sag3: [0, 200], sagresim2: [0, 200] });
+    expect(sol).toMatchObject({ solresim: [0, 38], sol2: [0, 110], sagikon: [0, 38], sag1: [0, 40], sag2: [0, 90], sag3: [0, 180], sagresim2: [0, 180] });
     const sag = yerler(diz([ikiSutun], { sag1: 30 }));
-    expect(sag).toMatchObject({ sol1: [0, 40], solresim: [0, 38], sol2: [0, 90], sagikon: [0, 38], sag2: [0, 110], sag3: [0, 220], sagresim2: [0, 220] });
+    expect(sag).toMatchObject({ sol1: [0, 40], solresim: [0, 38], sol2: [0, 90], sagikon: [0, 38], sag2: [0, 110], sag3: [0, 200], sagresim2: [0, 200] });
   });
 
   test("iki sütunun altındaki geniş parça uzun olan sütuna göre iner", () => {
-    expect(yerler(diz([ikiSutun], { sol1: 13, sag1: 15 })).alt).toEqual([0, 275]);
+    expect(yerler(diz([ikiSutun], { sol1: 13, sag1: 15 })).alt).toEqual([0, 220]);
   });
 });
 
@@ -113,6 +113,26 @@ describe("taşma", () => {
 
   test("boş sayfaya da sığmayan parçada açık hata verilir", () => {
     expect(() => diz([tekSutun], { q1: 290 })).toThrow(SigmayanParcaHatasi);
+  });
+});
+
+describe("en alttaki sorunun işlem yeri", () => {
+  const s = (y: number) => sayfa([soru("q1", [15, 40, 180, 10]), soru("q2", [15, y, 180, 10])]);
+
+  test(`özgün boşluğun en çok ${ISLEM_YERI_MM} mm'si korunur, kalmıyorsa soru ek sayfaya geçer`, () => {
+    // Alt sınır 287: q2 247'de biterse altında 40, 257'de biterse 30 mm kalır.
+    expect(yerler(diz([s(200)], { q1: 47 })).q2).toEqual([0, 237]);
+    expect(yerler(diz([s(200)], { q1: 57 })).q2).toEqual([0, 247]);
+    expect(yerler(diz([s(200)], { q1: 58 })).q2).toEqual([1, KENAR_MM]);
+  });
+
+  test("özgünde zaten dar olan boşluk kadar yer istenir; kenar payı işlem yeri sayılmaz", () => {
+    expect(yerler(diz([s(257)], { q1: 11 })).q2).toEqual([1, KENAR_MM]); // 20 mm vardı, 19 kalırdı
+    expect(yerler(diz([s(270)], { q1: 15 })).q2).toEqual([0, 275]); // 7 mm kenardı
+  });
+
+  test("boş sayfaya işlem yeriyle sığmayan metin hata vermez", () => {
+    expect(yerler(diz([s(200)], { q2: 265 }))).toEqual({ q1: [0, 40], q2: [1, KENAR_MM] });
   });
 });
 

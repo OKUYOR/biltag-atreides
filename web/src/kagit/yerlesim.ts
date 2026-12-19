@@ -6,6 +6,11 @@ import type { Parca, Sayfa } from "../api/tipler";
 export const KENAR_MM = 10;
 /** İçerik ile altındaki `sabit` parça arasında kalan en az boşluk. */
 const SABIT_BOSLUK_MM = 2;
+/**
+ * En alttaki sorunun altında korunan işlem yeri: özgün boşluk, en çok ISLEM_YERI_MM.
+ * KENAR_MM'den küçük boşluk işlem yeri değil, sayfa kenarı sayılır.
+ */
+export const ISLEM_YERI_MM = 30;
 /** Ölçülerdeki yuvarlama payı. */
 const PAY = 0.05;
 
@@ -42,6 +47,8 @@ interface Oge {
   y: number;
   boy: number;
   yeniBoy: number;
+  /** Altında başka parça yoksa korunacak işlem yeri, varsa 0. */
+  islemYeri: number;
 }
 
 const yatayCakisir = (a: Oge, b: Oge) => a.x < b.sag - PAY && b.x < a.sag - PAY;
@@ -108,7 +115,7 @@ function akit(ogeler: Oge[], bag: Map<Oge, Oge>, sayfa: Sayfa, altSinir: number,
   const tasan = new Set(
     sira.filter((o) => {
       const oynamadi = yer.get(o)! - o.y < PAY && o.yeniBoy - o.boy < PAY;
-      return (ek || !oynamadi) && yer.get(o)! + o.yeniBoy > altSinir + PAY;
+      return (ek || !oynamadi) && yer.get(o)! + o.yeniBoy + o.islemYeri > altSinir + PAY;
     }),
   );
   if (tasan.size === 0) return [yer];
@@ -123,7 +130,12 @@ function akit(ogeler: Oge[], bag: Map<Oge, Oge>, sayfa: Sayfa, altSinir: number,
       if (ustundekiler.get(o)!.some((u) => tasan.has(u))) tasan.add(o);
     }
   }
-  if (ek && tasan.size === sira.length) throw new SigmayanParcaHatasi(sayfa.no, ilkTasan.parca);
+  if (ek && tasan.size === sira.length) {
+    // Boş sayfada bile yer yetmiyorsa önce işlem yerinden vazgeçilir; metin hiçbir zaman kırpılmaz.
+    if (sira.every((o) => o.islemYeri === 0)) throw new SigmayanParcaHatasi(sayfa.no, ilkTasan.parca);
+    for (const o of sira) o.islemYeri = 0;
+    return akit(ogeler, bag, sayfa, altSinir, ek);
+  }
 
   // Ek sayfada aynı kurallar, en üstteki parça KENAR_MM'den başlayacak biçimde yeniden uygulanır.
   const kaydir = Math.min(...[...tasan].map((o) => o.y)) - KENAR_MM;
@@ -151,12 +163,19 @@ export function yerlestir(
         y: parca.y_mm,
         boy: parca.yukseklik_mm,
         yeniBoy: Math.max(parca.yukseklik_mm, yeniBoy(sayfa, parca) ?? 0),
+        islemYeri: 0,
       }));
     const altSinir = Math.min(
       sayfa.yukseklik_mm - KENAR_MM,
       ...sabitler.filter((p) => p.y_mm > sayfa.yukseklik_mm / 2).map((p) => p.y_mm - SABIT_BOSLUK_MM),
     );
-    return akit(ogeler, yanResimleriBagla(ogeler), sayfa, altSinir, false).map(
+    const bag = yanResimleriBagla(ogeler);
+    for (const o of ogeler) {
+      const bosluk = altSinir - o.y - o.boy;
+      const enAltta = !bag.has(o) && !ogeler.some((b) => b !== o && b.y > o.y && yatayCakisir(o, b));
+      if (enAltta && bosluk >= KENAR_MM) o.islemYeri = Math.min(bosluk, ISLEM_YERI_MM);
+    }
+    return akit(ogeler, bag, sayfa, altSinir, false).map(
       (yer, i): CiktiSayfasi => ({
         kaynak_no: sayfa.no,
         ek: i > 0,

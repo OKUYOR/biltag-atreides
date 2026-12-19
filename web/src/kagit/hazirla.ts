@@ -1,6 +1,6 @@
 // Baskı verisi + özgün sayfalar → çizilmeye hazır kâğıt. Kendisi veri çekmez.
 import type { Font } from "fontkit";
-import type { Baski, Sayfa } from "../api/tipler";
+import type { Baski, Kaynak, Sayfa } from "../api/tipler";
 import { kirp, type SayfaGoruntusu, type TuvalAc } from "./kirp";
 import { metniOlc, type OlculmusMetin } from "./olcum";
 import { isaretYeri, yerlestir } from "./yerlesim";
@@ -11,7 +11,7 @@ interface Kutu {
   genislik_mm: number;
   yukseklik_mm: number;
 }
-export type CizimOgesi = Kutu & ({ tur: "goruntu"; png: string } | { tur: "metin"; metin: OlculmusMetin });
+export type CizimOgesi = Kutu & ({ tur: "goruntu"; src: string } | { tur: "metin"; metin: OlculmusMetin });
 export interface HazirSayfa {
   genislik_mm: number;
   yukseklik_mm: number;
@@ -25,12 +25,13 @@ export interface HazirKagit {
 
 export function kagidiHazirla(girdi: {
   baski: Baski;
+  kaynak: Kaynak;
   sayfalar: Sayfa[];
   goruntuler: Map<number, SayfaGoruntusu>;
   font: Font;
   tuvalAc: TuvalAc;
 }): HazirKagit {
-  const { baski, sayfalar, goruntuler, font, tuvalAc } = girdi;
+  const { baski, kaynak, sayfalar, goruntuler, font, tuvalAc } = girdi;
   const sorular = new Map(baski.sorular.map((s) => [s.soru_id, s]));
 
   // Değişen soruların metni, her parçanın kendi genişliğine göre ölçülür. Soru birden
@@ -58,7 +59,7 @@ export function kagidiHazirla(girdi: {
   }
 
   const yerlesim = yerlestir(sayfalar, (_, parca) => metinler.get(parca)?.yukseklik_mm);
-  const kaynak = new Map(sayfalar.map((s) => [s.no, s]));
+  const ozgun = new Map(sayfalar.map((s) => [s.no, s]));
   return {
     isaret_no: baski.isaret_no,
     sayfalar: yerlesim.map((cikti) => ({
@@ -72,7 +73,7 @@ export function kagidiHazirla(girdi: {
         if (metin) return [{ ...kutu, tur: "metin", metin }];
         const goruntu = goruntuler.get(kaynak_no);
         if (!goruntu) throw new Error(`${kaynak_no}. sayfanın görüntüsü yok.`);
-        return [{ ...kutu, tur: "goruntu", png: kirp(kaynak.get(kaynak_no)!, parca, goruntu, tuvalAc) }];
+        return [{ ...kutu, tur: "goruntu", src: kirp(ozgun.get(kaynak_no)!, parca, goruntu, kaynak, tuvalAc) }];
       }),
     })),
   };

@@ -26,7 +26,7 @@ export function KagitPdf({ kagit }: { kagit: HazirKagit }) {
               width: pt(oge.genislik_mm),
               height: pt(oge.yukseklik_mm),
             };
-            if (oge.tur === "goruntu") return <Image key={j} src={oge.png} style={kutu} />;
+            if (oge.tur === "goruntu") return <Image key={j} src={oge.src} style={kutu} />;
             const { metin } = oge;
             const satir = (x_mm: number, no: number) => ({
               position: "absolute" as const,

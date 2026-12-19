@@ -3,6 +3,7 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { expect, test } from "vitest";
 import { sahteApi } from "../src/api/sahte/sunucu";
+import type { Sayfa } from "../src/api/tipler";
 import { kagidiHazirla } from "../src/kagit/hazirla";
 import { font, pdfUret, sahteSayfaDosyasi, tuvalAc } from "./yardim";
 import { rastgele } from "./rastgele";
@@ -36,15 +37,23 @@ async function lekelendir(yol: string) {
 }
 
 test("lekeli, fotoğraf benzeri sayfa 10 saniye ve 10 MB sınırının altında kalır", async () => {
-  const sayfalar = (await sahteApi.kagit("kagit-001")).sayfalar!;
+  const { sayfalar, kagit: ust } = await sahteApi.kagit("kagit-001");
+  expect(ust.kaynak).toBe("fotograf");
   const yol = sahteSayfaDosyasi("kagit-001", 1);
-  for (const [ad, goruntu] of [["temiz", await loadImage(yol)], ["lekeli", await lekelendir(yol)]] as const) {
+  const [temiz, lekeli] = [await loadImage(yol), await lekelendir(yol)];
+  // En kötü durum: sayfanın neredeyse tamamı özgün görüntü olarak kalıyor.
+  const dolu: Sayfa[] = [{
+    ...sayfalar![0]!,
+    parcalar: [{ id: "p1", tur: "koru", x_mm: 5, y_mm: 5, genislik_mm: 200, yukseklik_mm: 270, sabit: false }],
+  }];
+  for (const [ad, goruntu, s] of [["temiz", temiz, sayfalar!], ["lekeli", lekeli, sayfalar!], ["lekeli, tamamı korunan", lekeli, dolu]] as const) {
     const basla = performance.now();
-    const kagit = kagidiHazirla({ baski: await sahteApi.baski("uk-kagit-001-1"), sayfalar, goruntuler: new Map([[1, goruntu]]), font, tuvalAc });
-    const kesme = performance.now() - basla;
+    const kagit = kagidiHazirla({
+      baski: await sahteApi.baski("uk-kagit-001-1"), kaynak: ust.kaynak, sayfalar: s, goruntuler: new Map([[1, goruntu]]), font, tuvalAc,
+    });
     const pdf = await pdfUret(kagit);
     const sure = performance.now() - basla;
-    console.log(`${ad}: kesme ${(kesme / 1000).toFixed(2)} sn, toplam ${(sure / 1000).toFixed(2)} sn, ${(pdf.length / 1e6).toFixed(2)} MB`);
+    console.log(`${ad}: ${(sure / 1000).toFixed(2)} sn, ${(pdf.length / 1e6).toFixed(2)} MB`);
     expect.soft(sure, `${ad} süre`).toBeLessThan(10_000);
     expect.soft(pdf.length, `${ad} boyut`).toBeLessThan(10_000_000);
   }
