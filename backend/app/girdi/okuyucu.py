@@ -13,19 +13,19 @@ from app.girdi import ocr, pdf, yerlesim
 from app.girdi.tipler import HamSayfa, OkumaSonucu
 from app.semalar import ApiHatasi
 
-DosyaTuru = Literal["pdf", "png", "jpeg"]
+DosyaTuru = Literal["pdf", "png", "jpeg", "docx"]
 
 EN_FAZLA_BAYT = 20 * 1024 * 1024
 """Yuklenebilecek en buyuk dosya (20 MB). Telefon fotografi ve cok sayfali PDF sigar."""
 
-WORD_MESAJI = "Word dosyasını PDF olarak kaydedip yükleyin."
-TUR_MESAJI = "Yalnızca JPG, PNG veya PDF dosyası yüklenebilir."
+WORD_MESAJI = "Yalnızca .docx Word dosyası yüklenebilir. Dosyayı .docx veya PDF olarak kaydedip yükleyin."
+TUR_MESAJI = "Yalnızca JPG, PNG, PDF veya Word (.docx) dosyası yüklenebilir."
 BOYUT_MESAJI = f"Dosya en çok {EN_FAZLA_BAYT // (1024 * 1024)} MB olabilir."
 BOS_DOSYA_MESAJI = "Dosya boş."
 SORU_YOK_MESAJI = "Soru bulunamadı. Soruların numaralı (1. veya 1) gibi) olduğundan emin olun."
 
-_UZANTILAR: dict[str, DosyaTuru] = {".pdf": "pdf", ".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg"}
-_WORD_UZANTILARI = {".docx", ".doc", ".docm", ".dotx", ".odt", ".rtf"}
+_UZANTILAR: dict[str, DosyaTuru] = {".pdf": "pdf", ".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".docx": "docx"}
+_ESKI_WORD_UZANTILARI = {".doc", ".docm", ".dotx", ".odt", ".rtf"}
 
 _PNG_IMZASI = b"\x89PNG\r\n\x1a\n"
 _JPEG_IMZASI = b"\xff\xd8\xff"
@@ -42,7 +42,13 @@ def _imzadan_tur(icerik: bytes) -> DosyaTuru | None:
     # PDF basligi ilk 1024 baytta herhangi bir yerde olabilir (PDF 1.7, 7.5.2 notu).
     if _PDF_IMZASI in icerik[:1024]:
         return "pdf"
+    if icerik.startswith(_ZIP_IMZASI):
+        return "docx"
     return None
+
+
+def _aile(tur: str) -> str:
+    return "resim" if tur in ("png", "jpeg") else tur
 
 
 def dosya_turunu_bul(dosya_adi: str | None, icerik: bytes) -> DosyaTuru:
@@ -52,7 +58,7 @@ def dosya_turunu_bul(dosya_adi: str | None, icerik: bytes) -> DosyaTuru:
     (telefonlarin sik yaptigi gibi) kabul edilir; tur imzadan alinir.
     """
     uzanti = Path(dosya_adi or "").suffix.lower()
-    if uzanti in _WORD_UZANTILARI or (
+    if uzanti in _ESKI_WORD_UZANTILARI or (
         uzanti not in _UZANTILAR and (icerik.startswith(_ZIP_IMZASI) or icerik.startswith(_OLE_IMZASI))
     ):
         raise ApiHatasi(415, "DOSYA_TURU", WORD_MESAJI)
@@ -62,7 +68,7 @@ def dosya_turunu_bul(dosya_adi: str | None, icerik: bytes) -> DosyaTuru:
         raise ApiHatasi(422, "OKUNAMADI", BOS_DOSYA_MESAJI)
     tur = _imzadan_tur(icerik)
     beklenen = _UZANTILAR[uzanti]
-    if tur is None or (tur == "pdf") != (beklenen == "pdf"):
+    if tur is None or _aile(tur) != _aile(beklenen):
         raise ApiHatasi(415, "DOSYA_TURU", TUR_MESAJI)
     return tur
 
@@ -97,6 +103,10 @@ def dosyayi_oku(icerik: bytes, tur: DosyaTuru) -> OkumaSonucu:
 
     Hatalar ApiHatasi'dir: okunamayan dosya 422 OKUNAMADI, hic soru yoksa 422 SORU_BULUNAMADI.
     """
+    if tur == "docx":
+        from app.word import okuma as word_okuma  # tembel: Word kodu yalnizca Word icin yuklenir
+
+        return word_okuma.sorulari_cikar(icerik)
     if tur == "pdf":
         sayfalar = _pdf_sayfalari(icerik)
         kaynak: Literal["fotograf", "pdf"] = "pdf"

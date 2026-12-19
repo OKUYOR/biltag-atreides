@@ -129,4 +129,6 @@ class OkumaSonucu:
     goruntuler: list[np.ndarray] = field(default_factory=list)
     """Sayfalarin temizlenmis gri goruntuleri (sayfalar ile ayni sira); PNG olarak saklanir."""
     dpi: int = VARSAYILAN_DPI
-    kaynak: Literal["fotograf", "pdf"] = "pdf"
+    kaynak: Literal["fotograf", "pdf", "docx"] = "pdf"
+    word_eslesme: dict | None = None
+    """Yalnizca Word: hangi soru hangi paragraftan geldi (app.word.okuma); sayfa parcasi yoktur."""
