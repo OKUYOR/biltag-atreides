@@ -23,7 +23,7 @@ Görsel tasarım, temalar, yazı tipi ayarı, erişilebilirlik ölçütleri ve a
 | 7 | Karşılaştır ve onayla | Öğrenci sekmeleri; solda asıl, sağda yeni hâl, altında denetim satırı. Durdurulan soruda 3 seçenek: düzelt, yeniden üret, asıl soruyu kullan |
 | 8 | Yazdır | Her öğrencinin kâğıdını özgün kâğıtla yan yana önizleme, PDF (Word kaynaklıysa .docx). Özgün dosyanın ne zaman silineceği yazar |
 | 9 | Soru işaretleme | Her soru için doğru / yanlış / boş, ardından ayar önerisi |
-| 10 | Ayarlar | Tema (açık, koyu, yüksek kontrast), hareketi azalt, okuma desteği yazı tipi (OpenDyslexic), önizleme |
+| 10 | Ayarlar | Tema (açık, koyu), yüksek kontrast, hareketi azalt, okuma desteği yazı tipi (OpenDyslexic), önizleme |
 
 "Dışarı giden veri" üst çubukta açılır paneldir: gönderilen metin, bayt sayısı, "öğrenci adı gönderilmedi".
 

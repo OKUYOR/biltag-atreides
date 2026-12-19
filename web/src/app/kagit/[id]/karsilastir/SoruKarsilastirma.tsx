@@ -1,16 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Api } from "@/api/istemci";
 import type { Karsilastirma, Soru, UyarlanmisSoru } from "@/api/tipler";
 import { Dugme, SayiliAlan, SayiliMetin, islemYaz } from "@/arayuz/parcalar";
 
-export function SoruKarsilastirma({ asil, yeni, mesgul, yap }: {
+export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
   asil: Soru;
   yeni: UyarlanmisSoru;
   mesgul: boolean;
-  yap: (is: (api: Api) => Promise<unknown>) => Promise<boolean>;
+  yap: (is: (api: Api) => Promise<unknown>, yeniden?: () => void) => Promise<boolean>;
+  /** Düzeltmeden vazgeçilince ona ait hata da kalkar. */
+  vazgec: () => void;
 }) {
+  const form = useRef<HTMLFormElement>(null);
   const [taslak, setTaslak] = useState<string | null>(null);
   const durdu = yeni.durum === "durduruldu";
   const cumleler = (taslak ?? "").split("\n").map((c) => c.trim()).filter(Boolean);
@@ -24,7 +27,7 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap }: {
           <p className="text-xl leading-relaxed"><strong>{asil.etiket}</strong> <SayiliMetin metin={asil.asil_metin} /></p>
           {asil.siklar && (
             <p className="mt-2 flex flex-wrap gap-x-6 text-kursun">
-              {asil.siklar.map((s, i) => <span key={i}>{"ABCDEFGH"[i]}) {s}</span>)}
+              {asil.siklar.map((s, i) => <span key={i}>{s}</span>)}
             </p>
           )}
         </div>
@@ -33,16 +36,19 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap }: {
           <p className="text-base text-kursun lg:sr-only">Yeni hâli</p>
           {taslak !== null ? (
             <form
+              ref={form}
               onSubmit={(o) => {
                 o.preventDefault();
-                void yap((api) => api.soruDuzelt(yeni.id, { cumleler })).then((oldu) => oldu && setTaslak(null));
+                // Yeniden deneme formdan geçer: o an kutuda ne yazıyorsa o gider.
+                void yap((api) => api.soruDuzelt(yeni.id, { cumleler }), () => form.current?.requestSubmit())
+                  .then((oldu) => oldu && setTaslak(null));
               }}
             >
               <label htmlFor={alanId} className="text-base">Her satıra bir cümle yazın.</label>
               <SayiliAlan id={alanId} deger={taslak} degistir={setTaslak} />
               <div className="mt-3 flex flex-wrap gap-3">
                 <Dugme type="submit" disabled={mesgul || cumleler.length === 0}>{mesgul ? "Denetleniyor…" : "Kaydet ve denetle"}</Dugme>
-                <Dugme tur="yan" onClick={() => setTaslak(null)} disabled={mesgul}>Vazgeç</Dugme>
+                <Dugme tur="yan" onClick={() => { setTaslak(null); vazgec(); }} disabled={mesgul}>Vazgeç</Dugme>
               </div>
             </form>
           ) : yeni.asli_kullanildi ? (

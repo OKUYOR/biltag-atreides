@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { gecici } from "@/api/hata";
 import { apiAl, type Api } from "@/api/istemci";
 import type { KagitSonucu, Ogrenci, UyarlanmisKagit } from "@/api/tipler";
-import { Adimlar, Dugme, Hata, SayiliMetin, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
+import { Adimlar, Dugme, Hata, KayittanNotu, SayiliMetin, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
 import { metinYolu, yazdirYolu } from "@/arayuz/yollar";
 import { SoruKarsilastirma } from "./SoruKarsilastirma";
@@ -29,6 +30,7 @@ export function Karsilastir({ kagitId }: { kagitId: string }) {
       {veri && (
         <>
           <h1 className="mt-6 text-3xl font-bold wrap-anywhere">{veri[0].kagit.baslik}</h1>
+          <KayittanNotu saglayici={veri[0].uretim.saglayici} />
           {suruyor && <Ilerleme {...(veri[0].ilerleme ?? { tamamlanan: 0, toplam: 0 })} />}
           {veri[0].uyarlanmis_kagitlar.length > 0 && <Kagitlar sonuc={veri[0]} ogrenciler={veri[1].ogrenciler} yenile={yenile} />}
           {veri[0].uyarlanmis_kagitlar.length === 0 && !suruyor && (
@@ -106,12 +108,15 @@ function Kagitlar({ sonuc, ogrenciler, yenile }: { sonuc: KagitSonucu; ogrencile
 }
 
 function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: UyarlanmisKagit; yenile: () => Promise<void> }) {
-  const [hata, setHata] = useState<string | null>(null);
+  const [hata, setHata] = useState<{ mesaj: string; yeniden?: () => void } | null>(null);
   const [mesgul, setMesgul] = useState(false);
   const durdurulan = uk.sorular.filter((s) => s.durum === "durduruldu").length;
 
-  /** İşlemi yapar, sonra kâğıdın son durumunu sunucudan alır. Başarılıysa true döner. */
-  const yap = async (is: (api: Api) => Promise<unknown>) => {
+  /**
+   * İşlemi yapar, sonra kâğıdın son durumunu sunucudan alır. Başarılıysa true döner.
+   * `yeniden`: geçici hatada "Yeniden dene" ne yapsın; verilmezse aynı işlem.
+   */
+  const yap = async (is: (api: Api) => Promise<unknown>, yeniden?: () => void): Promise<boolean> => {
     setHata(null);
     setMesgul(true);
     try {
@@ -119,7 +124,7 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
       await yenile();
       return true;
     } catch (h) {
-      setHata(hataMetni(h));
+      setHata({ mesaj: hataMetni(h), yeniden: gecici(h) ? (yeniden ?? (() => void yap(is))) : undefined });
       return false;
     } finally {
       setMesgul(false);
@@ -137,7 +142,7 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
           const yeni = uk.sorular.find((s) => s.soru_id === asil.id);
           return (
             <li key={asil.id} className="py-6">
-              {yeni ? <SoruKarsilastirma asil={asil} yeni={yeni} mesgul={mesgul} yap={yap} /> : (
+              {yeni ? <SoruKarsilastirma asil={asil} yeni={yeni} mesgul={mesgul} yap={yap} vazgec={() => setHata(null)} /> : (
                 <div className="grid gap-x-8 gap-y-2 lg:grid-cols-2">
                   <p className="text-xl"><strong>{asil.etiket}</strong> <SayiliMetin metin={asil.asil_metin} /></p>
                   <p className="text-kursun">Değişmeyecek, kâğıtta özgün hâliyle kalacak.</p>
@@ -149,7 +154,7 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
       </ol>
 
       <div className="sticky bottom-0 -mx-4 border-t-2 border-murekkep bg-white px-4 py-4">
-        {hata && <Hata mesaj={hata} />}
+        {hata && <Hata {...hata} />}
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <p id="onay-aciklama" className="min-w-0 grow basis-64">
             {uk.durum === "onaylandi" && <><strong>✓ Onaylandı.</strong> Bir soruyu değiştirirseniz onay düşer.</>}
