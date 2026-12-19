@@ -4,12 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { apiAl } from "@/api/istemci";
 import { OgrenciSecimi } from "@/arayuz/OgrenciSecimi";
-import { Adimlar, Dugme, Hata, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
+import { ALAN, Adimlar, Dugme, Hata, SINIFLAR, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
 import { metinYolu } from "@/arayuz/yollar";
-
-const SINIFLAR = Array.from({ length: 12 }, (_, i) => i + 1);
-const ALAN = "mt-1 block w-full rounded-md border-2 border-kursun bg-white px-3 py-2 font-normal";
 
 export default function YeniKagit() {
   const yonlendir = useRouter();

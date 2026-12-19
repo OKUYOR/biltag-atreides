@@ -20,6 +20,8 @@ const ayar = (degisen: Partial<Ayarlar>): Ayarlar => ({
   ...degisen,
 });
 
+export const varsayilanAyarlar = ayar({});
+
 export const ogrenciler: Ogrenci[] = [
   {
     id: "ogr-a",
@@ -129,8 +131,10 @@ export function ornekIslem(soruId: string) {
   return { asil_islem: uyarlama?.[0] ?? null, asil_cevap: uyarlama?.[1] ?? null };
 }
 
-function kagitKur(id: KagitId, baslik: string, sinif: number, kaynak: Kagit["kaynak"], olusturma: string, silinme: string) {
-  const sorular: Soru[] = metinler[id].map((m, i) => {
+function kagitKur(
+  id: string, baslik: string, sinif: number, kaynak: Kagit["kaynak"], olusturma: string, silinme: string, metin = id as KagitId,
+) {
+  const sorular: Soru[] = metinler[metin].map((m, i) => {
     const uyarlama = uyarlamalar[m.id];
     return {
       ...m,
@@ -174,6 +178,8 @@ export const kagitlar = [
   kagitKur("kagit-003", "Word'den Gelen Kâğıt", 4, "docx", "2026-12-19T10:15:00Z", "2026-12-20T10:15:00Z"),
   kagitKur("kagit-002", "Dört İşlem Problemleri", 4, "pdf", "2026-12-19T10:10:00Z", "2026-12-20T10:10:00Z"),
   kagitKur("kagit-001", "Karışık Problemler", 3, "fotograf", "2026-12-19T10:05:00Z", "2026-12-20T10:05:00Z"),
+  // Özgün dosyasının süresi dolmuş kâğıt: `sayfalar` null gelir.
+  kagitKur("kagit-000", "Süresi Dolmuş Kâğıt", 4, "pdf", "2026-12-17T09:00:00Z", "2026-12-18T09:00:00Z", "kagit-002"),
 ];
 
 export function baskiKur({ kagit, sorular }: KagitSonucu, uk: UyarlanmisKagit): Baski {

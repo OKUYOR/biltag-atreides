@@ -2,9 +2,10 @@
 // Durum tarayıcı sekmesinde tutulur; denetim yapılmaz, yalnızca hazır örnekler döner.
 import { ApiHatasi } from "../hata";
 import type { Api } from "../istemci";
-import type { KagitSonucu, OkunanKagit, Soru, UyarlanmisKagit, UyarlanmisSoru } from "../tipler";
+import type { KagitSonucu, Ogrenci, Ogretmen, OkunanKagit, Soru, UyarlanmisKagit, UyarlanmisSoru } from "../tipler";
 import {
-  CEVIZ_DURDURULAN, baskiKur, durdurulanCeviz, gidenVeri, kagitlar as ornekKagitlar, ogrenciler, ogretmen, ornekIslem, soruyuUyarla,
+  CEVIZ_DURDURULAN, baskiKur, durdurulanCeviz, gidenVeri, kagitlar as ornekKagitlar, ogrenciler as ornekOgrenciler, ogretmen as ornekOgretmen,
+  ornekIslem, soruyuUyarla, varsayilanAyarlar,
 } from "./veri";
 
 interface Kayit {
@@ -14,19 +15,32 @@ interface Kayit {
   bekleyen: string[];
 }
 
-const ANAHTAR = "sahte-kagitlar";
+interface Durum {
+  ogretmen: Ogretmen | null;
+  ogrenciler: Ogrenci[];
+  kagitlar: Kayit[];
+  sayac: number;
+}
+
+const ANAHTAR = "sahte-durum";
 const depo = () => (typeof sessionStorage === "undefined" ? null : sessionStorage);
-const ilkDurum = (): Kayit[] => structuredClone(ornekKagitlar).map((k) => ({ ...k, bekleyen: [] }));
-let kayitlar: Kayit[] | null = null;
+const ilkDurum = (): Durum => ({
+  ogretmen: null,
+  ogrenciler: structuredClone(ornekOgrenciler),
+  kagitlar: structuredClone(ornekKagitlar).map((k) => ({ ...k, bekleyen: [] })),
+  sayac: 0,
+});
+let saklanan: Durum | null = null;
 
 /** Sayfa yenilenince de kaldığı yerden sürsün diye sekmede saklanır. */
-function kagitlar(): Kayit[] {
-  kayitlar ??= JSON.parse(depo()?.getItem(ANAHTAR) ?? "null") as Kayit[] | null;
-  return (kayitlar ??= ilkDurum());
+function durum(): Durum {
+  saklanan ??= JSON.parse(depo()?.getItem(ANAHTAR) ?? "null") as Durum | null;
+  return (saklanan ??= ilkDurum());
 }
-const kaydet = () => depo()?.setItem(ANAHTAR, JSON.stringify(kagitlar()));
+const kagitlar = () => durum().kagitlar;
+const kaydet = () => depo()?.setItem(ANAHTAR, JSON.stringify(durum()));
 export function sahteyiSifirla() {
-  kayitlar = null;
+  saklanan = null;
   depo()?.removeItem(ANAHTAR);
 }
 
@@ -35,7 +49,19 @@ function bul<T>(deger: T | undefined): T {
   if (deger === undefined) throw bulunamadi();
   return deger;
 }
-const ogrenciBul = (id: string) => structuredClone(bul(ogrenciler.find((o) => o.id === id)));
+const ogrenciBul = (id: string) => bul(durum().ogrenciler.find((o) => o.id === id));
+function ogrenciyiDegistir(id: string, degisen: Partial<Ogrenci>) {
+  const ogrenci = Object.assign(ogrenciBul(id), degisen);
+  kaydet();
+  return structuredClone(ogrenci);
+}
+/** Sahte girişte her e-posta ve parola kabul edilir; parola saklanmaz. */
+function oturumAc(degisen: Partial<Ogretmen>) {
+  const ogretmen = { ...ornekOgretmen, ...degisen };
+  durum().ogretmen = ogretmen;
+  kaydet();
+  return { ...ogretmen };
+}
 const kagitBul = (id: string) => bul(kagitlar().find((k) => k.sonuc.kagit.id === id));
 const uyarlanmisBul = (id: string) => {
   const { sonuc } = bul(kagitlar().find((k) => k.sonuc.uyarlanmis_kagitlar.some((u) => u.id === id)));
@@ -78,7 +104,7 @@ function ogrenciyeUyarla({ sonuc }: Kayit, ogrenciId: string) {
     ogrenci_id: ogrenciId,
     isaret: "□",
     isaret_no: sira,
-    ayarlar: ogrenci.ayarlar,
+    ayarlar: structuredClone(ogrenci.ayarlar),
     durum: "onaya_hazir",
     sorular: sonuc.sorular.filter((s) => !s.atla).map((s) => {
       const soru = soruyuUyarla(`${sonuc.kagit.id}-${sira}`, s, ogrenci.ayarlar.max_kelime);
@@ -94,29 +120,46 @@ function ogrenciyeUyarla({ sonuc }: Kayit, ogrenciId: string) {
 }
 
 export const sahteApi: Api = {
-  kayit: async () => ogretmen,
-  giris: async () => ogretmen,
-  cikis: async () => undefined,
-  ben: async () => ogretmen,
-
-  ogrenciler: async () => structuredClone({ ogrenciler }),
-  ogrenciEkle: async (istek) => ({ ...ogrenciBul("ogr-a"), id: "ogr-yeni", bep: null, ...istek }),
-  ogrenci: async (id) => ogrenciBul(id),
-  ogrenciDuzenle: async (id, istek) => ({ ...ogrenciBul(id), ...istek }),
-  ogrenciSil: async (id) => void ogrenciBul(id),
-  ayarKaydet: async (id, istek) => {
-    const ogrenci = ogrenciBul(id);
-    return { ...ogrenci, ayarlar: { ...ogrenci.ayarlar, ...istek } };
+  kayit: async ({ ad, eposta }) => oturumAc({ ad, eposta }),
+  giris: async ({ eposta }) => oturumAc({ eposta }),
+  cikis: async () => {
+    durum().ogretmen = null;
+    kaydet();
   },
-  bepYukle: async (id, dosya) => {
+  ben: async () => {
+    const { ogretmen } = durum();
+    if (!ogretmen) throw new ApiHatasi(401, "GIRIS_GEREKLI", "Önce giriş yapın.");
+    return { ...ogretmen };
+  },
+
+  ogrenciler: async () => structuredClone({ ogrenciler: durum().ogrenciler }),
+  ogrenciEkle: async ({ ad, sinif }) => {
+    const ogrenci: Ogrenci = { id: `ogr-y${++durum().sayac}`, ad, sinif, ayarlar: { ...varsayilanAyarlar }, bep: null };
+    durum().ogrenciler.push(ogrenci);
+    kaydet();
+    return structuredClone(ogrenci);
+  },
+  ogrenci: async (id) => structuredClone(ogrenciBul(id)),
+  ogrenciDuzenle: async (id, istek) => ogrenciyiDegistir(id, istek),
+  /** FR-06: öğrencinin ayarları, belgesi ve kâğıtları da silinir. */
+  ogrenciSil: async (id) => {
     ogrenciBul(id);
-    return { dosya_adi: dosya.name, boyut: dosya.size, yukleme: "2026-12-19T10:00:00Z" };
+    durum().ogrenciler = durum().ogrenciler.filter((o) => o.id !== id);
+    for (const { sonuc } of kagitlar()) sonuc.uyarlanmis_kagitlar = sonuc.uyarlanmis_kagitlar.filter((u) => u.ogrenci_id !== id);
+    kaydet();
+  },
+  ayarKaydet: async (id, istek) => ogrenciyiDegistir(id, { ayarlar: { ...ogrenciBul(id).ayarlar, ...istek } }),
+  bepYukle: async (id, dosya) => {
+    if (!/\.(pdf|docx)$/i.test(dosya.name)) throw new ApiHatasi(415, "DOSYA_TURU", "BEP belgesi yalnızca PDF veya Word (.docx) olabilir.");
+    const bep = { dosya_adi: dosya.name, boyut: dosya.size, yukleme: new Date().toISOString() };
+    ogrenciyiDegistir(id, { bep });
+    return { ...bep };
   },
   bepIndir: async (id) => {
     if (!ogrenciBul(id).bep) throw bulunamadi();
     return new Blob(["Uydurma BEP belgesi"], { type: "application/pdf" });
   },
-  bepSil: async (id) => void ogrenciBul(id),
+  bepSil: async (id) => void ogrenciyiDegistir(id, { bep: null }),
 
   kagitlar: async () => ({
     kagitlar: kagitlar().map(({ sonuc: { kagit, sorular, uyarlanmis_kagitlar }, olusturma }) => {
@@ -136,7 +179,7 @@ export const sahteApi: Api = {
       sonuc: {
         ...ornek.sonuc,
         kagit: {
-          ...ornek.sonuc.kagit, id: `kagit-y${kagitlar().length}`, baslik, sinif, kaynak, durum: "metin_onayi",
+          ...ornek.sonuc.kagit, id: `kagit-y${++durum().sayac}`, baslik, sinif, kaynak, durum: "metin_onayi",
           ozgun_silinme: new Date(simdi.getTime() + 24 * 3600_000).toISOString(),
         },
         sorular: ornek.sonuc.sorular.map((s) => ({ ...s, asil_islem: null, asil_cevap: null })),
@@ -226,8 +269,9 @@ export const sahteApi: Api = {
     return structuredClone(baskiKur(sonuc, uk));
   },
   word: async (id) => {
-    if (uyarlanmisBul(id).sonuc.kagit.kaynak !== "docx")
-      throw new ApiHatasi(409, "WORD_DEGIL", "Bu kâğıt Word dosyasından gelmedi.");
+    const { sonuc, uk } = uyarlanmisBul(id);
+    if (uk.durum !== "onaylandi") throw new ApiHatasi(409, "KAGIT_ONAYSIZ", "Bu kâğıt henüz onaylanmadı. Önce onaylayın.");
+    if (sonuc.kagit.kaynak !== "docx") throw new ApiHatasi(409, "WORD_DEGIL", "Bu kâğıt Word dosyasından gelmedi.");
     return new Blob(["Uydurma Word çıktısı"], {
       type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     });

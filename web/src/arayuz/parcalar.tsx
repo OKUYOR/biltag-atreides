@@ -28,6 +28,10 @@ export function Hata({ mesaj, yeniden }: { mesaj: string; yeniden?: () => void }
 
 export const hataMetni = (h: unknown) => (h instanceof Error ? h.message : "Beklenmeyen bir hata oldu. Yeniden deneyin.");
 
+/** Yazı kutusu ve açılır liste görünümü. */
+export const ALAN = "mt-1 block w-full rounded-md border-2 border-kursun bg-white px-3 py-2 font-normal";
+export const SINIFLAR = Array.from({ length: 12 }, (_, i) => i + 1);
+
 const ADIMLAR = ["Yükle", "Okunan metni onayla", "Kâğıdı onayla"];
 
 /** Ana akışın üç adımı (NFR-04). */
