@@ -1,0 +1,60 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { apiAl } from "@/api/istemci";
+import { OgrenciAlanlari, ogrenciOku } from "@/arayuz/OgrenciAlanlari";
+import { Dugme, Hata, Yukleniyor, hataMetni } from "@/arayuz/parcalar";
+import { useVeri } from "@/arayuz/useVeri";
+import { ogrenciYolu } from "@/arayuz/yollar";
+
+export default function Ogrenciler() {
+  const yonlendir = useRouter();
+  const { veri, hata, yenile } = useVeri((api) => api.ogrenciler(), "ogrenciler");
+  const [uyari, setUyari] = useState<string | null>(null);
+  const [gidiyor, setGidiyor] = useState(false);
+
+  const ekle = async (olay: FormEvent<HTMLFormElement>) => {
+    olay.preventDefault();
+    const istek = ogrenciOku(olay.currentTarget);
+    if (!istek) return setUyari("Öğrencinin adını yazın ve sınıfını seçin.");
+    setUyari(null);
+    setGidiyor(true);
+    try {
+      // Eklenen öğrencinin ayarları hemen seçilebilsin diye kendi sayfası açılır.
+      yonlendir.push(ogrenciYolu((await (await apiAl()).ogrenciEkle(istek)).id));
+    } catch (h) {
+      setUyari(hataMetni(h));
+      setGidiyor(false);
+    }
+  };
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-8">
+      <h1 className="text-3xl font-bold">Öğrenciler</h1>
+      {hata ? <Hata mesaj={hata} yeniden={() => void yenile()} />
+        : !veri ? <Yukleniyor>Öğrenciler yükleniyor…</Yukleniyor>
+        : veri.ogrenciler.length === 0 ? <p className="mt-6">Henüz öğrenci yok. İlk öğrencinizi aşağıdan ekleyin.</p>
+        : (
+          <ul className="mt-6 divide-y divide-cizgi border-y border-cizgi">
+            {veri.ogrenciler.map((o) => (
+              <li key={o.id}>
+                <Link href={ogrenciYolu(o.id)} className="block py-4 hover:bg-masa">
+                  <span className="block font-bold wrap-anywhere underline decoration-mavi underline-offset-4">{o.ad}</span>
+                  <span className="block text-base text-kursun">{o.sinif}. sınıf, cümlede en fazla {o.ayarlar.max_kelime} kelime</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+
+      <form onSubmit={(o) => void ekle(o)} noValidate aria-labelledby="ekle-baslik" className="mt-10 bg-masa p-5">
+        <h2 id="ekle-baslik" className="mb-3 text-xl font-bold">Öğrenci ekle</h2>
+        <OgrenciAlanlari />
+        {uyari && <Hata mesaj={uyari} />}
+        <Dugme type="submit" disabled={gidiyor} className="mt-5 w-full sm:w-auto">{gidiyor ? "Ekleniyor…" : "Öğrenciyi ekle"}</Dugme>
+      </form>
+    </main>
+  );
+}
