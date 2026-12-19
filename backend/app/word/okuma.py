@@ -136,7 +136,8 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
             if j in baslangiclar:
                 break
             t = p.tam
-            if not t and not any(parcalar):
+            metin_yok = not any(parcalar)
+            if not t and metin_yok:
                 continue  # yalnız numaralı paragraf ("9)"): metne kadarki boş satırlar bağı koparmaz
             if not t or kurallar.kisisel_mi(t) or kurallar.cevap_alani_mi(t):
                 bitisik = False
@@ -146,7 +147,8 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
                 continue
             if siklar:
                 continue  # şıklardan sonra gelen başıboş metin soruya katılmaz
-            if not bitisik or son_satir.rstrip().endswith(_CUMLE_SONU):
+            # "9." ya da "Soru 9:" de noktalamayla biter; metin henüz yoksa ilk metin soruya katılır.
+            if not bitisik or (not metin_yok and son_satir.rstrip().endswith(_CUMLE_SONU)):
                 bitisik = False
                 continue
             parcalar.append(t)
@@ -156,12 +158,9 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
         asil_metin = kurallar.satirlari_birlestir(parcalar)
         if not asil_metin:
             continue
-        elle_kontrol = (
-            kurallar.kesir_var_mi(asil_metin)
-            or _kopuk_ek_var_mi(asil_metin)
-            or not guvenli
-            or bas in tekrar_edenler
-        )
+        # Kopuk ekin bağlandığı sayı ayrı bir şekilde durur; metin değişirse ona uymaz.
+        guvenli = guvenli and not _kopuk_ek_var_mi(asil_metin)
+        elle_kontrol = kurallar.kesir_var_mi(asil_metin) or not guvenli or bas in tekrar_edenler
         sira = len(sorular) + 1
         sorular.append(
             BulunanSoru(
@@ -179,6 +178,8 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
             "otomatik": otomatik,
             "ayirici": ayirici,
             "guvenli": guvenli,
+            # Numara kendi paragrafında ("9)"): yeni metin ilk metin paragrafına yazılır, numara kalır.
+            "ciplak": not otomatik and not karisik and not numara.kalan and len(paragraf_adresleri) > 1,
             "paragraflar": [
                 {"i": i, "ozet": belge.metin_ozeti(paragraflar[i].metin)} for i in paragraf_adresleri
             ],
