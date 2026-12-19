@@ -49,7 +49,7 @@ function Ilerleme({ tamamlanan, toplam }: { tamamlanan: number; toplam: number }
   return (
     <div className="mt-4">
       <p role="status">Sorular uyarlanıyor: {tamamlanan} / {toplam}</p>
-      <progress value={tamamlanan} max={toplam || 1} aria-label="Uyarlama ilerlemesi" className="mt-1 h-3 w-full max-w-md accent-mavi" />
+      <progress value={tamamlanan} max={toplam || 1} aria-label="Uyarlama ilerlemesi" className="mt-1 h-3 w-full max-w-md accent-birincil" />
     </div>
   );
 }
@@ -92,7 +92,7 @@ function Kagitlar({ sonuc, ogrenciler, yenile }: { sonuc: KagitSonucu; ogrencile
               aria-controls="ogrenci-kagidi"
               tabIndex={acik ? 0 : -1}
               onClick={() => setSeciliId(u.id)}
-              className={`max-w-full rounded-t-md px-4 py-2 text-left ${acik ? "bg-murekkep text-white" : "hover:bg-masa"}`}
+              className={`max-w-full rounded-t-md px-4 py-2 text-left ${acik ? "bg-birincil text-birincil-ustu" : "hover:bg-birincil-zemin"}`}
             >
               <span className="block font-bold wrap-anywhere">{u.isaret} {u.isaret_no}: {ad(u)}</span>
               <span className={`block text-base ${!acik && u.durum === "durduruldu" ? "text-kirmizi" : ""}`}>{simge} {yazi}</span>
@@ -133,7 +133,7 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
 
   return (
     <>
-      <div aria-hidden className="hidden gap-8 pt-4 text-base text-kursun lg:grid lg:grid-cols-2">
+      <div aria-hidden className="hidden gap-8 pt-4 text-base text-ikincil lg:grid lg:grid-cols-2">
         <p>Asıl soru</p>
         <p>Yeni hâli</p>
       </div>
@@ -145,7 +145,7 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
               {yeni ? <SoruKarsilastirma asil={asil} yeni={yeni} mesgul={mesgul} yap={yap} vazgec={() => setHata(null)} /> : (
                 <div className="grid gap-x-8 gap-y-2 lg:grid-cols-2">
                   <p className="text-xl"><strong>{asil.etiket}</strong> <SayiliMetin metin={asil.asil_metin} /></p>
-                  <p className="text-kursun">Değişmeyecek, kâğıtta özgün hâliyle kalacak.</p>
+                  <p className="text-ikincil">Değişmeyecek, kâğıtta özgün hâliyle kalacak.</p>
                 </div>
               )}
             </li>
@@ -153,7 +153,7 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
         })}
       </ol>
 
-      <div className="sticky bottom-0 -mx-4 border-t-2 border-murekkep bg-white px-4 py-4">
+      <div className="sticky bottom-0 -mx-4 border-t-2 border-murekkep bg-zemin px-4 py-4">
         {hata && <Hata {...hata} />}
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <p id="onay-aciklama" className="min-w-0 grow basis-64">

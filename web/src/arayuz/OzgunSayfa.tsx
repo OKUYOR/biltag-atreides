@@ -55,7 +55,7 @@ export function OzgunSayfa({ sayfa, sorular = [], secili, sec }: {
             type="button"
             onClick={() => sec?.(soru.id)}
             aria-label={`${soru.etiket} soruya git${soru.atla ? " (değişmeyecek)" : ""}`}
-            className={`absolute rounded-xs border-2 ${soru.atla ? "border-dashed border-kursun" : "border-mavi"} ${secili === soru.id ? "bg-fosfor/40" : "hover:bg-fosfor/25"}`}
+            className={`absolute rounded-xs border-2 ${soru.atla ? "border-dashed border-neutral-500" : "border-neutral-900"} ${secili === soru.id ? "border-4 bg-black/10" : "hover:bg-black/5"}`}
             style={{
               left: yuzde(p.x_mm - CERCEVE_PAYI_MM, sayfa.genislik_mm),
               top: yuzde(p.y_mm - CERCEVE_PAYI_MM, sayfa.yukseklik_mm),

@@ -32,10 +32,10 @@ export default function AnaSayfa() {
               <li key={k.id}>
                 <Link
                   href={k.durum === "hazir" || k.durum === "uyarlaniyor" ? karsilastirYolu(k.id) : metinYolu(k.id)}
-                  className="block py-4 hover:bg-masa"
+                  className="block py-4 hover:bg-birincil-zemin"
                 >
-                  <span className="block font-bold wrap-anywhere underline decoration-mavi underline-offset-4">{k.baslik}</span>
-                  <span className="block text-base text-kursun">
+                  <span className="block font-bold wrap-anywhere underline decoration-birincil underline-offset-4">{k.baslik}</span>
+                  <span className="block text-base text-ikincil">
                     {k.sinif}. sınıf, {k.soru_sayisi} soru{k.ogrenci_sayisi > 0 && `, ${k.ogrenci_sayisi} öğrenci`}: {DURUM[k.durum]}
                   </span>
                 </Link>

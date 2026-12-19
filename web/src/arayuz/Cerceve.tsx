@@ -59,9 +59,9 @@ export function Cerceve({ children }: { children: ReactNode }) {
   const gorunur = ogretmen !== undefined && giriste === (ogretmen === null);
   return (
     <OturumAc value={setOgretmen}>
-      <header className="bg-murekkep text-white">
+      <header className="border-b border-cizgi bg-bar text-murekkep">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-1 px-4 py-3">
-          <Link href="/" className="text-xl font-bold focus-visible:outline-fosfor">BEP-Köprü</Link>
+          <Link href="/" className="text-xl font-bold">BEP-Köprü</Link>
           {ogretmen && (
             <>
               <nav aria-label="Ana menü" className="flex gap-6">
@@ -70,7 +70,7 @@ export function Cerceve({ children }: { children: ReactNode }) {
                     key={adres}
                     href={adres}
                     aria-current={yol === adres ? "page" : undefined}
-                    className="decoration-fosfor decoration-4 underline-offset-8 hover:underline focus-visible:outline-fosfor aria-[current=page]:underline"
+                    className="decoration-birincil decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline"
                   >
                     {ad}
                   </Link>
@@ -78,7 +78,7 @@ export function Cerceve({ children }: { children: ReactNode }) {
               </nav>
               <GidenVeriPaneli />
               <p className="min-w-0 wrap-anywhere text-base sm:ml-auto">{ogretmen.ad}</p>
-              <button type="button" onClick={() => void cik()} className="cursor-pointer text-base underline underline-offset-4 focus-visible:outline-fosfor">Çıkış</button>
+              <button type="button" onClick={() => void cik()} className="cursor-pointer text-base underline underline-offset-4">Çıkış</button>
             </>
           )}
         </div>

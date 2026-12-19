@@ -40,16 +40,16 @@ export default function Ogrenciler() {
           <ul className="mt-6 divide-y divide-cizgi border-y border-cizgi">
             {veri.ogrenciler.map((o) => (
               <li key={o.id}>
-                <Link href={ogrenciYolu(o.id)} className="block py-4 hover:bg-masa">
-                  <span className="block font-bold wrap-anywhere underline decoration-mavi underline-offset-4">{o.ad}</span>
-                  <span className="block text-base text-kursun">{o.sinif}. sınıf, cümlede en fazla {o.ayarlar.max_kelime} kelime</span>
+                <Link href={ogrenciYolu(o.id)} className="block py-4 hover:bg-birincil-zemin">
+                  <span className="block font-bold wrap-anywhere underline decoration-birincil underline-offset-4">{o.ad}</span>
+                  <span className="block text-base text-ikincil">{o.sinif}. sınıf, cümlede en fazla {o.ayarlar.max_kelime} kelime</span>
                 </Link>
               </li>
             ))}
           </ul>
         )}
 
-      <form onSubmit={(o) => void ekle(o)} noValidate aria-labelledby="ekle-baslik" className="mt-10 bg-masa p-5">
+      <form onSubmit={(o) => void ekle(o)} noValidate aria-labelledby="ekle-baslik" className="mt-10 border border-cizgi bg-yuzey p-5">
         <h2 id="ekle-baslik" className="mb-3 text-xl font-bold">Öğrenci ekle</h2>
         <OgrenciAlanlari />
         {uyari && <Hata mesaj={uyari} />}

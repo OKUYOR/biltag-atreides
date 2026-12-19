@@ -93,7 +93,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
                       type="checkbox"
                       checked={s.atla}
                       onChange={(o) => degistir(s.id, { atla: o.target.checked })}
-                      className="size-5 accent-mavi"
+                      className="size-5 accent-birincil"
                     />
                     Bu soruyu değiştirme
                   </label>
@@ -102,7 +102,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
                   <SayiliAlan id={`metin-${s.id}`} deger={s.asil_metin} kapali={s.atla} degistir={(asil_metin) => degistir(s.id, { asil_metin })} />
                 </div>
                 {s.siklar && (
-                  <p className="mt-2 flex flex-wrap gap-x-6 text-kursun">
+                  <p className="mt-2 flex flex-wrap gap-x-6 text-ikincil">
                     <span className="sr-only">Şıklar, değişmez:</span>
                     {s.siklar.map((sik, i) => <span key={i}>{sik}</span>)}
                   </p>
@@ -119,7 +119,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
 
           {secimSor && <div className="mt-8"><OgrenciSecimi ogrenciler={ogrenciler} secili={secim} degistir={setSecim} /></div>}
 
-          <div className="mt-8 bg-masa p-5">
+          <div className="mt-8 border border-cizgi bg-yuzey p-5">
             <p className="font-bold">Dışarıya yalnızca bu metin gidecek.</p>
             <p className="mt-1">
               Onayladığınız {uyarlanacak} sorunun metni, varsa şıkları ve cümle uzunluğu sınırı gönderilir.

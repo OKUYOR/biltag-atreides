@@ -15,7 +15,7 @@ export function OgrenciDetayi({ ogrenciId }: { ogrenciId: string }) {
   const { veri, hata, yenile } = useVeri((api) => api.ogrenci(ogrenciId), ogrenciId);
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/ogrenciler" className="text-mavi underline underline-offset-4">Bütün öğrenciler</Link>
+      <Link href="/ogrenciler" className="text-birincil underline underline-offset-4">Bütün öğrenciler</Link>
       {hata && <Hata mesaj={hata} yeniden={() => void yenile()} />}
       {!veri && !hata && <Yukleniyor>Öğrenci yükleniyor…</Yukleniyor>}
       {veri && (
@@ -103,13 +103,13 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
       <p className="mt-1">İsteğe bağlı. Yalnızca saklanır, içeriği okunmaz ve dışarıya gönderilmez.</p>
       {bep && (
         <p className="mt-3 wrap-anywhere">
-          <strong>{bep.dosya_adi}</strong> <span className="text-base text-kursun">{boyutYaz(bep.boyut)}, {TARIH.format(new Date(bep.yukleme))}</span>
+          <strong>{bep.dosya_adi}</strong> <span className="text-base text-ikincil">{boyutYaz(bep.boyut)}, {TARIH.format(new Date(bep.yukleme))}</span>
         </p>
       )}
       {sonuc}
       <div className="mt-3 flex flex-wrap gap-3">
         {bep && <Dugme tur="yan" disabled={mesgul} onClick={() => void yap(async (api) => dosyaIndir(await api.bepIndir(id), bep.dosya_adi))}>İndir</Dugme>}
-        <label className={`${dugmeSinifi("yan")} cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-mavi`}>
+        <label className={`${dugmeSinifi("yan")} cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil`}>
           {bep ? "Belgeyi değiştir" : "Belge ekle"}
           <input
             type="file"
@@ -194,7 +194,7 @@ function Onay({ metin, evet, mesgul, onayla, vazgec }: {
   vazgec: () => void;
 }) {
   return (
-    <div role="group" aria-label="Silme onayı" className="mt-4 border-l-8 border-kirmizi bg-kirmizi-acik px-4 py-3">
+    <div role="group" aria-label="Silme onayı" className="mt-4 border-l-8 border-kirmizi bg-kirmizi-zemin px-4 py-3">
       <p className="wrap-anywhere">{metin}</p>
       <div className="mt-3 flex flex-wrap gap-3">
         <Dugme autoFocus tur="yan" disabled={mesgul} onClick={vazgec}>Vazgeç</Dugme>

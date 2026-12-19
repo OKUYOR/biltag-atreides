@@ -55,7 +55,7 @@ export default function Giris() {
       </form>
       <p className="mt-6">
         {yeni ? "Hesabınız var mı?" : "Hesabınız yok mu?"}{" "}
-        <button type="button" onClick={() => { setYeni(!yeni); setHata(null); }} className="cursor-pointer font-bold text-mavi underline underline-offset-4">
+        <button type="button" onClick={() => { setYeni(!yeni); setHata(null); }} className="cursor-pointer font-bold text-birincil underline underline-offset-4">
           {yeni ? "Giriş yapın" : "Kayıt olun"}
         </button>
       </p>

@@ -86,7 +86,7 @@ export default function YeniKagit() {
 /** `kamera`: telefonda doğrudan kamerayı açar (canlı kamera erişimi HTTPS isterdi). */
 function DosyaSecici({ etiket, kabul, kamera, sec }: { etiket: string; kabul: string; kamera?: boolean; sec: (d: File) => void }) {
   return (
-    <label className={`${dugmeSinifi(kamera ? "asil" : "yan")} relative block cursor-pointer text-center has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-mavi`}>
+    <label className={`${dugmeSinifi(kamera ? "asil" : "yan")} relative block cursor-pointer text-center has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil`}>
       {etiket}
       <input
         type="file"

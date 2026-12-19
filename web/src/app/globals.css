@@ -14,18 +14,114 @@
   src: url("/yazi-tipi/OpenDyslexic-Regular.otf");
 }
 
+/* Renkler: docs/moduller/arayuz-tasarimi.md "Temalar" tablosu. Buradaki değerler açık temadır. */
 @theme {
   --font-sans: "Andika", Arial, sans-serif;
-  --color-murekkep: #16213a;
-  --color-kursun: #4a556b;
-  --color-cizgi: #b9c3d3;
-  --color-masa: #e8edf4;
-  --color-mavi: #1c45b8;
-  --color-mavi-koyu: #143489;
-  --color-fosfor: #ffe352;
-  --color-kirmizi: #b1201c;
-  --color-kirmizi-acik: #fdeceb;
-  --color-yesil: #17663a;
+  --color-zemin: #f4f4f4;
+  --color-yuzey: #ffffff;
+  --color-cizgi: #e4e4e4;
+  --color-cizgi-guclu: #767676;
+  --color-murekkep: #171717;
+  --color-ikincil: #525252;
+  --color-birincil: #171717;
+  --color-birincil-koyu: #404040;
+  --color-birincil-ustu: #ffffff;
+  --color-birincil-zemin: #ececec;
+  --color-bar: #e8e8e8;
+  --color-yesil: #12633f;
+  --color-yesil-zemin: #e8f5ee;
+  --color-amber: #7a4d00;
+  --color-amber-zemin: #fff4d6;
+  --color-kirmizi: #b42318;
+  --color-kirmizi-zemin: #fdd5d1;
+}
+
+/* data-tema, data-kontrast ve data-hareket'i sayfa çizilmeden önce arayuz/ilkGorunum.ts yazar. */
+:root[data-tema="koyu"] {
+  color-scheme: dark;
+  --color-zemin: #0f0f0f;
+  --color-yuzey: #1a1a1a;
+  --color-cizgi: #2e2e2e;
+  --color-cizgi-guclu: #7a7a7a;
+  --color-murekkep: #f2f2f2;
+  --color-ikincil: #b0b0b0;
+  --color-birincil: #f2f2f2;
+  --color-birincil-koyu: #d4d4d4;
+  --color-birincil-ustu: #111111;
+  --color-birincil-zemin: #2a2a2a;
+  --color-bar: #262626;
+  --color-yesil: #6fd3a5;
+  --color-yesil-zemin: #15302a;
+  --color-amber: #f5c565;
+  --color-amber-zemin: #33290f;
+  --color-kirmizi: #ff9a90;
+  --color-kirmizi-zemin: #3a1d1c;
+}
+
+:root[data-kontrast="yuksek"] {
+  --color-zemin: #ffffff;
+  --color-yuzey: #ffffff;
+  --color-cizgi: #000000;
+  --color-cizgi-guclu: #000000;
+  --color-murekkep: #000000;
+  --color-ikincil: #000000;
+  --color-birincil: #000000;
+  --color-birincil-koyu: #404040;
+  --color-birincil-ustu: #ffffff;
+  --color-birincil-zemin: #ffffff;
+  --color-bar: #ececec;
+  --color-yesil: #00422a;
+  --color-yesil-zemin: #ffffff;
+  --color-amber: #4d3000;
+  --color-amber-zemin: #ffffff;
+  --color-kirmizi: #8a0f07;
+  --color-kirmizi-zemin: #ffffff;
+}
+
+:root[data-tema="koyu"][data-kontrast="yuksek"] {
+  --color-zemin: #000000;
+  --color-yuzey: #000000;
+  --color-cizgi: #ffffff;
+  --color-cizgi-guclu: #ffffff;
+  --color-murekkep: #ffffff;
+  --color-ikincil: #ffffff;
+  --color-birincil: #ffffff;
+  --color-birincil-koyu: #d4d4d4;
+  --color-birincil-ustu: #000000;
+  --color-birincil-zemin: #000000;
+  --color-bar: #1a1a1a;
+  --color-yesil: #7dffb2;
+  --color-yesil-zemin: #000000;
+  --color-amber: #ffd60a;
+  --color-amber-zemin: #000000;
+  --color-kirmizi: #ff8a80;
+  --color-kirmizi-zemin: #000000;
+}
+
+/* Yüksek kontrast: çerçeveler 2 px, gölge yok. */
+:root[data-kontrast="yuksek"] {
+  & .border { border-width: 2px; }
+  & .border-t { border-top-width: 2px; }
+  & .border-b { border-bottom-width: 2px; }
+  & .border-y { border-block-width: 2px; }
+  & .divide-y > :not(:last-child) { border-bottom-width: 2px; }
+  & * { box-shadow: none !important; }
+}
+
+/* "Hareketi azalt" ayarı veya sistem tercihi: her geçiş anında olur. */
+:root[data-hareket="az"] *,
+:root[data-hareket="az"] *::before,
+:root[data-hareket="az"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 @layer base {
@@ -34,7 +130,11 @@
     scroll-padding-bottom: 11rem;
   }
   :focus-visible {
-    outline: 3px solid var(--color-mavi);
+    outline: 3px solid var(--color-birincil);
     outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-murekkep);
+    color: var(--color-yuzey);
   }
 }

@@ -43,17 +43,17 @@ function Kagit({ sonuc, ogrenciler }: { sonuc: KagitSonucu; ogrenciler: Ogrenci[
       {kagit.ozgun_silinme && !silindi && (
         <p className="mt-2">Özgün dosya sunucudan silinecek: <strong>{ZAMAN.format(new Date(kagit.ozgun_silinme))}</strong>. O zamana kadar indirin.</p>
       )}
-      <Link href={karsilastirYolu(kagit.id)} className="mt-2 inline-block text-mavi underline underline-offset-4">Karşılaştırmaya dön</Link>
+      <Link href={karsilastirYolu(kagit.id)} className="mt-2 inline-block text-birincil underline underline-offset-4">Karşılaştırmaya dön</Link>
       <KayittanNotu saglayici={sonuc.uretim.saglayici} />
       {onayli.length > 0 && (
         <p className="mt-2">
-          Kâğıt çözüldü mü? <Link href={isaretleYolu(kagit.id)} className="text-mavi underline underline-offset-4">Soruları işaretleyip ayar önerisi alın</Link>
+          Kâğıt çözüldü mü? <Link href={isaretleYolu(kagit.id)} className="text-birincil underline underline-offset-4">Soruları işaretleyip ayar önerisi alın</Link>
         </p>
       )}
 
       {hepsi.length === 0 && <p className="mt-6">Bu kâğıt henüz hiçbir öğrenci için uyarlanmadı.</p>}
       {silindi && (
-        <div role="alert" className="mt-6 max-w-2xl border-l-8 border-kirmizi bg-kirmizi-acik px-4 py-3">
+        <div role="alert" className="mt-6 max-w-2xl border-l-8 border-kirmizi bg-kirmizi-zemin px-4 py-3">
           <p><strong>Özgün dosya silindi.</strong> Dosyalar en çok 24 saat saklanır. Kâğıdı yeniden yükleyin.</p>
           <Link href="/yeni" className={`${dugmeSinifi()} mt-3 inline-block`}>Kâğıdı yeniden yükle</Link>
         </div>
@@ -70,7 +70,7 @@ function Kagit({ sonuc, ogrenciler }: { sonuc: KagitSonucu; ogrenciler: Ogrenci[
                   <label className="flex min-w-0 cursor-pointer items-center gap-4 has-disabled:cursor-not-allowed">
                     <input
                       type="checkbox"
-                      className="size-6 shrink-0 accent-mavi"
+                      className="size-6 shrink-0 accent-birincil"
                       disabled={u.durum !== "onaylandi"}
                       checked={secili.includes(u.id)}
                       onChange={(o) => setSecili(o.target.checked ? [...secili, u.id] : secili.filter((id) => id !== u.id))}
@@ -78,7 +78,7 @@ function Kagit({ sonuc, ogrenciler }: { sonuc: KagitSonucu; ogrenciler: Ogrenci[
                     <span className="min-w-0 wrap-anywhere">{u.isaret} {u.isaret_no}: {ad(u)}</span>
                   </label>
                   {u.durum !== "onaylandi" && (
-                    <span className="text-base">✗ onaylanmadı, <Link href={karsilastirYolu(kagit.id)} className="text-mavi underline">önce onaylayın</Link></span>
+                    <span className="text-base">✗ onaylanmadı, <Link href={karsilastirYolu(kagit.id)} className="text-birincil underline">önce onaylayın</Link></span>
                   )}
                 </li>
               ))}
@@ -179,7 +179,7 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
           <section key={u.id} aria-labelledby={`onizleme-${u.id}`} className="mt-10 border-t-2 border-murekkep pt-4">
             <h2 id={`onizleme-${u.id}`} className="text-xl font-bold wrap-anywhere">{u.isaret} {u.isaret_no}: {ad(u)}</h2>
             {farkliGorunur(u.ayarlar) && (
-              <p className="mt-2 border-l-8 border-fosfor pl-3"><strong>! Uyarı:</strong> Bu kâğıt sınıfınkinden farklı görünecek.</p>
+              <p className="mt-2 border-l-8 border-amber pl-3"><strong>! Uyarı:</strong> Bu kâğıt sınıfınkinden farklı görünecek.</p>
             )}
             <div className="mt-4 grid gap-8 md:grid-cols-2">
               <div className="min-w-0 space-y-4">

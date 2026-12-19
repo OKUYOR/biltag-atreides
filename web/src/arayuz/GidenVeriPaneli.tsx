@@ -31,7 +31,7 @@ export function GidenVeriPaneli() {
         aria-expanded={acik}
         aria-controls={PANEL}
         onClick={() => setAcik(!acik)}
-        className="cursor-pointer decoration-fosfor decoration-4 underline-offset-8 hover:underline focus-visible:outline-fosfor aria-expanded:underline"
+        className="cursor-pointer decoration-birincil decoration-4 underline-offset-8 hover:underline aria-expanded:underline"
       >
         Dışarı giden veri
       </button>
@@ -44,7 +44,7 @@ export function GidenVeriPaneli() {
 function Icerik({ kapat }: { kapat: () => void }) {
   const { veri, hata, yenile } = useVeri((api) => api.gidenVeri(), PANEL);
   return (
-    <section id={PANEL} aria-label="Dışarı giden veri" className="order-last max-h-[60vh] w-full overflow-y-auto rounded-md bg-white p-4 text-base text-murekkep">
+    <section id={PANEL} aria-label="Dışarı giden veri" className="order-last max-h-[60vh] w-full overflow-y-auto rounded-md border border-cizgi bg-yuzey p-4 text-base text-murekkep">
       <p className="max-w-prose">
         <strong>Öğrenci adı gönderilmedi.</strong> Sınıfı, BEP belgesi ve kâğıdın fotoğrafı da gönderilmez.
         Yapay zekâ hizmetine giden metin aşağıda aynen yazar.
@@ -59,7 +59,7 @@ function Icerik({ kapat }: { kapat: () => void }) {
           <ol className="mt-2 divide-y divide-cizgi border-y border-cizgi">
             {veri.kayitlar.map((k, i) => (
               <li key={i} className="py-2">
-                <p className="text-kursun">
+                <p className="text-ikincil">
                   {ZAMAN.format(new Date(k.zaman))} · {AMAC[k.amac] ?? k.amac} · {k.giden_bayt.toLocaleString("tr-TR")} bayt · model: {k.model}
                 </p>
                 <p className="whitespace-pre-wrap wrap-anywhere">{k.giden_metin}</p>

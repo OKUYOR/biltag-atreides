@@ -25,7 +25,7 @@ export function AyarFormu({ ayar, degistir }: { ayar: AyarIstegi; degistir: (yen
 
       <div role="status">
         {farkliGorunur(ayar) && (
-          <p className="border-l-8 border-fosfor pl-3"><strong>! Uyarı:</strong> Bu kâğıt sınıfınkinden farklı görünecek.</p>
+          <p className="border-l-8 border-amber pl-3"><strong>! Uyarı:</strong> Bu kâğıt sınıfınkinden farklı görünecek.</p>
         )}
       </div>
 
@@ -59,7 +59,7 @@ function Secim<T extends string | number | boolean>({ soru, deger, secenekler, s
       <div className="mt-1 flex flex-wrap gap-x-8">
         {secenekler.map(([secenek, ad]) => (
           <label key={ad} className="flex cursor-pointer items-center gap-3 py-1.5">
-            <input type="radio" name={soru} checked={deger === secenek} onChange={() => sec(secenek)} className="size-5 accent-mavi" />
+            <input type="radio" name={soru} checked={deger === secenek} onChange={() => sec(secenek)} className="size-5 accent-birincil" />
             {ad}
           </label>
         ))}

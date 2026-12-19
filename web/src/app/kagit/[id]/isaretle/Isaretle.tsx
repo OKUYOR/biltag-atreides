@@ -16,7 +16,7 @@ export function Isaretle({ kagitId }: { kagitId: string }) {
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-3xl font-bold wrap-anywhere">Soruları işaretle{veri && `: ${veri[0].kagit.baslik}`}</h1>
-      <Link href={yazdirYolu(kagitId)} className="mt-2 inline-block text-mavi underline underline-offset-4">Yazdırma ekranına dön</Link>
+      <Link href={yazdirYolu(kagitId)} className="mt-2 inline-block text-birincil underline underline-offset-4">Yazdırma ekranına dön</Link>
       {hata && <Hata mesaj={hata} yeniden={() => void yenile()} />}
       {!veri && !hata && <Yukleniyor>Kâğıt yükleniyor…</Yukleniyor>}
       {veri && <Secim sonuc={veri[0]} ogrenciler={veri[1].ogrenciler} />}
@@ -104,7 +104,7 @@ function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
                     <input
                       type="radio"
                       name={`${uk.id}-${asil.id}`}
-                      className="size-5 accent-mavi"
+                      className="size-5 accent-birincil"
                       checked={isaretler[asil.id] === deger}
                       onChange={() => {
                         setIsaretler({ ...isaretler, [asil.id]: deger });
@@ -132,7 +132,7 @@ function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
       )}
 
       {oneri && !karar && (
-        <section aria-label="Öneri" role="status" className="mt-6 border-l-8 border-mavi bg-masa p-5">
+        <section aria-label="Öneri" role="status" className="mt-6 border-l-8 border-birincil border border-cizgi bg-yuzey p-5">
           {oneri.oneri ? (
             <>
               <h2 className="font-bold">Öneri: bir cümle en fazla {oneri.oneri.onerilen} kelime olsun</h2>
@@ -153,7 +153,7 @@ function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
       )}
 
       {karar && (
-        <section aria-label="Karar" role="status" className="mt-6 border-l-8 border-yesil bg-masa p-5">
+        <section aria-label="Karar" role="status" className="mt-6 border-l-8 border-yesil border border-cizgi bg-yuzey p-5">
           {karar.durum === "kabul_edildi" ? (
             <p>
               <span className="text-yesil">✓</span> Ayar değişti: bir cümle en fazla <strong>{karar.ayarlar.max_kelime}</strong> kelime.
@@ -163,7 +163,7 @@ function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
             <p><span className="text-yesil">✓</span> Ayar değişmedi.</p>
           )}
           <p className="mt-1">İşaretler silindi.</p>
-          <Link href={ogrenciYolu(uk.ogrenci_id)} className="mt-3 inline-block text-mavi underline underline-offset-4">Öğrencinin ayarlarına bak</Link>
+          <Link href={ogrenciYolu(uk.ogrenci_id)} className="mt-3 inline-block text-birincil underline underline-offset-4">Öğrencinin ayarlarına bak</Link>
         </section>
       )}
     </>

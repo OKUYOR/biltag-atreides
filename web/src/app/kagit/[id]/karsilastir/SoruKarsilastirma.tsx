@@ -23,17 +23,17 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
     <article aria-label={`${asil.etiket} soru`} className={durdu ? "border-l-8 border-kirmizi pl-4" : ""}>
       <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
         <div>
-          <p className="text-base text-kursun lg:sr-only">Asıl soru</p>
+          <p className="text-base text-ikincil lg:sr-only">Asıl soru</p>
           <p className="text-xl leading-relaxed"><strong>{asil.etiket}</strong> <SayiliMetin metin={asil.asil_metin} /></p>
           {asil.siklar && (
-            <p className="mt-2 flex flex-wrap gap-x-6 text-kursun">
+            <p className="mt-2 flex flex-wrap gap-x-6 text-ikincil">
               {asil.siklar.map((s, i) => <span key={i}>{s}</span>)}
             </p>
           )}
         </div>
 
         <div className="min-w-0">
-          <p className="text-base text-kursun lg:sr-only">Yeni hâli</p>
+          <p className="text-base text-ikincil lg:sr-only">Yeni hâli</p>
           {taslak !== null ? (
             <form
               ref={form}
@@ -64,8 +64,8 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
       {durdu && <Durdurma yeni={yeni} />}
       {!yeni.asli_kullanildi && <DenetimSatirlari yeni={yeni} sikli={asil.siklar !== null} />}
       {yeni.uyari_notu && (
-        <p className="mt-3 max-w-prose border-l-8 border-fosfor pl-3">
-          <strong>! Uyarı notu:</strong> {yeni.uyari_notu} <span className="text-kursun">Bu not kâğıdı durdurmaz.</span>
+        <p className="mt-3 max-w-prose border-l-8 border-amber pl-3">
+          <strong>! Uyarı notu:</strong> {yeni.uyari_notu} <span className="text-ikincil">Bu not kâğıdı durdurmaz.</span>
         </p>
       )}
 
@@ -89,7 +89,7 @@ function Durdurma({ yeni }: { yeni: UyarlanmisSoru }) {
     ? [["Asıl soruda", islem.asil, cevap.asil], ["Yeni hâlinde", islem.yeni, cevap.yeni]] as const
     : [];
   return (
-    <div role="group" aria-label="Durdurma gerekçesi" className="mt-4 bg-kirmizi-acik p-4">
+    <div role="group" aria-label="Durdurma gerekçesi" className="mt-4 bg-kirmizi-zemin p-4">
       <p><strong className="text-kirmizi">✗ Durduruldu.</strong> {yeni.gerekce?.replaceAll(" * ", " × ").replaceAll(" / ", " ÷ ")}</p>
       <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-2 empty:hidden">
         {sonuclar.map(([ad, i, c], no) => i && c && (
