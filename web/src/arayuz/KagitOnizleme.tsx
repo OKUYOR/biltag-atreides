@@ -34,7 +34,7 @@ export function KagitOnizleme({ kagit }: { kagit: HazirKagit }) {
           </g>
         );
       })}
-      <text x={sayfa.isaret.x_mm + ISARET.genislik_mm} y={sayfa.isaret.y_mm + ISARET.yukseklik_mm - 1.4} fontSize={9 * PUNTO_MM} textAnchor="end">
+      <text x={sayfa.isaret.x_mm + ISARET.genislik_mm} y={sayfa.isaret.y_mm + ISARET.yukseklik_mm - 1.4} fontSize={9 * PUNTO_MM} fontFamily={`"${YAZI_TIPLERI.arial.aile}"`} textAnchor="end">
         □ {kagit.isaret_no}
       </text>
     </svg>

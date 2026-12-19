@@ -64,7 +64,8 @@ export function KagitPdf({ kagitlar }: { kagitlar: HazirKagit[] }) {
             }}
           >
             <View style={{ width: 8, height: 8, border: "1pt solid #111", marginRight: 3 }} />
-            <Text style={{ fontSize: 9 }}>{kagit.isaret_no}</Text>
+            {/* Uzun satırlı yazı tipi bu kutuya sığmaz ve react-pdf numarayı basmaz; numara hep aynı yazı tipiyledir. */}
+            <Text style={{ fontSize: 9, fontFamily: YAZI_TIPLERI.arial.aile }}>{kagit.isaret_no}</Text>
           </View>
         </Page>
       )))}

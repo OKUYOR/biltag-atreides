@@ -26,6 +26,8 @@ test.each([
   expect(pdf.toString("latin1")).not.toMatch(/\/BaseFont \/Helvetica/);
   const belge = await pdfAc(pdf);
   expect((await metinler(belge, 1)).join(" ")).toContain(HARFLER);
+  // Kâğıdın kime ait olduğu yalnızca bu numaradan bilinir; her sayfada basılmalı.
+  for (let no = 1; no <= belge.numPages; no++) expect((await metinler(belge, no)).at(-1), `${no}. sayfa`).toBe("1");
   for (const h of HARFLER.replaceAll(" ", "")) expect(fontlar[ad].hasGlyphForCodePoint(h.codePointAt(0)!), h).toBe(true);
 
   // Metnin kutusunun hemen altındaki ve sağındaki şeritte mürekkep yoktur.
