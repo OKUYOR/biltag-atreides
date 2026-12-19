@@ -12,7 +12,9 @@ Göstermek için: ceviz sorusunda "verdi" yerine "aldı" yazın. Sayılar aynı 
 63 olur ve soru durur.
 
 ## Model iki metinde aynı hatayı yaparsa?
-O hatayı denetim **yakalayamaz**. İki metnin işlemi ayrı çağrılarla çıkarılır, yani model diğer
+O hatayı denetim **yakalayamaz**. Ölçümde buna benzer bir örnek gördük: soru "kaç tepsi
+kullandı?" diye bozulduğunda model yine eski işlemi yazdı ve soru geçti; 20 bozuk sorunun ilk
+ölçümde 19'u yakalandı. İki metnin işlemi ayrı çağrılarla çıkarılır, yani model diğer
 metni görmez; ama ikisinde de aynı biçimde yanılabilir. Bu yüzden son onay öğretmendedir: eski ve
 yeni metni yan yana görür. İsteğe bağlı uyarı notu (ayrı bir çağrı iki metni okur) dikkat çeker,
 fakat soruyu durdurmaz ve güvence değildir. "Hatasız" demiyoruz.
@@ -34,8 +36,14 @@ sunucuda en çok 24 saat durur. Ne gittiğini "Dışarı giden veri" panelinden 
 
 "Hiçbir veri dışarı çıkmıyor" veya "%100 KVKK uyumlu" **demiyoruz**: soru metni dışarı gider.
 Soru metninde kalmış bir ad varsa öğretmen onu metin onayında görür. Gerçek okulda kullanmadan
-önce veli rızası ve aydınlatma metni gibi hukuki adımlar gerekir. Sağlayıcının gönderilen veriyi
-eğitimde kullanıp kullanmadığı, seçilen sağlayıcıya bağlıdır (henüz yazılmadı).
+önce veli rızası ve aydınlatma metni gibi hukuki adımlar gerekir.
+
+Demoda Google Gemini'nin **ücretsiz** katmanını kullanıyoruz. Bu katmanda Google gönderilen metni ve
+yanıtı ürünlerini geliştirmek için kullanır ve insan inceleyiciler okuyabilir; giden şey yalnızca soru
+metni olduğu için öğrenci bilgisi buna girmez. Gerçek okulda ücretli katman kullanılmalıdır: orada
+istem ve yanıtlar ürün geliştirmede kullanılmaz. Kaynak:
+[Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms) (yürürlük 23 Mart 2026;
+19 Aralık 2026'da okundu).
 
 ## Disleksili çocukla denediniz mi?
 Hayır. Kısa cümle kuralları ve ayar önerisi eşikleri bir özel eğitim öğretmeniyle veya disleksili
@@ -50,5 +58,6 @@ soru kısa cümlelere bölündüğünde **aynı soru olarak kaldığını** dene
 | 4,5 saat | Öğretmenin haftalık ders hazırlığı (OECD ort. 7,4) | TALIS 2024 (aynı belge) | Alıntı; sunumdan önce asıl yayından bakılmalı |
 | ~12 dk | Ders saati başına hazırlık | Bizim hesabımız (aynı belge) | Hesap |
 | 25 dk > 3 dk | Kâğıt hazırlama süresi | Aynı belge | **Tahmin, ölçülmedi** |
-| Yakalama ve boşuna durdurma oranı | Bozma seti | [Ölçüm](olcum.md) | **Henüz ölçülmedi** |
-| Sayfa süresi (hedef ≤ 20 sn) | 6 soru, 1 öğrenci | [Ölçüm](olcum.md) | **Henüz ölçülmedi** |
+| 19/20 yakalandı, 0/20 boşuna durdu | Bozma seti, `gemini-3.5-flash-lite` | [Ölçüm](olcum.md) | Ölçüldü (ilk ölçüm, tek koşu) |
+| 20/20 yakalandı | Prompt düzeltmesinden sonra | [Ölçüm](olcum.md) | Ölçüldü; aynı set üzerinde düzeltildi, bağımsız sınama değil |
+| 57-61 sn (hedef ≤ 20 sn) | 6 soru, 1 öğrenci, ücretsiz katman | [Ölçüm](olcum.md) | Ölçüldü; çoğu hız sınırı beklemesi |
