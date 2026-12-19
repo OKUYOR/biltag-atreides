@@ -18,6 +18,8 @@ from app.semalar import ApiHatasi
 from app.word import yazma
 
 ESLESME_DOSYASI = "word-eslesme.json"
+ESLESME_SURUMU = 2
+"""2: paragraf adreslerine metin kutuları da dahil. 1 ile yazılmış eşleme eski gezintiyle okunur."""
 OZGUN_DOSYASI = "ozgun.docx"
 
 BULUNAMADI_MESAJI = "Aradığınız kayıt bulunamadı."
@@ -32,7 +34,7 @@ def eslesmeyi_yaz(veri_klasoru, kagit_id: str, okuma_eslesmesi: dict, soru_kimli
     Dosya, özgün klasöründe durur; süre dolunca klasörle birlikte silinir.
     """
     kayit = {
-        "surum": 1,
+        "surum": ESLESME_SURUMU,
         "paragraf_sayisi": okuma_eslesmesi["paragraf_sayisi"],
         "sorular": {soru_kimlikleri[sira]: bilgi for sira, bilgi in okuma_eslesmesi["sorular"].items()},
     }

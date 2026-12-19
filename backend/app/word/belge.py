@@ -1,8 +1,9 @@
 """OOXML yardımcıları: paragraf gezintisi, otomatik numara, güvenli yazım denetimi, punto.
 
 Okuma ve yazma AYNI gezintiyi kullanır (``paragraflar``); paragraf adresi bu listedeki
-sıradır. Metin kutularının içindeki paragraflar atlanır: kutu ``mc:Choice`` ve
-``mc:Fallback`` altında iki kez bulunur ve ikisi de aynı paragraf sayılırsa sıra kayar.
+sıradır. Metin kutularının paragrafları da gezilir; yeni Word kutuyu ``mc:Choice`` (DrawingML)
+ve ``mc:Fallback`` (VML) altında iki kez yazar, bu yüzden ``mc:Fallback`` altındaki kopya
+atlanır. Yalnızca VML olan eski kutularda Fallback yoktur, kutu bir kez sayılır.
 """
 
 from __future__ import annotations
@@ -63,14 +64,30 @@ def belgeyi_ac(icerik: bytes) -> BelgeTipi:
         raise ApiHatasi(422, "OKUNAMADI", OKUNAMADI_MESAJI) from None
 
 
-def paragraflar(belge: BelgeTipi) -> list:
-    """Gövdedeki ve tablo hücrelerindeki paragraflar, belge sırasıyla; metin kutuları hariç."""
+_MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
+
+
+def paragraflar(belge: BelgeTipi, kutular: bool = True) -> list:
+    """Gövde, tablo hücresi ve metin kutusu paragrafları, belge sırasıyla.
+
+    ``kutular=False`` eski gezintidir (metin kutuları hariç); kutular okunmadan önce kaydedilmiş
+    eşlemelerin paragraf adresleri bununla bozulmadan kalır.
+    """
     sonuc = []
     for p in belge.element.body.iter(qn("w:p")):
-        if any(ata.tag == qn("w:txbxContent") for ata in p.iterancestors()):
+        atalar = [ata.tag for ata in p.iterancestors()]
+        if kutular:
+            if _MC_FALLBACK in atalar:
+                continue
+        elif qn("w:txbxContent") in atalar:
             continue
         sonuc.append(p)
     return sonuc
+
+
+def kutusu(p):
+    """Paragrafı içeren en içteki metin kutusu (``w:txbxContent``); gövdedeyse None."""
+    return next((ata for ata in p.iterancestors() if ata.tag == qn("w:txbxContent")), None)
 
 
 # --- Paragraf metni ve güvenlik --------------------------------------------------------------

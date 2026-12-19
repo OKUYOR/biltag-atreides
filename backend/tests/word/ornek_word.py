@@ -68,6 +68,77 @@ def resimli_soru_ekle(d: Document, metin: str, no: int):
     return p
 
 
+# --- Metin kutulu, iki sütunlu kâğıt ---------------------------------------------------------
+
+_W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+_V = "urn:schemas-microsoft-com:vml"
+_MC = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+_WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+_A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+_WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
+KUTU_GENISLIGI_PT = 250
+
+
+def _kutu_paragraflari(satirlar: list[str]) -> str:
+    return "".join(
+        f'<w:p><w:r><w:t xml:space="preserve">{s}</w:t></w:r></w:p>' if s else "<w:p/>" for s in satirlar
+    )
+
+
+def _vml_kutu(satirlar: list[str], sol_pt: float) -> str:
+    return (
+        f'<w:pict><v:shape type="#_x0000_t202" style="position:absolute;margin-left:{sol_pt}pt;'
+        f'margin-top:0;width:{KUTU_GENISLIGI_PT}pt;height:60pt">'
+        f'<v:textbox inset="0,0,0,0"><w:txbxContent>{_kutu_paragraflari(satirlar)}</w:txbxContent>'
+        "</v:textbox></v:shape></w:pict>"
+    )
+
+
+def vml_kutu_ekle(d: Document, satirlar: list[str], sol_pt: float = 0) -> None:
+    """Eski Word kutusu: yalnızca VML (``w:pict/v:shape/v:textbox``). Boş satır boş paragraftır."""
+    p = d.add_paragraph()
+    p._p.append(parse_xml(f'<w:r xmlns:w="{_W}" xmlns:v="{_V}">{_vml_kutu(satirlar, sol_pt)}</w:r>'))
+
+
+def drawingml_kutu_ekle(d: Document, satirlar: list[str]) -> None:
+    """Yeni Word kutusu: ``mc:Choice`` (DrawingML) ve aynı metinli ``mc:Fallback`` (VML)."""
+    cx = KUTU_GENISLIGI_PT * 12700
+    p = d.add_paragraph()
+    p._p.append(parse_xml(
+        f'<w:r xmlns:w="{_W}" xmlns:v="{_V}" xmlns:mc="{_MC}" xmlns:wp="{_WP}" xmlns:a="{_A}" '
+        f'xmlns:wps="{_WPS}"><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing>'
+        f'<wp:anchor><wp:extent cx="{cx}" cy="762000"/><a:graphic>'
+        f'<a:graphicData uri="{_WPS}"><wps:wsp><wps:txbx><w:txbxContent>'
+        f'{_kutu_paragraflari(satirlar)}</w:txbxContent></wps:txbx>'
+        '<wps:bodyPr lIns="0" rIns="0"/></wps:wsp></a:graphicData></a:graphic></wp:anchor>'
+        f"</w:drawing></mc:Choice><mc:Fallback>{_vml_kutu(satirlar, 0)}</mc:Fallback>"
+        "</mc:AlternateContent></w:r>"
+    ))
+
+
+K1_A = "Bir kitaplıkta 36 kitap var ve"
+K1_B = "9 kitap daha eklenirse kaç kitap olur?"
+K2 = "Elif'in 25 kalemi vardı. 8 kalem kaybetti. Kaç kalemi kaldı?"
+
+
+def kutulu_kagidi_kur(ciplak_etiket: str = "2)") -> Document:
+    """İki sütunlu, soruları metin kutusunda uydurma kâğıt; kutular dosyada karışık sırada.
+
+    Sıra: 3. soru kutusu, 1. soru kutusu (iki paragraf), ayrı "10 puan" kutusu, yalnız
+    numaralı 2. soru kutusu ("2)", boş satır, metin), gövdede 4. soru.
+    Beklenen: 1) K1_A + K1_B, 2) K2, 3) S5, 4. S1.
+    """
+    d = Document()
+    d.add_paragraph("Matematik Etkinliği")
+    d.add_paragraph("Ad Soyad: ..........................  Sınıf: ........")
+    vml_kutu_ekle(d, [f"3) {S5}"], sol_pt=270)
+    vml_kutu_ekle(d, [f"1) {K1_A}", K1_B])
+    vml_kutu_ekle(d, ["10 puan"], sol_pt=200)
+    vml_kutu_ekle(d, [ciplak_etiket, "", K2])
+    d.add_paragraph(f"4. {S1}")
+    return d
+
+
 def formullu_soru_ekle(d: Document, metin: str, no: int):
     """İçinde OMML formülü olan soru paragrafı."""
     p = d.add_paragraph()
