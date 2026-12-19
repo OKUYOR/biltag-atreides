@@ -176,6 +176,11 @@
   :root[data-kontrast="yuksek"] .yuzen-cubuk {
     border-width: 2px;
   }
+  /* Hapın içindeki düğmeler küçüktür: köşelerde kenara dayanmaz. */
+  .yuzen-cubuk .min-h-\[46px\] {
+    min-height: 40px;
+    padding-inline: 16px;
+  }
 }
 
 /* public/simge: Figma simgesi, yazı renginde. */
