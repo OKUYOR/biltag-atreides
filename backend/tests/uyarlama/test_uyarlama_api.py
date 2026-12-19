@@ -50,6 +50,8 @@ class SahteModel:
             if govde["soru_metni"] in self.bozuk:
                 return LlmZamanAsimi("zaman aşımı")
             return json.dumps({"cumleler": self.uyarlamalar[govde["soru_metni"]]}, ensure_ascii=False)
+        if istek.amac == "uyari":
+            return '{"uyari_notu": null}'
         return json.dumps(
             {"islem": self.islemler[govde["metin"]], "soru_hedefi": "sayı", "cozulebilir": True},
             ensure_ascii=False,
@@ -442,8 +444,8 @@ def test_her_llm_cagrisi_giden_veriye_yazilir_ogrenci_bilgisi_gitmez(istemci, uy
     yanit = istemci.get(f"{API}/giden-veri")
     assert yanit.status_code == 200, yanit.text
     govde = yanit.json()
-    assert len(govde["kayitlar"]) == len(sahte.istekler) == 3
-    assert {k["amac"] for k in govde["kayitlar"]} == {"uyarlama", "islem_cikarma"}
+    assert len(govde["kayitlar"]) == len(sahte.istekler) == 4  # uyarı notu ayrı bir çağrıdır
+    assert {k["amac"] for k in govde["kayitlar"]} == {"uyarlama", "islem_cikarma", "uyari"}
     assert all(k["model"] == "sahte-model" for k in govde["kayitlar"])
     assert govde["toplam_bayt"] == sum(k["giden_bayt"] for k in govde["kayitlar"])
     assert any(ASIL in k["giden_metin"] for k in govde["kayitlar"])
