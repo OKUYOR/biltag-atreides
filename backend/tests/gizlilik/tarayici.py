@@ -13,7 +13,7 @@ import re
 
 import httpx
 
-from app.uyarlama.istem import ISLEM_SISTEMI, UYARLAMA_SISTEMI
+from app.uyarlama.istem import ISLEM_SISTEMI, UYARI_SISTEMI, UYARLAMA_SISTEMI
 
 from .conftest import YASAKLI
 
@@ -96,6 +96,19 @@ def istek_sorunlari(istek: httpx.Request, onayli_sorular: set[str], bilinen_meti
             sorunlar.append("sistem metni işlem sabitiyle aynı değil")
         if roller != ["system", "user"]:
             sorunlar.append("işlem çıkarmada ek mesaj olmamalı")
+    elif gorev.get("gorev") == "uyari":
+        # AGENTS.md kural 2'nin tek istisnası: kâğıdı durdurmayan uyarı notunda asıl ve yeni
+        # metin aynı istekte gider. Bu izin yalnızca bu görev için geçerlidir.
+        if set(gorev) != {"gorev", "asil_metin", "yeni_metin"}:
+            sorunlar.append(f"uyarı alanları: {sorted(gorev)}")
+        if gorev.get("asil_metin") not in onayli_sorular:
+            sorunlar.append("uyarı asil_metin öğretmenin onayladığı bir soru değil")
+        if gorev.get("yeni_metin") not in bilinen_metinler:
+            sorunlar.append("uyarı yeni_metin bilinen metinlerden biri değil")
+        if sistem != UYARI_SISTEMI:
+            sorunlar.append("sistem metni uyarı sabitiyle aynı değil")
+        if roller != ["system", "user"]:
+            sorunlar.append("uyarıda ek mesaj olmamalı")
     else:
         sorunlar.append(f"bilinmeyen görev: {gorev.get('gorev')!r}")
 
