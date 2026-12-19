@@ -99,3 +99,10 @@ def test_mesajlarda_neden_veya_teshis_yoktur():
         oneri, mesaj = oner(isaretler, sinir=10, simdiki=10)
         yazi = (mesaj or oneri["gerekce"]).lower()
         assert not any(k in yazi for k in ("disleksi", "güçlüğü", "okuyamıyor", "anlamıyor"))
+
+
+def test_oneri_ogrencinin_simdiki_sinirini_iki_azaltir():
+    """Kâğıt 8 kelimeyle üretildi, öğrencinin ayarı 10: öneri 6'ya atlamaz."""
+    oneri, _ = oner(_isaretler((BOS, 8), (BOS, 8), (DOGRU, 3)), sinir=8, simdiki=10)
+
+    assert (oneri["simdiki"], oneri["onerilen"]) == (10, 8)

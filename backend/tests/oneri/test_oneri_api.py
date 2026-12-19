@@ -189,3 +189,17 @@ def test_baska_ogretmenin_kagidi_404(istemci, uygulama, ogretmen):
 
 def test_giris_yapmadan_401(istemci):
     assert _karar(istemci, "yok", True).status_code == 401
+
+
+def test_ayar_satiri_olmayan_ogrencide_kabul_ayari_olusturur(istemci, uygulama, ogretmen):
+    uk_id, ogrenci_id, sorular = _kur(uygulama, ogretmen, [UZUN, UZUN, UZUN])
+    with uygulama.state.oturum_fabrikasi() as db:
+        db.delete(db.get(OgrenciAyarlari, ogrenci_id))
+        db.commit()
+    _oneri(istemci, uk_id, sorular, ["bos", "bos", "dogru"])
+
+    yanit = _karar(istemci, uk_id, True)
+
+    assert yanit.status_code == 200, yanit.text
+    assert (yanit.json()["durum"], yanit.json()["ayarlar"]["max_kelime"]) == ("kabul_edildi", 8)
+    assert _max_kelime(uygulama, ogrenci_id) == 8

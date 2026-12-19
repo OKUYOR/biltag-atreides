@@ -44,7 +44,8 @@ Kurallar:
 - Anlam kayması görürsen tek kısa Türkçe cümleyle yaz.
 - Görmezsen uyari_notu null olsun. Yalnızca cümlelerin bölünmesi veya eş anlamlı kelime kayma değildir.
 - Soruyu çözme, puan verme, metni yeniden yazma.
-Yalnızca şu biçimde JSON döndür: {"uyari_notu": null}"""
+Yalnızca JSON döndür. Kayma varsa: {"uyari_notu": "<tek cümle>"}
+Kayma yoksa: {"uyari_notu": null}"""
 
 UYARLAMA_SICAKLIGI = 0.3
 ISLEM_SICAKLIGI = 0.0

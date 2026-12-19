@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.denetim.metin import cumlelere_bol, kelime_sayisi
-from app.modeller import CozumIsareti, Kagit, Ogretmen, UyarlanmisKagit, UyarlanmisSoru
+from app.modeller import CozumIsareti, Kagit, OgrenciAyarlari, Ogretmen, UyarlanmisKagit, UyarlanmisSoru
 from app.semalar import ApiHatasi, OgretmenIsareti
 from app.uyarlama.hat import BULUNAMADI, VARSAYILAN_AYARLAR
 
@@ -59,6 +59,8 @@ def oneri_karari(db: Session, ogretmen: Ogretmen, uk_id: str, kabul: bool) -> di
     uygulanir = kabul and oneri is not None
     ayarlar = uk.ogrenci.ayarlar
     if uygulanir:
+        if ayarlar is None:  # ayar satırı olmayan öğrenci varsayılanlarla başlar
+            ayarlar = uk.ogrenci.ayarlar = OgrenciAyarlari(**VARSAYILAN_AYARLAR)
         ayarlar.max_kelime = oneri["onerilen"]
     _isaretleri_sil(db, uk)
     db.commit()

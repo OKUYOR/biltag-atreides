@@ -31,7 +31,8 @@ def oner(isaretler: Sequence[Isaret], sinir: int, simdiki: int) -> tuple[dict | 
     """(öneri, mesaj): ikisinden yalnızca biri doludur.
 
     `sinir` kâğıdın üretildiği `max_kelime`, `simdiki` öğrencinin şu anki ayarıdır.
-    Öneri kâğıdın sınırından hesaplanır; aynı kâğıt ayarı iki kez düşürmez.
+    Cümlelerin yakınlığı `sinir`e göre ölçülür, öneri `simdiki` değeri azaltır. Ayar bu kâğıttan
+    sonra zaten düşürülmüşse aynı kâğıt ikinci kez düşürmez.
     """
     adet = len(isaretler)
     if adet < EN_AZ_SORU:
@@ -46,11 +47,11 @@ def oner(isaretler: Sequence[Isaret], sinir: int, simdiki: int) -> tuple[dict | 
     if not boslar or len(uzunlar) * 2 < len(boslar):
         return None, ONERI_YOK
 
-    onerilen = max(EN_DUSUK_SINIR, sinir - ADIM)
     if simdiki <= EN_DUSUK_SINIR:
         return None, EN_DUSUKTE
-    if simdiki <= onerilen:
+    if simdiki < sinir:
         return None, ZATEN_DUSUK
+    onerilen = max(EN_DUSUK_SINIR, simdiki - ADIM)
     oneri = {
         "ayar": "max_kelime",
         "simdiki": simdiki,
