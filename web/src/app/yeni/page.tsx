@@ -114,7 +114,7 @@ export default function YeniKagit() {
 /** `kamera`: telefonda doğrudan kamerayı açar (canlı kamera erişimi HTTPS isterdi). */
 function DosyaSecici({ etiket, simge, kabul, kamera, sec }: { etiket: string; simge: SimgeAdi; kabul: string; kamera?: boolean; sec: (d: File) => void }) {
   return (
-    <label className="kart relative flex min-h-[100px] cursor-pointer flex-col items-center justify-center gap-[9px] px-2 py-3 text-center text-xs font-semibold hover:border-birincil has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil">
+    <label className="miknatis kart relative flex min-h-[100px] cursor-pointer flex-col items-center justify-center gap-[9px] px-2 py-3 text-center text-xs font-semibold hover:border-birincil has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil">
       <span className="grid size-9 place-items-center rounded-[9px] bg-birincil-zemin"><Simge ad={simge} /></span>
       {etiket}
       <input

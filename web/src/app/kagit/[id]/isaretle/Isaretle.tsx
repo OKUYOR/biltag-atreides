@@ -124,7 +124,7 @@ function Isaretler({ sonuc, uk, ogrenciAdi, geri, secici }: {
       <div className="kap grid items-start gap-6 pb-8 lg:grid-cols-[minmax(0,1fr)_384px]">
         <div className="flex min-w-0 flex-col gap-4">
           {secici}
-          <ol className="flex flex-col gap-4">
+          <ol className="sirali flex flex-col gap-4">
             {sorular.map(({ asil, cumleler }) => (
               <li key={asil.id} className="kart px-[22px] py-[19px]">
                 <Segment

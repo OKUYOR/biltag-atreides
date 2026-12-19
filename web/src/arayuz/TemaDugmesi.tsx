@@ -15,7 +15,7 @@ function degistir(dugme: HTMLElement, tema: "acik" | "koyu") {
 }
 
 /** Üst çubuktaki yuvarlak simge düğmelerinin görünümü. */
-export const YUVARLAK = "grid size-11 shrink-0 place-items-center rounded-full border border-cizgi bg-yuzey hover:bg-birincil-zemin";
+export const YUVARLAK = "miknatis grid size-11 shrink-0 place-items-center rounded-full border border-cizgi bg-yuzey hover:bg-birincil-zemin";
 
 export function TemaDugmesi() {
   const koyu = useGorunum().tema === "koyu";

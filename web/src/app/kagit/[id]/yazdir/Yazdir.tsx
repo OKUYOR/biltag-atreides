@@ -233,7 +233,7 @@ function PdfGorunumu({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silind
                 <p className="rounded-[11px] border border-amber px-4 py-2.5 text-[13px]"><strong>! Uyarı:</strong> Bu kâğıt sınıfınkinden farklı görünecek.</p>
               )}
               {ustUste ? <Kaydirici sayfalar={sayfalar} kagit={onizleme} /> : (
-                <div className="grid items-start gap-[18px] md:grid-cols-2">
+                <div className="sirali grid items-start gap-[18px] md:grid-cols-2">
                   <Kart baslik="Özgün kâğıt" yan="Kaynak belge">
                     {sayfalar.map((s, i) => <SayfaKutusu key={s.no} no={i + 1} toplam={sayfalar.length}><OzgunSayfa sayfa={s} /></SayfaKutusu>)}
                   </Kart>

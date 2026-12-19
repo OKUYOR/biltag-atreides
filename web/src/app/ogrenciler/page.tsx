@@ -60,7 +60,7 @@ export default function Ogrenciler() {
             : ogrenciler.length === 0 ? <p>Henüz öğrenci yok. İlk öğrencinizi yandaki formdan ekleyin.</p>
             : gorunen.length === 0 ? <p role="status">Aramaya uyan öğrenci yok.</p>
             : (
-              <ul className={`belirir ${IZGARA}`}>
+              <ul className={`sirali ${IZGARA}`}>
                 {gorunen.map((o) => (
                   <li key={o.id} className="min-w-0">
                     <Link href={ogrenciYolu(o.id)} className="kart flex h-full flex-col gap-4 p-[22px] hover:border-birincil">

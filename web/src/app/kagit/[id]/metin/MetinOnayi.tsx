@@ -95,7 +95,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
             <h2 className="text-[21px] font-bold">Soru metinleri</h2>
             <p className="text-[13px] font-medium text-ikincil">{sorular.length} soru</p>
           </div>
-          <ol className="flex flex-col gap-3.5">
+          <ol className="sirali flex flex-col gap-3.5">
             {sorular.map((s) => (
               <li key={s.id} id={`soru-${s.id}`} className="kart flex flex-col gap-[13px] p-[18px]" onFocus={() => setSecili(s.id)}>
                 <div className="flex flex-wrap items-center justify-between gap-2">

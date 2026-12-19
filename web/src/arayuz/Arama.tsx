@@ -14,7 +14,7 @@ export function Arama({ etiket, deger, degistir }: { etiket: string; deger: stri
   };
   if (!acik)
     return (
-      <button ref={dugme} type="button" aria-label={etiket} onClick={() => setAcik(true)} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-cizgi-guclu bg-yuzey text-ikincil">
+      <button ref={dugme} type="button" aria-label={etiket} onClick={() => setAcik(true)} className="miknatis grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-cizgi-guclu bg-yuzey text-ikincil">
         <Simge ad="ara" />
       </button>
     );

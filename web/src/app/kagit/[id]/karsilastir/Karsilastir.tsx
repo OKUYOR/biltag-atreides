@@ -213,7 +213,7 @@ function OgrenciKagidi({ sonuc, uk, yenile, gecmis, gecmisiYaz }: {
 
   return (
     <div onKeyDown={tus} className="flex flex-1 flex-col">
-      <ol className="kap flex flex-col gap-3 pb-8">
+      <ol className="sirali kap flex flex-col gap-3 pb-8">
         {sonuc.sorular.map((asil) => {
           const yeni = uk.sorular.find((s) => s.soru_id === asil.id);
           return (

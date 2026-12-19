@@ -44,14 +44,14 @@ export default function AnaSayfa() {
       />
       <div className="kap">
         {hata ? <YuklemeHatasi baslik="Kâğıtlar yüklenemedi" mesaj={hata} yeniden={() => void yenile()} /> : (
-          <div className={IZGARA}>
+          <div className={`sirali ${IZGARA}`}>
             <Link href="/yeni" aria-label="Yeni kâğıt" className="flex h-[360px] flex-col items-center justify-center gap-3 rounded-[15px] border border-dashed border-birincil bg-birincil-zemin p-4 text-center">
               <span className="grid size-14 place-items-center rounded-full bg-birincil text-birincil-ustu"><Simge ad="arti" /></span>
               <span className="text-lg font-semibold">Yeni kâğıt</span>
               <span className="text-[13px] text-ikincil">Fotoğraf çekin, PDF veya Word seçin</span>
             </Link>
             {veri && (
-              <ul className="belirir contents">
+              <ul className="contents">
                 {gorunen.map((k) => (
                   <li key={k.id} className="min-w-0">
                     <Link href={k.durum === "hazir" || k.durum === "uyarlaniyor" ? karsilastirYolu(k.id) : metinYolu(k.id)} className={KART}>

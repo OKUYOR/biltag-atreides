@@ -10,7 +10,7 @@ const TUR = {
 };
 const BOY = { buyuk: "min-h-[46px] rounded-[11px] px-[22px] text-sm", kucuk: "min-h-10 rounded-lg px-[13px] text-[13px]" };
 export const dugmeSinifi = (tur: keyof typeof TUR = "asil", boy: keyof typeof BOY = "buyuk") =>
-  `inline-flex cursor-pointer items-center justify-center gap-2 py-2 text-center font-semibold disabled:cursor-not-allowed ${BOY[boy]} ${TUR[tur]}`;
+  `miknatis inline-flex cursor-pointer items-center justify-center gap-2 py-2 text-center font-semibold disabled:cursor-not-allowed ${BOY[boy]} ${TUR[tur]}`;
 
 type DugmeOzelligi = ButtonHTMLAttributes<HTMLButtonElement> & {
   tur?: "asil" | "yan";
@@ -43,7 +43,7 @@ export function useTamam() {
 }
 
 export function Yukleniyor({ children = "Yükleniyor…" }: { children?: ReactNode }) {
-  return <p role="status" className="py-8">{children}</p>;
+  return <p role="status" className="bekleme py-8">{children}</p>;
 }
 
 export function Hata({ mesaj, yeniden }: { mesaj: string; yeniden?: () => void }) {

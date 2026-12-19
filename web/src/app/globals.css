@@ -198,6 +198,35 @@ label:has(:checked) > .secim-tiki::before {
   from { transform: translateX(-100%); }
   to { transform: translateX(250%); }
 }
+/* Kaydırma çubuğu belirip kaybolunca sayfa yana kaymasın. */
+html {
+  scrollbar-gutter: stable;
+}
+/* Sayfa gelişi: başlık, içerik ve kartlar sırayla aşağıdan belirir.
+   Yalnızca opacity ve translate: ana iş parçacığı meşgulken de takılmaz. */
+main > :not(.alt-cubuk, [role="tabpanel"]),
+.sirali > :not(.contents),
+.sirali > .contents > * {
+  animation: gelis 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+main > :nth-child(2), .sirali > :nth-child(2), .sirali > .contents > :nth-child(1) { animation-delay: 60ms; }
+main > :nth-child(3), .sirali > :nth-child(3), .sirali > .contents > :nth-child(2) { animation-delay: 120ms; }
+main > :nth-child(4), .sirali > :nth-child(4), .sirali > .contents > :nth-child(3) { animation-delay: 180ms; }
+main > :nth-child(n + 5), .sirali > :nth-child(n + 5), .sirali > .contents > :nth-child(n + 4) { animation-delay: 240ms; }
+@keyframes gelis {
+  from { opacity: 0; translate: 0 16px; }
+}
+/* Mıknatıslı düğmeler (arayuz/Miknatis.tsx) ve basılınca hafif çökme. */
+.miknatis {
+  transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1), scale 140ms ease-out, background-color 160ms, border-color 160ms, color 160ms;
+}
+.miknatis:active:not(:disabled) {
+  scale: 0.96;
+}
+/* Hızlı gelen veride iskelet hiç görünmez: yanıp sönme olmaz. */
+.bekleme {
+  animation: belir 200ms ease-out 160ms backwards;
+}
 .arama-acilir {
   animation: genisle 300ms ease-out;
 }

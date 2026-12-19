@@ -10,7 +10,7 @@ export function Iskelet({ yazi, adet = 3, kutu = "h-16", sinif = "mt-6 space-y-3
   children?: ReactNode;
 }) {
   return (
-    <div role="status" className={sinif}>
+    <div role="status" className={`bekleme ${sinif}`}>
       <span className="sr-only">{yazi}</span>
       {Array.from({ length: adet }, (_, i) => <div key={i} aria-hidden className={`${kutu} kart ${children ? "" : "bg-birincil-zemin"}`}>{children}</div>)}
     </div>

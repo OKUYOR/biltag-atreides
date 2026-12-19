@@ -39,7 +39,7 @@ export function AltCubuk({ sol, orta, simge, durum, className = "", children }: 
   children?: ReactNode;
 }) {
   return (
-    <div className={`sticky bottom-0 z-20 mt-auto border-t border-cizgi bg-yuzey ${className}`}>
+    <div className={`alt-cubuk sticky bottom-0 z-20 mt-auto border-t border-cizgi bg-yuzey ${className}`}>
       <div className="kap flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3 lg:min-h-[95px]">
         {sol ?? <span />}
         {orta && <div className="text-[13px] text-ikincil">{orta}</div>}

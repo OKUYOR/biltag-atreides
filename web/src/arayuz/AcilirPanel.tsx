@@ -51,7 +51,7 @@ export function AcilirPanel({ etiket, dugmeIcerigi, dugmeSinifi, sinif, children
           const k = o.currentTarget.getBoundingClientRect();
           setKaynak(acik ? null : k.left + k.width / 2);
         }}
-        className={`cursor-pointer ${dugmeSinifi}`}
+        className={`miknatis cursor-pointer ${dugmeSinifi}`}
       >
         {dugmeIcerigi}
       </button>
