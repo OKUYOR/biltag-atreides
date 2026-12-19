@@ -59,8 +59,10 @@ class KayitliSaglayici:
             model=self.model,
             sure_ms=round((time.perf_counter() - baslangic) * 1000),
         )
+        # Hız sınırında yeniden gönderilen gövde her gidişiyle ayrı satırdır (FR-61).
+        adet = getattr(self.ic, "son_gonderim_sayisi", 1)
         with self._kilit:
-            self._kayitlar.append(kayit)
+            self._kayitlar.extend([kayit] * adet)
 
     def kayitlari_al(self) -> list[CagriKaydi]:
         """Toplanan kayıtları verir ve listeyi boşaltır."""

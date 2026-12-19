@@ -90,6 +90,10 @@ class KayitSaglayici:
         self._kaydet(anahtar, istek, yanit)
         return yanit
 
+    @property
+    def son_gonderim_sayisi(self) -> int:
+        return getattr(self.ic, "son_gonderim_sayisi", 1)
+
     def kapat(self) -> None:
         kapat = getattr(self.ic, "kapat", None)
         if callable(kapat):

@@ -82,6 +82,11 @@ def _ayni(model_islemi: str | None, beklenen: str | None) -> bool:
     return _hesaplanir(model_islemi) and ayni_islem(model_islemi, beklenen)
 
 
+def _bekleme(saglayici: LlmSaglayici) -> float:
+    """Sağlayıcının hız sınırı yüzünden beklediği toplam saniye."""
+    return getattr(saglayici, "beklenen_sure", 0.0)
+
+
 def _cikar(saglayici: LlmSaglayici, metin: str) -> tuple[str | None, str | None]:
     """(işlem, hata). `LlmUlasilamadi` çağırana çıkar: yarım ölçüm raporlanmaz."""
     try:
@@ -111,7 +116,7 @@ def olc(saglayici: LlmSaglayici, sorular: list[dict], bozmalar: list[dict]) -> l
         asil_islem, asil_hatasi = _cikar(saglayici, soru["metin"])
         for beklenen in ("dogru", "bozuk"):
             uyarlama = kayit[beklenen]
-            baslangic = time.perf_counter()
+            baslangic, onceki_bekleme = time.perf_counter(), _bekleme(saglayici)
             yeni_islem, hata = _cikar(saglayici, " ".join(uyarlama["cumleler"]))
             sonuc = denetle(
                 soru["metin"],
@@ -122,7 +127,7 @@ def olc(saglayici: LlmSaglayici, sorular: list[dict], bozmalar: list[dict]) -> l
                 uyarlama["siklar"],
                 kayit["max_kelime"],
             )
-            sure = time.perf_counter() - baslangic
+            sure = max(0.0, time.perf_counter() - baslangic - (_bekleme(saglayici) - onceki_bekleme))
             tur_sonucu, yakalayan = _siniflandir(sonuc, asil_islem, yeni_islem)
             sonuclar.append(
                 Sonuc(
@@ -173,12 +178,13 @@ def sayfa_suresi(saglayici: LlmSaglayici, sorular: list[dict], es_zamanli: int) 
             uyari_notu_al(saglayici, soru["metin"], sonuc["cumleler"])
         return sonuc
 
-    baslangic = time.perf_counter()
+    baslangic, onceki_bekleme = time.perf_counter(), _bekleme(saglayici)
     with ThreadPoolExecutor(max_workers=es_zamanli) as havuz:
         islemler = list(havuz.map(lambda s: _cikar(saglayici, s["metin"])[0], sorular))
         uyarlamalar = list(havuz.map(soru_isi, zip(sorular, islemler)))
     return {
         "sure": time.perf_counter() - baslangic,
+        "bekleme": _bekleme(saglayici) - onceki_bekleme,
         "soru": len(sorular),
         "es_zamanli": es_zamanli,
         "gecen": sum(u["durum"] == "gecti" for u in uyarlamalar),
@@ -198,6 +204,7 @@ def rapor(
     tarih: str,
     aciklama: str | None = None,
     sayfa: dict | None = None,
+    bekleme: float = 0.0,
 ) -> str:
     """docs/olcum.md dosyasına eklenen bölüm."""
     o = ozetle(sonuclar)
@@ -244,7 +251,10 @@ def rapor(
             f"Süre, {sayfa['soru']} soruluk sayfa, 1 öğrenci, {sayfa['es_zamanli']} eş zamanlı çağrı: "
             f"{sayfa['sure']:.1f} sn (hedef ≤ 20 sn, NFR-02). Denetimden geçen: "
             f"{sayfa['gecen']}/{sayfa['soru']}, yeniden üretim: {sayfa['yeniden_uretim']}."
+            + (f" Bu sürenin {sayfa['bekleme']:.0f} sn'si hız sınırı beklemesi." if sayfa.get("bekleme") else "")
         )
+    if bekleme:
+        satirlar.append(f"Hız sınırı beklemesi (denetim sürelerine katılmadı): {bekleme:.0f} sn.")
 
     yanlislar = [s for s in sonuclar if (s.sonuc == "gecti") != (s.beklenen == "dogru") or s.sonuc == "denetlenemedi"]
     if yanlislar:
@@ -306,6 +316,9 @@ def main(argv: list[str] | None = None) -> int:
         sorular = _oku("sorular.json")
         try:
             sonuclar = olc(saglayici, sorular, _oku("bozuk.json"))
+            bekleme = _bekleme(saglayici)
+            if bekleme:
+                time.sleep(60)  # sayfa süresi, seti çalıştırmanın doldurduğu kotayla ölçülmesin
             sayfa = sayfa_suresi(saglayici, sorular[:SAYFA_SORU_SAYISI], es_zamanli_sayisi())
         finally:
             kapat = getattr(saglayici, "kapat", None)
@@ -322,6 +335,7 @@ def main(argv: list[str] | None = None) -> int:
         tarih=date.today().isoformat(),
         aciklama=args.aciklama,
         sayfa=sayfa,
+        bekleme=bekleme,
     )
     if args.sahte:
         print("SAHTE SAĞLAYICI: aşağıdaki sayılar model ölçümü değildir, yalnızca akış denemesidir.\n")
