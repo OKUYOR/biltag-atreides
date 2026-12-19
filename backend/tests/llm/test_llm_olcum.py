@@ -154,3 +154,26 @@ def test_yaz_secenegi_onceki_olcumu_silmeden_ekler(olc, tmp_path, monkeypatch):
     metin = hedef.read_text(encoding="utf-8")
     assert metin.startswith("# Ölçüm\n\n## eski ölçüm\n")
     assert "prompt değişmeden önce" in metin and "Yakalanan bozuk soru" in metin
+
+
+@pytest.mark.parametrize(("ayar", "beklenen"), [(None, 1), ("0", 0)])
+def test_sayfa_suresi_uygulamadaki_gibi_uyari_notu_cagrisini_da_icerir(olc, monkeypatch, ayar, beklenen):
+    """Uyarı notu varsayılan açıktır; süreye katılmazsa sayfa süresi olduğundan kısa çıkar."""
+    if ayar is None:
+        monkeypatch.delenv("UYARI_NOTU", raising=False)
+    else:
+        monkeypatch.setenv("UYARI_NOTU", ayar)
+
+    def yanitla(istek: LlmIstegi):
+        if istek.amac == "uyarlama":
+            return json.dumps({"cumleler": DOGRU}, ensure_ascii=False)
+        if istek.amac == "uyari":
+            return '{"uyari_notu": null}'
+        return json.dumps({"islem": "48 - 15", "soru_hedefi": "x", "cozulebilir": True})
+
+    saglayici = SahteSaglayici(yanitla=yanitla)
+
+    sayfa = olc.sayfa_suresi(saglayici, SORULAR, 4)
+
+    assert sayfa["gecen"] == 1
+    assert [i.amac for i in saglayici.istekler].count("uyari") == beklenen
