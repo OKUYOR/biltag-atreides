@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import io
 
+import pytest
 from docx import Document
 from docx.oxml.ns import qn
+from docx.shared import RGBColor
 from lxml import etree
 
 from app.word import belge, okuma, servis, yazma
@@ -47,9 +49,11 @@ _AYAR = {"punto": 16, "yazi_tipi": "arial"}
 # --- Okuma -----------------------------------------------------------------------------------
 
 
-def test_kutudaki_sorular_numara_sirasiyla_bulunur():
-    sonuc = okuma.sorulari_cikar(bayta(kutulu_kagidi_kur()))
-    assert [s.etiket for s in sonuc.sorular] == ["1)", "2)", "3)", "4."]
+@pytest.mark.parametrize("ciplak", ["2)", "2.", "Soru 2:"])
+def test_kutudaki_sorular_numara_sirasiyla_bulunur(ciplak):
+    """2. sorunun numarası kendi paragrafında, metni boş satırdan sonra gelir."""
+    sonuc = okuma.sorulari_cikar(bayta(kutulu_kagidi_kur(ciplak)))
+    assert [s.etiket for s in sonuc.sorular] == ["1)", ciplak, "3)", "4."]
     assert [s.asil_metin for s in sonuc.sorular] == [f"{K1_A} {K1_B}", K2, S5, S1]
     assert not any(s.elle_kontrol for s in sonuc.sorular)
 
@@ -93,13 +97,20 @@ def test_ayni_numara_iki_kutuda_ise_elle_kontrol():
     assert [s.elle_kontrol for s in sonuc.sorular if s.etiket != "3)"] == [False, False, False]
 
 
-def test_kopuk_ekli_soru_elle_kontrol():
-    """Kesir ayrı kutudaysa metinde yalnız eki kalır ("öğrencilerin ‘ü"); yeniden yazılmamalı."""
+def test_kopuk_ekli_soru_hic_yazilmaz():
+    """Kesir ayrı kutudaysa metinde yalnız eki kalır ("öğrencilerin ‘ü"); öğretmen atlamayı
+    kaldırsa bile yeniden yazılmamalı, kesir şekli yanlış kelimenin üstünde kalırdı."""
     d = Document()
-    vml_kutu_ekle(d, ["1) 40 kişilik sınıfta öğrencilerin ‘ü basketbol oynuyor. Kaç kişi oynuyor?"])
+    vml_kutu_ekle(d, ["1) 40 kişilik sınıfta öğrencilerin ‘ü basketbol oynuyor."])
     vml_kutu_ekle(d, [f"2) {S5}"])
-    sonuc = okuma.sorulari_cikar(bayta(d))
+    ozgun = bayta(d)
+    sonuc = okuma.sorulari_cikar(ozgun)
     assert [s.elle_kontrol for s in sonuc.sorular] == [True, False]
+    assert sonuc.word_eslesme["sorular"][1]["guvenli"] is False
+    cikti = yazma.word_olustur(ozgun, _eslesme(sonuc), {"1": ["Kısa."]}, _AYAR, 1)
+    onceki, sonraki = Document(io.BytesIO(ozgun)), Document(io.BytesIO(cikti))
+    for a, b in zip(belge.paragraflar(onceki), belge.paragraflar(sonraki), strict=True):
+        assert _c14n(a) == _c14n(b)
 
 
 def test_kutusuz_kagitta_gezinti_degismez():
@@ -175,3 +186,43 @@ def test_surum_1_eslesmesi_eski_gezintiyle_yazilir():
     cikti = yazma.word_olustur(ozgun, eslesme, {"x": ["Yeni metin."]}, _AYAR, 1)
     sonraki = belge.paragraflar(Document(io.BytesIO(cikti)), kutular=False)
     assert belge.paragraf_metni(sonraki[i]) == "4. Yeni metin."
+
+
+def test_ciplak_numarada_numara_paragrafi_kalir_metin_altina_yazilir():
+    ozgun = bayta(kutulu_kagidi_kur())
+    sonuc = okuma.sorulari_cikar(ozgun)
+    kayit = sonuc.word_eslesme["sorular"][2]
+    assert kayit["ciplak"] is True
+    cikti = yazma.word_olustur(ozgun, _eslesme(sonuc), {"2": ["Elif'in 25 kalemi var.", "8 tanesi kayıp."]}, _AYAR, 1)
+    onceki, sonraki = Document(io.BytesIO(ozgun)), Document(io.BytesIO(cikti))
+    eski_p, yeni_p = belge.paragraflar(onceki), belge.paragraflar(sonraki)
+    etiket_i, metin_i = kayit["paragraflar"][0]["i"], kayit["paragraflar"][1]["i"]
+    assert _c14n(eski_p[etiket_i]) == _c14n(yeni_p[etiket_i])
+    assert belge.paragraf_metni(yeni_p[metin_i]) == "Elif'in 25 kalemi var.\n8 tanesi kayıp."
+
+
+def test_drawingml_kutuya_sigan_soru_yazilir():
+    d = Document()
+    drawingml_kutu_ekle(d, [f"1) {S5}"])
+    drawingml_kutu_ekle(d, [f"2) {S1}"])
+    ozgun = bayta(d)
+    sonuc = okuma.sorulari_cikar(ozgun)
+    cikti = yazma.word_olustur(ozgun, _eslesme(sonuc), {"1": ["12 kız var.", "Kaç öğrenci?"]}, _AYAR, 1)
+    yeni_p = belge.paragraflar(Document(io.BytesIO(cikti)))
+    i = sonuc.word_eslesme["sorular"][1]["paragraflar"][0]["i"]
+    assert belge.paragraf_metni(yeni_p[i]) == "1) 12 kız var.\nKaç öğrenci?"
+
+
+def test_kirmizi_numara_etiketinin_rengi_metne_gecmez():
+    d = kagidi_kur()
+    p = d.add_paragraph()
+    etiket = p.add_run("5) ")
+    etiket.font.color.rgb = RGBColor(0xFF, 0, 0)
+    p.add_run("Bir bahçede 24 gül var. Kaçı kırmızıdır?")
+    ozgun = bayta(d)
+    sonuc = okuma.sorulari_cikar(ozgun)
+    cikti = yazma.word_olustur(ozgun, _eslesme(sonuc), {"5": ["Bahçede 24 gül var."]}, _AYAR, 1)
+    i = sonuc.word_eslesme["sorular"][5]["paragraflar"][0]["i"]
+    yeni = belge.paragraflar(Document(io.BytesIO(cikti)))[i]
+    assert belge.paragraf_metni(yeni) == "5) Bahçede 24 gül var."
+    assert not yeni.xpath(".//w:color")

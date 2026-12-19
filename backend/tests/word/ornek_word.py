@@ -121,7 +121,7 @@ K1_B = "9 kitap daha eklenirse kaç kitap olur?"
 K2 = "Elif'in 25 kalemi vardı. 8 kalem kaybetti. Kaç kalemi kaldı?"
 
 
-def kutulu_kagidi_kur() -> Document:
+def kutulu_kagidi_kur(ciplak_etiket: str = "2)") -> Document:
     """İki sütunlu, soruları metin kutusunda uydurma kâğıt; kutular dosyada karışık sırada.
 
     Sıra: 3. soru kutusu, 1. soru kutusu (iki paragraf), ayrı "10 puan" kutusu, yalnız
@@ -134,7 +134,7 @@ def kutulu_kagidi_kur() -> Document:
     vml_kutu_ekle(d, [f"3) {S5}"], sol_pt=270)
     vml_kutu_ekle(d, [f"1) {K1_A}", K1_B])
     vml_kutu_ekle(d, ["10 puan"], sol_pt=200)
-    vml_kutu_ekle(d, ["2)", "", K2])
+    vml_kutu_ekle(d, [ciplak_etiket, "", K2])
     d.add_paragraph(f"4. {S1}")
     return d
 
