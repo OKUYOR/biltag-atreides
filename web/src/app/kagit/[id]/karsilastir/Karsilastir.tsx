@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { apiAl, type Api } from "@/api/istemci";
 import type { KagitSonucu, Ogrenci, UyarlanmisKagit } from "@/api/tipler";
-import { PdfDugmesi } from "@/arayuz/PdfDugmesi";
 import { Adimlar, Dugme, Hata, SayiliMetin, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
-import { metinYolu } from "@/arayuz/yollar";
+import { metinYolu, yazdirYolu } from "@/arayuz/yollar";
 import { SoruKarsilastirma } from "./SoruKarsilastirma";
 
 const SORGU_ARALIGI_MS = 2000;
@@ -158,7 +157,7 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
             {uk.durum === "durduruldu" && <><strong className="text-kirmizi">✗ Durdurulan {durdurulan} soru var.</strong> Düzeltin, yeniden üretin veya asıl soruyu kullanın.</>}
           </p>
           {uk.durum === "onaylandi"
-            ? <PdfDugmesi kagitId={sonuc.kagit.id} uyarlanmisKagitId={uk.id} sayfaVar={sonuc.sayfalar !== null} />
+            ? <Link href={yazdirYolu(sonuc.kagit.id)} className={dugmeSinifi()}>Yazdırmaya geç</Link>
             : (
               <Dugme onClick={() => void yap((api) => api.onayla(uk.id))} disabled={uk.durum !== "onaya_hazir" || durdurulan > 0 || mesgul} aria-describedby="onay-aciklama">
                 Bu kâğıdı onayla

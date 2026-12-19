@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Ogrenci } from "@/api/tipler";
 
 export function OgrenciSecimi({ ogrenciler, secili, degistir }: {
@@ -10,7 +11,7 @@ export function OgrenciSecimi({ ogrenciler, secili, degistir }: {
   return (
     <fieldset>
       <legend className="font-bold">Hangi öğrenciler için?</legend>
-      {ogrenciler.length === 0 && <p className="mt-2">Henüz öğrenci yok. Önce öğrenci ekleyin.</p>}
+      {ogrenciler.length === 0 && <p className="mt-2">Henüz öğrenci yok. <Link href="/ogrenciler" className="text-mavi underline">Önce öğrenci ekleyin</Link>.</p>}
       <ul className="mt-2 divide-y divide-cizgi border-y border-cizgi">
         {ogrenciler.map((o) => (
           <li key={o.id}>

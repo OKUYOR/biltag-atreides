@@ -8,11 +8,12 @@ import { Hata, Yukleniyor, hataMetni } from "./parcalar";
 const CERCEVE_PAYI_MM = 1.5;
 
 /** Özgün sayfa görüntüsü; soru parçaları çerçevelidir, çerçeveye basınca sorusuna gidilir. */
-export function OzgunSayfa({ sayfa, sorular, secili, sec }: {
+export function OzgunSayfa({ sayfa, sorular = [], secili, sec }: {
   sayfa: Sayfa;
-  sorular: { id: string; etiket: string; atla: boolean }[];
-  secili: string | null;
-  sec: (soruId: string) => void;
+  /** Verilmezse çerçeve çizilmez. */
+  sorular?: { id: string; etiket: string; atla: boolean }[];
+  secili?: string | null;
+  sec?: (soruId: string) => void;
 }) {
   const [adres, setAdres] = useState<string | null>(null);
   const [hata, setHata] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export function OzgunSayfa({ sayfa, sorular, secili, sec }: {
           <button
             key={p.id}
             type="button"
-            onClick={() => sec(soru.id)}
+            onClick={() => sec?.(soru.id)}
             aria-label={`${soru.etiket} soruya git${soru.atla ? " (değişmeyecek)" : ""}`}
             className={`absolute rounded-xs border-2 ${soru.atla ? "border-dashed border-kursun" : "border-mavi"} ${secili === soru.id ? "bg-fosfor/40" : "hover:bg-fosfor/25"}`}
             style={{

@@ -84,7 +84,7 @@ test("yükle, metni onayla, karşılaştır, onayla akışı tıklanarak biter",
   await k.click(within(soru).getByRole("button", { name: "Yeniden üret" }));
   await waitFor(async () => expect((await onayDugmesi()).disabled).toBe(false), BEKLE);
   await k.click(await onayDugmesi());
-  expect(await screen.findByRole("button", { name: "PDF indir" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "Yazdırmaya geç" })).toBeTruthy();
 
   await k.click(await screen.findByRole("tab", { name: /Öğrenci B/ }, BEKLE));
   await k.click(await onayDugmesi());
