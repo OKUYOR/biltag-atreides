@@ -4,21 +4,31 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiHatasi, gecici } from "@/api/hata";
 import { apiAl } from "@/api/istemci";
-import type { KagitSonucu, Ogrenci } from "@/api/tipler";
+import type { KagitSonucu, Ogrenci, Sayfa } from "@/api/tipler";
+import { Anahtar } from "@/arayuz/Anahtar";
+import { AltCubuk, EkranBasligi, GeriBaglantisi } from "@/arayuz/Ekran";
+import { Iskelet } from "@/arayuz/Iskelet";
 import { OgrenciSecimi } from "@/arayuz/OgrenciSecimi";
 import { OzgunSayfa } from "@/arayuz/OzgunSayfa";
-import { Adimlar, Dugme, Hata, SayiliAlan, Yukleniyor, hataMetni } from "@/arayuz/parcalar";
+import { Simge } from "@/arayuz/Simge";
+import { Dugme, Hata, SayiliAlan, hataMetni, soruAdi } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
 import { karsilastirYolu } from "@/arayuz/yollar";
+
+const YAKINLIK = { en_az: 100, en_cok: 200, adim: 25 };
 
 export function MetinOnayi({ kagitId, ogrenciIdleri }: { kagitId: string; ogrenciIdleri: string[] }) {
   const { veri, hata, yenile } = useVeri((api) => Promise.all([api.kagit(kagitId), api.ogrenciler()]), kagitId);
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6">
-      <Adimlar simdiki={2} />
-      {hata ? <Hata mesaj={hata} yeniden={() => void yenile()} />
-        : !veri ? <Yukleniyor>Okunan metin yükleniyor…</Yukleniyor>
-        : <Form sonuc={veri[0]} ogrenciler={veri[1].ogrenciler} ilkSecim={ogrenciIdleri} />}
+    <main className="flex flex-1 flex-col">
+      {veri && !hata ? <Form sonuc={veri[0]} ogrenciler={veri[1].ogrenciler} ilkSecim={ogrenciIdleri} /> : (
+        <>
+          <EkranBasligi ust="Adım 2 / 4" baslik="Okunan metin" />
+          <div className="kap">
+            {hata ? <Hata mesaj={hata} yeniden={() => void yenile()} /> : <Iskelet yazi="Okunan metin yükleniyor…" adet={4} kutu="h-24" />}
+          </div>
+        </>
+      )}
     </main>
   );
 }
@@ -71,45 +81,44 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
 
   return (
     <>
-      <h1 className="mt-6 text-3xl font-bold wrap-anywhere">{kagit.baslik}</h1>
-      <p className="mt-2 max-w-prose">
-        {sorular.length} soru bulundu, gerisi olduğu gibi kalacak. Sayıları kâğıtla karşılaştırın:
-        yanlış okunan bir sayıyı sistem yakalayamaz.
-      </p>
-      <div className={`mt-6 grid gap-8 ${sayfalar ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" : "max-w-3xl"}`}>
-        {sayfalar && (
-          <section aria-label="Özgün kâğıt" className="space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
-            {sayfalar.map((s) => <OzgunSayfa key={s.no} sayfa={s} sorular={sorular} secili={secili} sec={soruyaGit} />)}
-          </section>
-        )}
-        <section aria-label="Okunan sorular" className="min-w-0">
-          <ol className="divide-y divide-cizgi border-y border-cizgi">
+      <EkranBasligi
+        ust="Adım 2 / 4"
+        ek={`${kagit.baslik} · ${kagit.sinif}. sınıf`}
+        baslik="Okunan metin"
+        aciklama="Metni kâğıtla karşılaştırın, gerekirse soru metinlerini düzenleyin."
+        durum={`${sorular.length} soru bulundu, gerisi olduğu gibi kalacak`}
+      />
+      <div className={`kap grid gap-6 pb-8 ${sayfalar ? "lg:grid-cols-2 lg:items-start" : ""}`}>
+        {sayfalar && <Onizleme sayfalar={sayfalar} sorular={sorular} secili={secili} sec={soruyaGit} />}
+        <section aria-label="Okunan sorular" className={`flex min-w-0 flex-col gap-3.5 ${sayfalar ? "" : "max-w-3xl"}`}>
+          <div className="flex min-h-[42px] items-center justify-between gap-4">
+            <h2 className="text-[21px] font-bold">Soru metinleri</h2>
+            <p className="text-[13px] font-medium text-ikincil">{sorular.length} soru</p>
+          </div>
+          <ol className="sirali flex flex-col gap-3.5">
             {sorular.map((s) => (
-              <li key={s.id} id={`soru-${s.id}`} className="py-5" onFocus={() => setSecili(s.id)}>
-                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-                  <label htmlFor={`metin-${s.id}`} className="font-bold">{s.etiket || `${s.sira}.`} soru</label>
-                  <label className="flex cursor-pointer items-center gap-3 text-base">
-                    <input
-                      type="checkbox"
-                      checked={s.atla}
-                      onChange={(o) => degistir(s.id, { atla: o.target.checked })}
-                      className="size-5 accent-mavi"
-                    />
-                    Bu soruyu değiştirme
-                  </label>
+              <li key={s.id} id={`soru-${s.id}`} className="kart flex flex-col gap-[13px] p-[18px]" onFocus={() => setSecili(s.id)}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-[9px]">
+                    <span aria-hidden className={`grid size-[26px] place-items-center rounded-[7px] text-xs font-bold ${s.atla ? "bg-zemin text-ikincil" : "bg-birincil-zemin"}`}>{s.sira}</span>
+                    <label htmlFor={`metin-${s.id}`} className="text-[15px] font-semibold">{soruAdi(s)}</label>
+                  </div>
+                  <button type="button" disabled={s.atla} onClick={() => document.getElementById(`metin-${s.id}`)?.focus()} className="flex min-h-8 cursor-pointer items-center gap-1.5 text-xs font-medium text-ikincil disabled:cursor-not-allowed">
+                    <Simge ad="kalem-kucuk" />
+                    Düzenle
+                  </button>
                 </div>
-                <div className="mt-2">
-                  <SayiliAlan id={`metin-${s.id}`} deger={s.asil_metin} kapali={s.atla} degistir={(asil_metin) => degistir(s.id, { asil_metin })} />
-                </div>
+                <SayiliAlan id={`metin-${s.id}`} deger={s.asil_metin} kapali={s.atla} degistir={(asil_metin) => degistir(s.id, { asil_metin })} />
                 {s.siklar && (
-                  <p className="mt-2 flex flex-wrap gap-x-6 text-kursun">
+                  <p className="flex flex-wrap gap-x-6 text-[13px] text-ikincil">
                     <span className="sr-only">Şıklar, değişmez:</span>
                     {s.siklar.map((sik, i) => <span key={i}>{sik}</span>)}
                   </p>
                 )}
+                <Anahtar etiket="Bu soruyu değiştirme" acik={s.atla} degistir={(atla) => degistir(s.id, { atla })} yazili className="text-[13px]" />
                 {s.atla && (
-                  <p className="mt-2 text-base">
-                    {okunamayan.has(s.id) && <><strong>! Güvenilir okunamadı.</strong> Değişsin isterseniz işareti kaldırıp metni düzeltin. </>}
+                  <p className="text-[13px] text-ikincil">
+                    {okunamayan.has(s.id) && <><strong className="text-amber">! Güvenilir okunamadı.</strong> Değişsin isterseniz anahtarı kapatıp metni düzeltin. </>}
                     Kâğıtta özgün hâliyle kalacak, metni dışarıya gitmeyecek.
                   </p>
                 )}
@@ -117,24 +126,66 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
             ))}
           </ol>
 
-          {secimSor && <div className="mt-8"><OgrenciSecimi ogrenciler={ogrenciler} secili={secim} degistir={setSecim} /></div>}
+          {secimSor && <OgrenciSecimi ogrenciler={ogrenciler} secili={secim} degistir={setSecim} />}
 
-          <div className="mt-8 bg-masa p-5">
-            <p className="font-bold">Dışarıya yalnızca bu metin gidecek.</p>
-            <p className="mt-1">
-              Onayladığınız {uyarlanacak} sorunun metni, varsa şıkları ve cümle uzunluğu sınırı gönderilir.
-              Öğrencinin adı, sınıfı, BEP belgesi ve kâğıdın fotoğrafı gönderilmez.
-            </p>
-            {sonuc.uyarlanmis_kagitlar.length > 0 && (
-              <p className="mt-3"><strong>Dikkat:</strong> Bu kâğıdın uyarlamaları var. Yeniden onaylarsanız silinir ve baştan üretilir.</p>
-            )}
-            {hata && <Hata mesaj={hata} yeniden={tekrarlanabilir ? () => void onayla() : undefined} />}
-            <Dugme onClick={() => void onayla()} disabled={gidiyor} className="mt-4 w-full sm:w-auto">
-              {gidiyor ? "Gönderiliyor…" : "Metni onayla ve uyarla"}
-            </Dugme>
+          <div className="flex gap-3 rounded-[11px] bg-birincil-zemin p-3.5">
+            <Simge ad="kilit-not" className="mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold">Dışarıya yalnızca bu metin gidecek</p>
+              <p className="text-xs text-ikincil">
+                Onayladığınız {uyarlanacak} sorunun metni, varsa şıkları ve cümle uzunluğu sınırı gönderilir. Kâğıdın görseli ve öğrenci bilgileri gönderilmez.
+              </p>
+            </div>
           </div>
+          {sonuc.uyarlanmis_kagitlar.length > 0 && (
+            <p className="text-[13px]"><strong>Dikkat:</strong> Bu kâğıdın uyarlamaları var. Yeniden onaylarsanız silinir ve baştan üretilir.</p>
+          )}
+          {hata && <Hata mesaj={hata} yeniden={tekrarlanabilir ? () => void onayla() : undefined} />}
         </section>
       </div>
+      <AltCubuk
+        sol={<GeriBaglantisi href="/" />}
+        orta="Yanlış okunan bir sayıyı sistem yakalayamaz."
+        simge="belge"
+        durum={`${sorular.length} soru${sayfalar ? ` · ${sayfalar.length} sayfa` : ""}`}
+      >
+        <Dugme onClick={() => void onayla()} mesgul={gidiyor && "Gönderiliyor…"}>Metni onayla</Dugme>
+      </AltCubuk>
     </>
+  );
+}
+
+/** Özgün sayfalar; soruya basınca sağdaki metnine gidilir. */
+function Onizleme({ sayfalar, sorular, secili, sec }: {
+  sayfalar: Sayfa[];
+  sorular: { id: string; etiket: string; atla: boolean }[];
+  secili: string | null;
+  sec: (soruId: string) => void;
+}) {
+  const [yakinlik, setYakinlik] = useState(YAKINLIK.en_az);
+  const dugme = (ad: string, simge: "eksi" | "arti-kucuk", yeni: number) => (
+    <button type="button" aria-label={ad} disabled={yeni < YAKINLIK.en_az || yeni > YAKINLIK.en_cok} onClick={() => setYakinlik(yeni)} className="grid size-8 cursor-pointer place-items-center disabled:cursor-not-allowed disabled:opacity-40">
+      <Simge ad={simge} />
+    </button>
+  );
+  return (
+    <section aria-label="Özgün kâğıt" className="kart flex min-w-0 flex-col overflow-hidden lg:sticky lg:top-4">
+      <div className="flex min-h-[57px] items-center justify-between gap-4 border-b border-cizgi px-5">
+        <h2 className="flex items-center gap-[9px] text-[15px] font-semibold"><Simge ad="belge" />Kâğıt önizlemesi</h2>
+        <p className="text-xs font-medium text-ikincil">{sayfalar.length} sayfa</p>
+      </div>
+      <div className="flex flex-col items-center gap-4 bg-zemin px-[18px] py-[22px]">
+        <div className="max-h-[70vh] w-full overflow-auto">
+          <div className="mx-auto space-y-4" style={{ width: `${yakinlik}%`, maxWidth: `${(382 * yakinlik) / 100}px` }}>
+            {sayfalar.map((s) => <OzgunSayfa key={s.no} sayfa={s} sorular={sorular} secili={secili} sec={sec} />)}
+          </div>
+        </div>
+        <div className="flex items-center gap-1 rounded-lg border border-cizgi bg-yuzey px-1 text-[11px] font-semibold text-ikincil">
+          {dugme("Uzaklaştır", "eksi", yakinlik - YAKINLIK.adim)}
+          %{yakinlik}
+          {dugme("Yakınlaştır", "arti-kucuk", yakinlik + YAKINLIK.adim)}
+        </div>
+      </div>
+    </section>
   );
 }

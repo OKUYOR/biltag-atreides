@@ -1,35 +1,81 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiAl, type Api } from "@/api/istemci";
 import type { AyarIstegi, Ogrenci } from "@/api/tipler";
+import { BasiliTut } from "@/arayuz/BasiliTut";
+import { AltCubuk, EkranBasligi, GeriBaglantisi } from "@/arayuz/Ekran";
 import { OgrenciAlanlari, ogrenciOku } from "@/arayuz/OgrenciAlanlari";
 import { dosyaIndir } from "@/arayuz/dosyaIndir";
+import { Simge } from "@/arayuz/Simge";
 import { Dugme, Hata, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
-import { AyarFormu } from "./AyarFormu";
+import { AyarFormu, OrnekKagit } from "./AyarFormu";
 
 export function OgrenciDetayi({ ogrenciId }: { ogrenciId: string }) {
   const { veri, hata, yenile } = useVeri((api) => api.ogrenci(ogrenciId), ogrenciId);
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/ogrenciler" className="text-mavi underline underline-offset-4">Bütün öğrenciler</Link>
-      {hata && <Hata mesaj={hata} yeniden={() => void yenile()} />}
-      {!veri && !hata && <Yukleniyor>Öğrenci yükleniyor…</Yukleniyor>}
-      {veri && (
-        <>
-          <h1 className="mt-3 text-3xl font-bold wrap-anywhere">{veri.ad}</h1>
-          <div className="mt-6 space-y-10">
-            <Ayarlar ogrenci={veri} yenile={yenile} />
-            <BepBelgesi ogrenci={veri} yenile={yenile} />
-            <Bilgiler ogrenci={veri} yenile={yenile} />
-            <Silme ogrenci={veri} />
-          </div>
-        </>
+    <main className="flex flex-1 flex-col">
+      <EkranBasligi
+        ust="Öğrenciler"
+        baslik={veri?.ad ?? "Öğrenci"}
+        aciklama="Ayarları değiştirdikçe sağdaki örnek kâğıt güncellenir."
+        durum={veri && `${veri.sinif}. sınıf · Okuma desteği`}
+      />
+      {(hata || !veri) && (
+        <div className="kap">
+          {hata ? <Hata mesaj={hata} yeniden={() => void yenile()} /> : <Yukleniyor>Öğrenci yükleniyor…</Yukleniyor>}
+        </div>
       )}
+      {veri && <Icerik ogrenci={veri} yenile={yenile} />}
     </main>
+  );
+}
+
+function Icerik({ ogrenci, yenile }: Bolum) {
+  const { max_kelime, yazi_tipi, punto, renkli_hece, opendyslexic } = ogrenci.ayarlar;
+  const [ayar, setAyar] = useState<AyarIstegi>({ max_kelime, yazi_tipi, punto, renkli_hece, opendyslexic });
+  const kayit = useIslem();
+  const silme = useIslem();
+  const yonlendir = useRouter();
+  const uyari = `${ogrenci.ad} silinsin mi? Ayarları, BEP belgesi ve uyarlanmış kâğıtları da silinir, geri alınamaz.`;
+  return (
+    <>
+      <div className="kap grid items-start gap-6 pb-8 lg:grid-cols-[minmax(0,720fr)_minmax(0,552fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="kart flex flex-col gap-4 p-[22px]">
+            <h2 className="text-lg font-semibold">Okuma ayarları</h2>
+            <AyarFormu ayar={ayar} kayitli={ogrenci.ayarlar} degistir={(yeni) => { setAyar({ ...ayar, ...yeni }); kayit.temizle(); }} />
+            <BepBelgesi ogrenci={ogrenci} yenile={yenile} />
+          </div>
+          <Bilgiler ogrenci={ogrenci} yenile={yenile} />
+          <p className="text-xs text-ikincil wrap-anywhere">
+            Öğrenci silinince ayarları, BEP belgesi ve uyarlanmış kâğıtları da silinir, geri alınamaz.
+          </p>
+        </div>
+        <OrnekKagit ayar={ayar} />
+      </div>
+      <AltCubuk
+        sol={<GeriBaglantisi href="/ogrenciler" />}
+        className="max-md:static"
+        ust={<div className="rounded-[11px] bg-zemin px-3 text-[13px]">{silme.sonuc}{kayit.sonuc}</div>}
+      >
+        <BasiliTut
+          etiket="Öğrenciyi silmek için basılı tutun"
+          uyari={uyari}
+          kapali={silme.mesgul}
+          onayla={() => void silme.yap((api) => api.ogrenciSil(ogrenci.id)).then((oldu) => void (oldu && yonlendir.replace("/ogrenciler")))}
+        />
+        <p className="flex items-center gap-2 text-[13px] font-medium text-ikincil max-sm:order-first max-sm:w-full max-sm:justify-center"><Simge ad="belge" />Ayarlar kâğıda uygulanır</p>
+        <Dugme
+          mesgul={kayit.mesgul && "Kaydediliyor…"}
+          onClick={() => void kayit.yap((api) => api.ayarKaydet(ogrenci.id, ayar), "Ayarlar kaydedildi.").then((oldu) => void (oldu && yenile()))}
+        >
+          Kaydet
+        </Dugme>
+      </AltCubuk>
+    </>
   );
 }
 
@@ -67,27 +113,6 @@ function useIslem() {
   return { mesgul, yap, sonuc, uyar: setHata, temizle: () => setBitti(null) };
 }
 
-function Ayarlar({ ogrenci, yenile }: Bolum) {
-  const { max_kelime, yazi_tipi, punto, renkli_hece, opendyslexic } = ogrenci.ayarlar;
-  const [ayar, setAyar] = useState<AyarIstegi>({ max_kelime, yazi_tipi, punto, renkli_hece, opendyslexic });
-  const { mesgul, yap, sonuc, temizle } = useIslem();
-  return (
-    <section aria-labelledby="ayar-baslik">
-      <h2 id="ayar-baslik" className="text-xl font-bold">Kâğıt ayarları</h2>
-      <p className="mt-1 mb-4">BEP&apos;e bakarak seçin. Yeni ayar, bundan sonra uyarlanan kâğıtlarda kullanılır.</p>
-      <AyarFormu ayar={ayar} degistir={(yeni) => { setAyar({ ...ayar, ...yeni }); temizle(); }} />
-      {sonuc}
-      <Dugme
-        disabled={mesgul}
-        className="mt-4 w-full sm:w-auto"
-        onClick={() => void yap((api) => api.ayarKaydet(ogrenci.id, ayar), "Ayarlar kaydedildi.").then((oldu) => void (oldu && yenile()))}
-      >
-        {mesgul ? "Kaydediliyor…" : "Ayarları kaydet"}
-      </Dugme>
-    </section>
-  );
-}
-
 const TARIH = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long" });
 const MB = 1024 * 1024;
 const boyutYaz = (bayt: number) =>
@@ -96,20 +121,19 @@ const boyutYaz = (bayt: number) =>
 /** Belge yalnızca saklanır ve geri verilir; içeriği açılmaz. */
 function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
   const { mesgul, yap, sonuc } = useIslem();
-  const [soruluyor, setSoruluyor] = useState(false);
   return (
-    <section aria-labelledby="bep-baslik">
-      <h2 id="bep-baslik" className="text-xl font-bold">BEP belgesi</h2>
-      <p className="mt-1">İsteğe bağlı. Yalnızca saklanır, içeriği okunmaz ve dışarıya gönderilmez.</p>
-      {bep && (
-        <p className="mt-3 wrap-anywhere">
-          <strong>{bep.dosya_adi}</strong> <span className="text-base text-kursun">{boyutYaz(bep.boyut)}, {TARIH.format(new Date(bep.yukleme))}</span>
-        </p>
-      )}
-      {sonuc}
-      <div className="mt-3 flex flex-wrap gap-3">
-        {bep && <Dugme tur="yan" disabled={mesgul} onClick={() => void yap(async (api) => dosyaIndir(await api.bepIndir(id), bep.dosya_adi))}>İndir</Dugme>}
-        <label className={`${dugmeSinifi("yan")} cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-mavi`}>
+    <section aria-labelledby="bep-baslik" className="flex flex-col items-start gap-3">
+      <h3 id="bep-baslik" className="text-[15px] font-semibold">BEP belgesi</h3>
+      <div className="flex flex-wrap items-center gap-3">
+        {bep && (
+          <>
+            <p className="min-w-0 text-[13px] wrap-anywhere">
+              <span>{bep.dosya_adi}</span> · {boyutYaz(bep.boyut)} · <span className="text-ikincil">{TARIH.format(new Date(bep.yukleme))}</span>
+            </p>
+            <button type="button" disabled={mesgul} onClick={() => void yap(async (api) => dosyaIndir(await api.bepIndir(id), bep.dosya_adi))} className="min-h-11 cursor-pointer text-[13px] font-semibold hover:underline">İndir</button>
+          </>
+        )}
+        <label className={`${dugmeSinifi("yan", "kucuk")} has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil`}>
           {bep ? "Belgeyi değiştir" : "Belge ekle"}
           <input
             type="file"
@@ -125,20 +149,17 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
             }}
           />
         </label>
-        {bep && !soruluyor && <Dugme tur="yan" disabled={mesgul} onClick={() => setSoruluyor(true)}>Belgeyi sil</Dugme>}
+        {bep && (
+          <BasiliTut
+            etiket="Belgeyi silmek için basılı tutun"
+            uyari="Belge sunucudan silinir, geri alınamaz."
+            kapali={mesgul}
+            onayla={() => void yap((api) => api.bepSil(id), "Belge silindi.").then((oldu) => void (oldu && yenile()))}
+          />
+        )}
       </div>
-      {bep && soruluyor && (
-        <Onay
-          metin="Belge sunucudan silinir, geri alınamaz."
-          evet="Evet, belgeyi sil"
-          mesgul={mesgul}
-          vazgec={() => setSoruluyor(false)}
-          onayla={() => void yap((api) => api.bepSil(id), "Belge silindi.").then((oldu) => {
-            setSoruluyor(false);
-            if (oldu) void yenile();
-          })}
-        />
-      )}
+      <div className="empty:hidden">{sonuc}</div>
+      <p className="text-xs text-ikincil">Belge yalnızca saklanır. Sistem onu okumaz ve dışarıya göndermez.{bep && " Silinen belge geri alınamaz."}</p>
     </section>
   );
 }
@@ -146,8 +167,8 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
 function Bilgiler({ ogrenci, yenile }: Bolum) {
   const { mesgul, yap, sonuc, uyar } = useIslem();
   return (
-    <section aria-labelledby="bilgi-baslik">
-      <h2 id="bilgi-baslik" className="mb-3 text-xl font-bold">Ad ve sınıf</h2>
+    <section aria-labelledby="bilgi-baslik" className="kart p-[22px]">
+      <h2 id="bilgi-baslik" className="mb-4 text-lg font-semibold">Ad ve sınıf</h2>
       <form
         noValidate
         onSubmit={(olay) => {
@@ -162,44 +183,5 @@ function Bilgiler({ ogrenci, yenile }: Bolum) {
         <Dugme type="submit" tur="yan" disabled={mesgul} className="mt-4">Ad ve sınıfı kaydet</Dugme>
       </form>
     </section>
-  );
-}
-
-function Silme({ ogrenci }: { ogrenci: Ogrenci }) {
-  const yonlendir = useRouter();
-  const { mesgul, yap, sonuc } = useIslem();
-  const [soruluyor, setSoruluyor] = useState(false);
-  return (
-    <section aria-labelledby="sil-baslik" className="border-t border-cizgi pt-6">
-      <h2 id="sil-baslik" className="text-xl font-bold">Öğrenciyi sil</h2>
-      {sonuc}
-      {soruluyor ? (
-        <Onay
-          metin={`${ogrenci.ad} silinsin mi? Ayarları, BEP belgesi ve uyarlanmış kâğıtları da silinir, geri alınamaz.`}
-          evet="Evet, öğrenciyi sil"
-          mesgul={mesgul}
-          vazgec={() => setSoruluyor(false)}
-          onayla={() => void yap((api) => api.ogrenciSil(ogrenci.id)).then((oldu) => void (oldu && yonlendir.replace("/ogrenciler")))}
-        />
-      ) : <Dugme tur="yan" className="mt-3" onClick={() => setSoruluyor(true)}>Öğrenciyi sil</Dugme>}
-    </section>
-  );
-}
-
-function Onay({ metin, evet, mesgul, onayla, vazgec }: {
-  metin: string;
-  evet: string;
-  mesgul: boolean;
-  onayla: () => void;
-  vazgec: () => void;
-}) {
-  return (
-    <div role="group" aria-label="Silme onayı" className="mt-4 border-l-8 border-kirmizi bg-kirmizi-acik px-4 py-3">
-      <p className="wrap-anywhere">{metin}</p>
-      <div className="mt-3 flex flex-wrap gap-3">
-        <Dugme autoFocus tur="yan" disabled={mesgul} onClick={vazgec}>Vazgeç</Dugme>
-        <Dugme disabled={mesgul} onClick={onayla} className="bg-kirmizi!">{evet}</Dugme>
-      </div>
-    </div>
   );
 }

@@ -1,60 +1,83 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ApiHatasi, gecici } from "@/api/hata";
 import { apiAl, type Api } from "@/api/istemci";
 import type { KagitSonucu, KararYaniti, Ogrenci, OneriYaniti, Sonuc, UyarlanmisKagit } from "@/api/tipler";
-import { ALAN, Dugme, Hata, SayiliMetin, Yukleniyor, hataMetni } from "@/arayuz/parcalar";
+import { AltCubuk, EkranBasligi, GeriBaglantisi } from "@/arayuz/Ekran";
+import { Segment } from "@/arayuz/Segment";
+import { Simge } from "@/arayuz/Simge";
+import { ALAN, Dugme, Hata, SayiliMetin, Yukleniyor, dugmeSinifi, hataMetni, soruAdi } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
 import { ogrenciYolu, yazdirYolu } from "@/arayuz/yollar";
 
 const SECENEKLER: [Sonuc, string][] = [["dogru", "Doğru"], ["yanlis", "Yanlış"], ["bos", "Boş"]];
+const BASLIK = "Nasıl geçti?";
+const ACIKLAMA = "Elinizdeki kâğıda bakıp işaretleyin.";
+/** "10'dan 8'e" ekleri. */
+const DAN = { 6: "6'dan", 8: "8'den", 10: "10'dan" } as const;
+const YA = { 6: "6'ya", 8: "8'e", 10: "10'a" } as const;
 
 export function Isaretle({ kagitId }: { kagitId: string }) {
   const { veri, hata, yenile } = useVeri((api) => Promise.all([api.kagit(kagitId), api.ogrenciler()]), kagitId);
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-3xl font-bold wrap-anywhere">Soruları işaretle{veri && `: ${veri[0].kagit.baslik}`}</h1>
-      <Link href={yazdirYolu(kagitId)} className="mt-2 inline-block text-mavi underline underline-offset-4">Yazdırma ekranına dön</Link>
-      {hata && <Hata mesaj={hata} yeniden={() => void yenile()} />}
-      {!veri && !hata && <Yukleniyor>Kâğıt yükleniyor…</Yukleniyor>}
-      {veri && <Secim sonuc={veri[0]} ogrenciler={veri[1].ogrenciler} />}
+    <main className="flex flex-1 flex-col">
+      {veri ? <Secim sonuc={veri[0]} ogrenciler={veri[1].ogrenciler} hata={hata && <Hata mesaj={hata} yeniden={() => void yenile()} />} /> : (
+        <>
+          <EkranBasligi baslik={BASLIK} aciklama={ACIKLAMA} />
+          <div className="kap">{hata ? <Hata mesaj={hata} yeniden={() => void yenile()} /> : <Yukleniyor>Kâğıt yükleniyor…</Yukleniyor>}</div>
+        </>
+      )}
     </main>
   );
 }
 
 /** Yalnızca onaylı kâğıtlar işaretlenir; basılıp çözülenler onlardır. */
-function Secim({ sonuc, ogrenciler }: { sonuc: KagitSonucu; ogrenciler: Ogrenci[] }) {
+function Secim({ sonuc, ogrenciler, hata }: { sonuc: KagitSonucu; ogrenciler: Ogrenci[]; hata: ReactNode }) {
   const hepsi = sonuc.uyarlanmis_kagitlar;
   const onayli = hepsi.filter((u) => u.durum === "onaylandi");
   const [secili, setSecili] = useState(onayli[0]?.id ?? "");
   const uk = onayli.find((u) => u.id === secili);
   const ad = (u: UyarlanmisKagit) => ogrenciler.find((o) => o.id === u.ogrenci_id)?.ad ?? "Öğrenci";
+  const geri = <GeriBaglantisi href={yazdirYolu(sonuc.kagit.id)} />;
 
-  if (!uk) return <p className="mt-6">Bu kâğıtta onaylanmış bir uyarlama yok. Önce karşılaştırma ekranında onaylayın.</p>;
-  return (
-    <>
-      <p className="mt-4 max-w-prose">
-        Çözülmüş kâğıda bakıp her soruyu işaretleyin. Kâğıdın fotoğrafı istenmez.
-        İşaretler karardan sonra silinir, geçmiş tutulmaz.
-      </p>
-      <label className="mt-4 block max-w-sm font-bold">
-        Kimin kâğıdı?
-        <select value={uk.id} onChange={(o) => setSecili(o.target.value)} className={ALAN}>
+  if (!uk)
+    return (
+      <>
+        <EkranBasligi ust={sonuc.kagit.baslik} baslik={BASLIK} aciklama={ACIKLAMA} />
+        <div className="kap">
+          {hata}
+          <p>Bu kâğıtta onaylanmış bir uyarlama yok. Önce karşılaştırma ekranında onaylayın.</p>
+        </div>
+        <AltCubuk sol={geri} />
+      </>
+    );
+  const secici = (
+    <label className="block max-w-sm text-[13px] text-ikincil">
+      Kimin kâğıdı?
+      <span className="relative block">
+        <select value={uk.id} onChange={(o) => setSecili(o.target.value)} className={`${ALAN} appearance-none pr-9`}>
           {hepsi.map((u) => (
             <option key={u.id} value={u.id} disabled={u.durum !== "onaylandi"}>
               {u.isaret} {u.isaret_no}: {ad(u)}{u.durum !== "onaylandi" && " (onaylanmadı)"}
             </option>
           ))}
         </select>
-      </label>
-      <Isaretler key={uk.id} sonuc={sonuc} uk={uk} />
-    </>
+        <Simge ad="asagi" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+      </span>
+    </label>
   );
+  return <Isaretler key={uk.id} sonuc={sonuc} uk={uk} ogrenciAdi={ad(uk)} geri={geri} secici={<>{hata}{secici}</>} />;
 }
 
-function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
+function Isaretler({ sonuc, uk, ogrenciAdi, geri, secici }: {
+  sonuc: KagitSonucu;
+  uk: UyarlanmisKagit;
+  ogrenciAdi: string;
+  geri: ReactNode;
+  secici: ReactNode;
+}) {
   const [isaretler, setIsaretler] = useState<Record<string, Sonuc>>({});
   const [oneri, setOneri] = useState<OneriYaniti | null>(null);
   const [karar, setKarar] = useState<KararYaniti | null>(null);
@@ -88,84 +111,107 @@ function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
   });
   const kararVer = (kabul: boolean) => yap(async (api) => setKarar(await api.oneriKarari(uk.id, kabul)));
 
+  const say = (sonuc: Sonuc) => sorular.filter(({ asil }) => isaretler[asil.id] === sonuc).length;
+
   return (
     <>
-      <ol className="mt-6 divide-y divide-cizgi border-y border-cizgi">
-        {sorular.map(({ asil, cumleler }) => (
-          <li key={asil.id} className="py-5">
-            <fieldset disabled={mesgul || karar !== null}>
-              <legend className="font-bold">{asil.etiket || `${asil.sira}.`} soru</legend>
-              <ul className="mt-1 text-xl leading-relaxed">
-                {cumleler.map((c, i) => <li key={i}><SayiliMetin metin={c} /></li>)}
-              </ul>
-              <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
-                {SECENEKLER.map(([deger, ad]) => (
-                  <label key={deger} className="flex cursor-pointer items-center gap-3">
-                    <input
-                      type="radio"
-                      name={`${uk.id}-${asil.id}`}
-                      className="size-5 accent-mavi"
-                      checked={isaretler[asil.id] === deger}
-                      onChange={() => {
-                        setIsaretler({ ...isaretler, [asil.id]: deger });
-                        // İşaret değişince eski öneri geçersizdir.
-                        setOneri(null);
-                        setHata(null);
-                      }}
-                    />
-                    {ad}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          </li>
-        ))}
-      </ol>
-
-      {hata && <Hata {...hata} />}
-
-      {!oneri && !karar && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
-          <Dugme onClick={() => void oneriAl()} disabled={eksik > 0 || mesgul}>{mesgul ? "Bakılıyor…" : "Öneri al"}</Dugme>
-          {eksik > 0 && <p>İşaretlenmemiş {eksik} soru var.</p>}
+      <EkranBasligi
+        ust={`${sonuc.kagit.baslik} · ${ogrenciAdi}`}
+        baslik={BASLIK}
+        aciklama={ACIKLAMA}
+        durum={`${sorular.length - eksik} / ${sorular.length} işaretlendi`}
+      />
+      <div className="kap grid items-start gap-6 pb-8 lg:grid-cols-[minmax(0,1fr)_384px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {secici}
+          <ol className="sirali flex flex-col gap-4">
+            {sorular.map(({ asil, cumleler }) => (
+              <li key={asil.id} className="kart px-[22px] py-[19px]">
+                <Segment
+                  soru={soruAdi(asil)}
+                  gizliSoru
+                  deger={isaretler[asil.id]}
+                  secenekler={SECENEKLER}
+                  kapali={mesgul || karar !== null}
+                  sec={(deger) => {
+                    setIsaretler({ ...isaretler, [asil.id]: deger });
+                    // İşaret değişince eski öneri geçersizdir.
+                    setOneri(null);
+                    setHata(null);
+                  }}
+                >
+                  <div className="mb-3 flex gap-3">
+                    <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-birincil-zemin text-[13px] font-bold">{asil.sira}</span>
+                    <ul className="min-w-0 pt-1 text-base font-medium">
+                      {cumleler.map((c, i) => <li key={i}><SayiliMetin metin={c} /></li>)}
+                    </ul>
+                  </div>
+                </Segment>
+              </li>
+            ))}
+          </ol>
         </div>
-      )}
 
-      {oneri && !karar && (
-        <section aria-label="Öneri" role="status" className="mt-6 border-l-8 border-mavi bg-masa p-5">
-          {oneri.oneri ? (
-            <>
-              <h2 className="font-bold">Öneri: bir cümle en fazla {oneri.oneri.onerilen} kelime olsun</h2>
-              <p className="mt-1">Şimdiki ayar {oneri.oneri.simdiki} kelime. {oneri.oneri.gerekce}</p>
-              <p className="mt-1">Kabul etmeden hiçbir ayar değişmez.</p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Dugme onClick={() => void kararVer(true)} disabled={mesgul}>Kabul et</Dugme>
-                <Dugme tur="yan" onClick={() => void kararVer(false)} disabled={mesgul}>Reddet</Dugme>
-              </div>
-            </>
-          ) : (
-            <>
-              <p>{oneri.mesaj}</p>
-              <Dugme onClick={() => void kararVer(false)} disabled={mesgul} className="mt-4">Tamam, işaretleri sil</Dugme>
-            </>
-          )}
-        </section>
-      )}
+        <aside aria-label="Özet" className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
+          <div className="kart p-[22px]">
+            <h2 className="mb-3 text-[15px] font-semibold">Özet</h2>
+            <dl className="grid grid-cols-3 gap-2">
+              {SECENEKLER.map(([deger, ad]) => (
+                <div key={deger} className="flex flex-col-reverse items-center rounded-[9px] bg-zemin py-2.5">
+                  <dt className="text-xs text-ikincil">{ad}</dt>
+                  <dd className="text-2xl font-bold">{say(deger)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          {hata && <Hata {...hata} />}
 
-      {karar && (
-        <section aria-label="Karar" role="status" className="mt-6 border-l-8 border-yesil bg-masa p-5">
-          {karar.durum === "kabul_edildi" ? (
-            <p>
-              <span className="text-yesil">✓</span> Ayar değişti: bir cümle en fazla <strong>{karar.ayarlar.max_kelime}</strong> kelime.
-              Bundan sonra uyarlanan kâğıtlarda kullanılır.
-            </p>
-          ) : (
-            <p><span className="text-yesil">✓</span> Ayar değişmedi.</p>
+          {oneri && !karar && (
+            <section aria-label="Öneri" role="status" className="kart flex flex-col gap-2 p-[22px]">
+              <p className="text-xs font-semibold">Öneri</p>
+              {oneri.oneri ? (
+                <>
+                  <h2 className="text-lg font-semibold">Cümle sınırı {DAN[oneri.oneri.simdiki]} {YA[oneri.oneri.onerilen]} insin</h2>
+                  <p className="text-[13px] text-ikincil">{oneri.oneri.gerekce}</p>
+                  <p className="text-[13px] text-ikincil">
+                    Kabul ederseniz bir cümle en fazla {oneri.oneri.onerilen} kelime olur. Kabul etmeden hiçbir ayar değişmez.
+                  </p>
+                </>
+              ) : <p>{oneri.mesaj}</p>}
+              <p className="text-xs text-ikincil">İşaretler karardan sonra silinir, geçmiş tutulmaz.</p>
+            </section>
           )}
-          <p className="mt-1">İşaretler silindi.</p>
-          <Link href={ogrenciYolu(uk.ogrenci_id)} className="mt-3 inline-block text-mavi underline underline-offset-4">Öğrencinin ayarlarına bak</Link>
-        </section>
-      )}
+
+          {karar && (
+            <section aria-label="Karar" role="status" className="kart p-[22px]">
+              {karar.durum === "kabul_edildi" ? (
+                <p>
+                  <span className="text-yesil">✓</span> Ayar değişti: bir cümle en fazla <strong>{karar.ayarlar.max_kelime}</strong> kelime.
+                  Bundan sonra uyarlanan kâğıtlarda kullanılır.
+                </p>
+              ) : (
+                <p><span className="text-yesil">✓</span> Ayar değişmedi.</p>
+              )}
+              <p className="mt-1">İşaretler silindi.</p>
+              <Link href={ogrenciYolu(uk.ogrenci_id)} className={`${dugmeSinifi("yan", "kucuk")} mt-3`}>Öğrencinin ayarlarına bak</Link>
+            </section>
+          )}
+          {!oneri && !karar && <p className="text-xs text-ikincil">Kâğıdın fotoğrafı istenmez. İşaretler karardan sonra silinir, geçmiş tutulmaz.</p>}
+        </aside>
+      </div>
+
+      <AltCubuk
+        sol={oneri?.oneri && !karar
+          ? <Dugme tur="yan" simge="geri" onClick={() => void kararVer(false)} disabled={mesgul}>Reddet</Dugme>
+          : geri}
+        simge={karar ? undefined : "belge"}
+        durum={karar ? undefined : eksik > 0 ? `İşaretlenmemiş ${eksik} soru var.` : "Karar sizin"}
+      >
+        {!oneri && !karar && <Dugme onClick={() => void oneriAl()} disabled={eksik > 0} mesgul={mesgul && "Bakılıyor…"}>Öneri al</Dugme>}
+        {oneri && !karar && (oneri.oneri
+          ? <Dugme onClick={() => void kararVer(true)} disabled={mesgul}>Kabul et</Dugme>
+          : <Dugme onClick={() => void kararVer(false)} disabled={mesgul}>Tamam, işaretleri sil</Dugme>)}
+      </AltCubuk>
     </>
   );
 }

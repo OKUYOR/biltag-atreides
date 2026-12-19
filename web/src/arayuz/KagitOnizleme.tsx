@@ -5,14 +5,14 @@ import { YAZI_TIPLERI } from "@/kagit/yaziTipi";
 import { ISARET } from "@/kagit/yerlesim";
 
 /** PDF'e basılacak sayfaların ekrandaki karşılığı; birimi milimetredir. */
-export function KagitOnizleme({ kagit }: { kagit: HazirKagit }) {
-  return kagit.sayfalar.map((sayfa, i) => (
+export function KagitOnizleme({ kagit, yalniz }: { kagit: HazirKagit; /** Yalnızca bu sıradaki sayfa. */ yalniz?: number }) {
+  return kagit.sayfalar.map((sayfa, i) => yalniz !== undefined && yalniz !== i ? null : (
     <svg
       key={i}
       role="img"
       aria-label={`Uyarlanmış kâğıdın ${i + 1}. sayfası`}
       viewBox={`0 0 ${sayfa.genislik_mm} ${sayfa.yukseklik_mm}`}
-      className="block w-full border border-cizgi bg-white"
+      className="kagit block w-full border border-cizgi bg-white"
       fontFamily={`"${YAZI_TIPLERI[kagit.yazi_tipi].aile}"`}
       fill="#000"
     >

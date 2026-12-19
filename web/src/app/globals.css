@@ -14,18 +14,283 @@
   src: url("/yazi-tipi/OpenDyslexic-Regular.otf");
 }
 
+/* Renkler: docs/moduller/arayuz-tasarimi.md "Temalar" tablosu. Buradaki değerler açık temadır. */
 @theme {
-  --font-sans: "Andika", Arial, sans-serif;
-  --color-murekkep: #16213a;
-  --color-kursun: #4a556b;
-  --color-cizgi: #b9c3d3;
-  --color-masa: #e8edf4;
-  --color-mavi: #1c45b8;
-  --color-mavi-koyu: #143489;
-  --color-fosfor: #ffe352;
-  --color-kirmizi: #b1201c;
-  --color-kirmizi-acik: #fdeceb;
-  --color-yesil: #17663a;
+  --font-sans: "Inter", Arial, sans-serif;
+  --color-zemin: #f4f4f4;
+  --color-yuzey: #ffffff;
+  --color-cizgi: #e4e4e4;
+  --color-cizgi-guclu: #767676;
+  --color-murekkep: #171717;
+  --color-ikincil: #525252;
+  --color-birincil: #171717;
+  --color-birincil-koyu: #404040;
+  --color-birincil-ustu: #ffffff;
+  --color-birincil-zemin: #ececec;
+  --color-bar: #e8e8e8;
+  --color-yesil: #12633f;
+  --color-yesil-zemin: #e8f5ee;
+  --color-amber: #7a4d00;
+  --color-amber-zemin: #fff4d6;
+  --color-kirmizi: #b42318;
+  --color-kirmizi-zemin: #fdd5d1;
+  --color-kirmizi-kutu: #fdecea;
+  --color-cam: #ffffffe6;
+}
+
+/* data-tema, data-kontrast ve data-hareket'i sayfa çizilmeden önce arayuz/ilkGorunum.ts yazar. */
+:root[data-tema="koyu"] {
+  color-scheme: dark;
+  --color-zemin: #0f0f0f;
+  --color-yuzey: #1a1a1a;
+  --color-cizgi: #2e2e2e;
+  --color-cizgi-guclu: #7a7a7a;
+  --color-murekkep: #f2f2f2;
+  --color-ikincil: #b0b0b0;
+  --color-birincil: #f2f2f2;
+  --color-birincil-koyu: #d4d4d4;
+  --color-birincil-ustu: #111111;
+  --color-birincil-zemin: #2a2a2a;
+  --color-bar: #262626;
+  --color-yesil: #6fd3a5;
+  --color-yesil-zemin: #15302a;
+  --color-amber: #f5c565;
+  --color-amber-zemin: #33290f;
+  --color-kirmizi: #ff9a90;
+  --color-kirmizi-zemin: #3a1d1c;
+  --color-kirmizi-kutu: #3a1d1c;
+  --color-cam: #1a1a1ae6;
+}
+
+:root[data-kontrast="yuksek"] {
+  --color-zemin: #ffffff;
+  --color-yuzey: #ffffff;
+  --color-cizgi: #000000;
+  --color-cizgi-guclu: #000000;
+  --color-murekkep: #000000;
+  --color-ikincil: #000000;
+  --color-birincil: #000000;
+  --color-birincil-koyu: #404040;
+  --color-birincil-ustu: #ffffff;
+  --color-birincil-zemin: #ffffff;
+  --color-bar: #ececec;
+  --color-yesil: #00422a;
+  --color-yesil-zemin: #ffffff;
+  --color-amber: #4d3000;
+  --color-amber-zemin: #ffffff;
+  --color-kirmizi: #8a0f07;
+  --color-kirmizi-zemin: #ffffff;
+  --color-kirmizi-kutu: #ffffff;
+  --color-cam: #ffffff;
+}
+
+:root[data-tema="koyu"][data-kontrast="yuksek"] {
+  --color-zemin: #000000;
+  --color-yuzey: #000000;
+  --color-cizgi: #ffffff;
+  --color-cizgi-guclu: #ffffff;
+  --color-murekkep: #ffffff;
+  --color-ikincil: #ffffff;
+  --color-birincil: #ffffff;
+  --color-birincil-koyu: #d4d4d4;
+  --color-birincil-ustu: #000000;
+  --color-birincil-zemin: #000000;
+  --color-bar: #1a1a1a;
+  --color-yesil: #7dffb2;
+  --color-yesil-zemin: #000000;
+  --color-amber: #ffd60a;
+  --color-amber-zemin: #000000;
+  --color-kirmizi: #ff8a80;
+  --color-kirmizi-zemin: #000000;
+  --color-kirmizi-kutu: #000000;
+  --color-cam: #000000;
+}
+
+/* Yüksek kontrast: çerçeveler 2 px, gölge yok. */
+:root[data-kontrast="yuksek"] {
+  & .border,
+  & .kart { border-width: 2px; }
+  & .hap { border: 2px solid var(--color-birincil); }
+  & .border-t { border-top-width: 2px; }
+  & .border-b { border-bottom-width: 2px; }
+  & .border-y { border-block-width: 2px; }
+  & .divide-y > :not(:last-child) { border-bottom-width: 2px; }
+  & * { box-shadow: none !important; }
+}
+
+/* "Hareketi azalt" ayarı veya sistem tercihi: her geçiş anında olur. */
+:root[data-hareket="az"] *,
+:root[data-hareket="az"] *::before,
+:root[data-hareket="az"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Okuma desteği: yalnızca arayüz. Kâğıt önizlemeleri (.kagit) etkilenmez, PDF ile aynı görünür. */
+:root[data-yazi="destek"] body {
+  font-family: "OpenDyslexic", "Inter", sans-serif;
+}
+:root[data-aralik="genis"] body,
+:root[data-aralik="genis"] body * {
+  letter-spacing: 0.04em;
+  line-height: 1.8;
+}
+:root[data-aralik="genis"] body .kagit,
+:root[data-aralik="genis"] body .kagit * {
+  letter-spacing: normal;
+  line-height: inherit;
+}
+
+/* Figma düzeni: 1440 px tuval, kenarlardan 72 px. */
+@utility kap {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @variant sm { padding-inline: 1.5rem; }
+  @variant lg { padding-inline: 72px; }
+}
+@utility kart {
+  border-radius: 15px;
+  border: 1px solid var(--color-cizgi);
+  background-color: var(--color-yuzey);
+}
+
+/* Yüzen alt çubuk (Figma "Alt yüzen hap"). Telefonda çerçevesizdir. */
+@media (min-width: 40rem) {
+  .yuzen-cubuk {
+    min-height: 64px;
+    padding: 8px;
+    border: 1px solid var(--color-cizgi-guclu);
+    border-radius: 33px;
+    background-color: var(--color-yuzey);
+  }
+  :root[data-kontrast="yuksek"] .yuzen-cubuk {
+    border-width: 2px;
+  }
+}
+
+/* public/simge: Figma simgesi, yazı renginde. */
+.simge {
+  display: inline-block;
+  flex: none;
+  width: var(--boy);
+  height: var(--boy);
+  background-color: currentColor;
+  mask: var(--simge) center / contain no-repeat;
+}
+
+/* Seçili seçeneğin işareti. */
+label:has(:checked) > .secim-tiki::before {
+  content: "✓\00a0";
+}
+
+/* İlerleme çizgisi: yalnızca kullanıcının başlattığı istek sürerken görünür. */
+.ilerliyor {
+  position: relative;
+  overflow: hidden;
+}
+.ilerliyor::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  height: 3px;
+  background: currentColor;
+  animation: ilerle 1s linear infinite;
+}
+@keyframes ilerle {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+/* Kaydırma çubuğu belirip kaybolunca sayfa yana kaymasın. */
+html {
+  scrollbar-gutter: stable;
+}
+/* Sayfa gelişi: başlık, içerik ve kartlar sırayla aşağıdan belirir.
+   Yalnızca opacity ve translate: ana iş parçacığı meşgulken de takılmaz. */
+main > :not(.alt-cubuk, [role="tabpanel"]),
+.sirali > :not(.contents),
+.sirali > .contents > * {
+  animation: gelis 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+main > :nth-child(2), .sirali > :nth-child(2), .sirali > .contents > :nth-child(1) { animation-delay: 60ms; }
+main > :nth-child(3), .sirali > :nth-child(3), .sirali > .contents > :nth-child(2) { animation-delay: 120ms; }
+main > :nth-child(4), .sirali > :nth-child(4), .sirali > .contents > :nth-child(3) { animation-delay: 180ms; }
+main > :nth-child(n + 5), .sirali > :nth-child(n + 5), .sirali > .contents > :nth-child(n + 4) { animation-delay: 240ms; }
+@keyframes gelis {
+  from { opacity: 0; translate: 0 16px; }
+}
+/* Mıknatıslı düğmeler (arayuz/Miknatis.tsx) ve basılınca hafif çökme. */
+.miknatis {
+  transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1), scale 140ms ease-out, background-color 160ms, border-color 160ms, color 160ms;
+}
+.miknatis:active:not(:disabled) {
+  scale: 0.96;
+}
+/* Hızlı gelen veride iskelet hiç görünmez: yanıp sönme olmaz. */
+.bekleme {
+  animation: belir 200ms ease-out 160ms backwards;
+}
+.arama-acilir {
+  animation: genisle 300ms ease-out;
+}
+@keyframes genisle {
+  from { width: 2.75rem; }
+}
+/* İskeletten içeriğe geçiş. */
+.belirir {
+  animation: belir 200ms ease-out;
+}
+@keyframes belir {
+  from { opacity: 0; }
+}
+/* Hareket azaltılınca basılı tutma dolumu yerine yalnızca saniye yazar. */
+:root[data-hareket="az"] .dolum,
+:root[data-hareket="az"] .ilerliyor::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dolum,
+  .ilerliyor::after {
+    display: none;
+  }
+}
+
+/* Açılır paneller: açan düğmeden büyür, destek varsa buzlu cam. Yüksek kontrastta opak. */
+.acilir {
+  animation: acil 200ms ease-out;
+}
+@keyframes acil {
+  from { opacity: 0; transform: scale(0.9); }
+}
+@supports (backdrop-filter: blur(1px)) {
+  :root:not([data-kontrast]) .acilir {
+    background: var(--color-cam);
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+}
+/* Tema geçişi: yeni tema, düğmeden daire olarak büyür (TemaDugmesi). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: daire 450ms ease-in-out;
+}
+@keyframes daire {
+  from { clip-path: circle(0 at var(--daire-x) var(--daire-y)); }
+  to { clip-path: circle(150vmax at var(--daire-x) var(--daire-y)); }
 }
 
 @layer base {
@@ -34,7 +299,11 @@
     scroll-padding-bottom: 11rem;
   }
   :focus-visible {
-    outline: 3px solid var(--color-mavi);
+    outline: 3px solid var(--color-birincil);
     outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-murekkep);
+    color: var(--color-yuzey);
   }
 }

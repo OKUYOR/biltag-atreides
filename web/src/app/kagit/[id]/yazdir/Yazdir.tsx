@@ -1,101 +1,146 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ApiHatasi } from "@/api/hata";
 import { apiAl } from "@/api/istemci";
 import type { KagitSonucu, Kaynak, Ogrenci, Sayfa, UyarlanmisKagit } from "@/api/tipler";
+import { AltCubuk, EkranBasligi, GeriBaglantisi } from "@/arayuz/Ekran";
 import { KagitOnizleme } from "@/arayuz/KagitOnizleme";
+import { Segment } from "@/arayuz/Segment";
+import { Simge } from "@/arayuz/Simge";
+import type { HazirKagit } from "@/kagit/hazirla";
 import { OzgunSayfa } from "@/arayuz/OzgunSayfa";
 import { dosyaIndir } from "@/arayuz/dosyaIndir";
-import { Dugme, Hata, KayittanNotu, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
+import { Dugme, Hata, KayittanNotu, Yukleniyor, dugmeSinifi, hataMetni, useTamam } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
 import { isaretleYolu, karsilastirYolu } from "@/arayuz/yollar";
 import { farkliGorunur } from "@/kagit/yaziTipi";
 
 const ZAMAN = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 const silinmisMi = (h: unknown) => h instanceof ApiHatasi && h.kod === "OZGUN_SILINDI";
+const YAN_YANA = "Özgün ve uyarlanmış kâğıdı yan yana inceleyin, ardından PDF'yi indirin.";
+const UST_USTE = "Çizgiyi sürükleyerek iki kâğıdı karşılaştırın, ardından PDF'yi indirin.";
+const BAGLANTI = "font-semibold underline underline-offset-4";
 
 export function Yazdir({ kagitId }: { kagitId: string }) {
   const { veri, hata, yenile } = useVeri((api) => Promise.all([api.kagit(kagitId), api.ogrenciler()]), kagitId);
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8">
-      {hata && <Hata mesaj={hata} yeniden={() => void yenile()} />}
-      {!veri && !hata && <Yukleniyor>Kâğıt yükleniyor…</Yukleniyor>}
-      {veri && <Kagit sonuc={veri[0]} ogrenciler={veri[1].ogrenciler} />}
+    <main className="flex flex-1 flex-col">
+      {veri && <Kagit sonuc={veri[0]} ogrenciler={veri[1].ogrenciler} hata={hata && <Hata mesaj={hata} yeniden={() => void yenile()} />} />}
+      {!veri && (
+        <>
+          <EkranBasligi ust="Adım 4 / 4" baslik="Yazdır" />
+          <div className="kap">{hata ? <Hata mesaj={hata} yeniden={() => void yenile()} /> : <Yukleniyor>Kâğıt yükleniyor…</Yukleniyor>}</div>
+        </>
+      )}
     </main>
   );
 }
 
-function Kagit({ sonuc, ogrenciler }: { sonuc: KagitSonucu; ogrenciler: Ogrenci[] }) {
+function Kagit({ sonuc, ogrenciler, hata }: { sonuc: KagitSonucu; ogrenciler: Ogrenci[]; hata: ReactNode }) {
   const { kagit, sayfalar, uyarlanmis_kagitlar: hepsi } = sonuc;
   const onayli = hepsi.filter((u) => u.durum === "onaylandi");
   const [secili, setSecili] = useState(() => onayli.map((u) => u.id));
+  const [ustUste, setUstUste] = useState(false);
   const word = kagit.kaynak === "docx";
   // Word kâğıdında sayfa hiç gelmez; fotoğraf ve PDF'te gelmiyorsa 24 saat dolmuştur.
   const [silindi, setSilindi] = useState(!word && !sayfalar);
   const ad = (u: UyarlanmisKagit) => ogrenciler.find((o) => o.id === u.ogrenci_id)?.ad ?? "Öğrenci";
   const secilenler = onayli.filter((u) => secili.includes(u.id));
+  const ilkSayfa = sayfalar?.[0];
+  const a4 = ilkSayfa && Math.round(ilkSayfa.genislik_mm) === 210 && Math.round(ilkSayfa.yukseklik_mm) === 297;
+
+  const geri = <GeriBaglantisi href={karsilastirYolu(kagit.id)} />;
+  const silinme = kagit.ozgun_silinme && !silindi && (
+    <p>Özgün dosya sunucudan silinecek: <strong>{ZAMAN.format(new Date(kagit.ozgun_silinme))}</strong>. O zamana kadar indirin.</p>
+  );
+  const isaretle = onayli.length > 0 && (
+    <p className="text-[13px]">
+      Kâğıt çözüldü mü? <Link href={isaretleYolu(kagit.id)} className={BAGLANTI}>Soruları işaretleyip ayar önerisi alın</Link>
+    </p>
+  );
+  const pdf = !silindi && !!sayfalar && secilenler.length > 0;
 
   return (
     <>
-      <h1 className="text-3xl font-bold wrap-anywhere">Yazdır: {kagit.baslik}</h1>
-      {kagit.ozgun_silinme && !silindi && (
-        <p className="mt-2">Özgün dosya sunucudan silinecek: <strong>{ZAMAN.format(new Date(kagit.ozgun_silinme))}</strong>. O zamana kadar indirin.</p>
-      )}
-      <Link href={karsilastirYolu(kagit.id)} className="mt-2 inline-block text-mavi underline underline-offset-4">Karşılaştırmaya dön</Link>
-      <KayittanNotu saglayici={sonuc.uretim.saglayici} />
-      {onayli.length > 0 && (
-        <p className="mt-2">
-          Kâğıt çözüldü mü? <Link href={isaretleYolu(kagit.id)} className="text-mavi underline underline-offset-4">Soruları işaretleyip ayar önerisi alın</Link>
-        </p>
-      )}
-
-      {hepsi.length === 0 && <p className="mt-6">Bu kâğıt henüz hiçbir öğrenci için uyarlanmadı.</p>}
-      {silindi && (
-        <div role="alert" className="mt-6 max-w-2xl border-l-8 border-kirmizi bg-kirmizi-acik px-4 py-3">
-          <p><strong>Özgün dosya silindi.</strong> Dosyalar en çok 24 saat saklanır. Kâğıdı yeniden yükleyin.</p>
-          <Link href="/yeni" className={`${dugmeSinifi()} mt-3 inline-block`}>Kâğıdı yeniden yükle</Link>
-        </div>
-      )}
-
-      {!silindi && hepsi.length > 0 && (
-        <>
-          <fieldset className="mt-6 max-w-2xl">
-            <legend className="font-bold">Kimin kâğıdı?</legend>
-            <p className="text-base">Kâğıtta öğrenci adı yoktur, alt köşede yalnızca □ ve numarası vardır. Kime ait olduğu yalnızca burada yazar.</p>
-            <ul className="mt-2 divide-y divide-cizgi border-y border-cizgi">
-              {hepsi.map((u) => (
-                <li key={u.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
-                  <label className="flex min-w-0 cursor-pointer items-center gap-4 has-disabled:cursor-not-allowed">
-                    <input
-                      type="checkbox"
-                      className="size-6 shrink-0 accent-mavi"
-                      disabled={u.durum !== "onaylandi"}
-                      checked={secili.includes(u.id)}
-                      onChange={(o) => setSecili(o.target.checked ? [...secili, u.id] : secili.filter((id) => id !== u.id))}
-                    />
-                    <span className="min-w-0 wrap-anywhere">{u.isaret} {u.isaret_no}: {ad(u)}</span>
-                  </label>
-                  {u.durum !== "onaylandi" && (
-                    <span className="text-base">✗ onaylanmadı, <Link href={karsilastirYolu(kagit.id)} className="text-mavi underline">önce onaylayın</Link></span>
+      <EkranBasligi
+        ust="Adım 4 / 4"
+        ek={`${kagit.baslik} · ${kagit.sinif}. sınıf`}
+        baslik="Yazdır"
+        aciklama={word ? "Uyarlanmış Word dosyasını indirip yazdırın." : ustUste ? UST_USTE : YAN_YANA}
+        durum={!silindi && secilenler.length > 0 && "Yazdırmaya hazır"}
+      />
+      <div className="kap flex flex-col gap-3.5 pb-8">
+        {hata}
+        <KayittanNotu saglayici={sonuc.uretim.saglayici} />
+        {hepsi.length === 0 && <p>Bu kâğıt henüz hiçbir öğrenci için uyarlanmadı.</p>}
+        {silindi && (
+          <div role="alert" className="max-w-2xl rounded-[11px] border border-kirmizi bg-kirmizi-kutu px-4 py-3">
+            <p><strong>Özgün dosya silindi.</strong> Dosyalar en çok 24 saat saklanır. Kâğıdı yeniden yükleyin.</p>
+            <Link href="/yeni" className={`${dugmeSinifi()} mt-3`}>Kâğıdı yeniden yükle</Link>
+          </div>
+        )}
+        {!silindi && hepsi.length > 0 && (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <fieldset className="max-w-full">
+                <legend className="sr-only">Kimin kâğıdı?</legend>
+                <div className="flex flex-wrap gap-[3px] rounded-[11px] bg-bar p-1">
+                  {hepsi.map((u) => {
+                    const acik = secili.includes(u.id);
+                    return (
+                      <label key={u.id} className={`flex min-h-9 max-w-full cursor-pointer items-center gap-[7px] rounded-[9px] border px-4 text-[13px] has-disabled:cursor-not-allowed has-focus-visible:outline-3 has-focus-visible:outline-birincil ${acik ? "border-cizgi bg-yuzey font-semibold" : "border-transparent font-medium text-ikincil"}`}>
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          disabled={u.durum !== "onaylandi"}
+                          checked={acik}
+                          onChange={(o) => setSecili(o.target.checked ? [...secili, u.id] : secili.filter((id) => id !== u.id))}
+                        />
+                        <Simge ad={acik ? "tik-sekme" : "kisi"} />
+                        <span className="min-w-0 wrap-anywhere">{u.isaret} {u.isaret_no}: {ad(u)}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              {!word && (
+                <div className="flex flex-wrap items-center gap-4">
+                  <Segment soru="Karşılaştırma görünümü" gizliSoru deger={ustUste} secenekler={[[false, "Yan yana"], [true, "Üst üste"]]} sec={setUstUste} />
+                  {ilkSayfa && (
+                    <p className="flex items-center gap-2 text-[13px] font-medium text-ikincil">
+                      <Simge ad="sayfa" />
+                      {a4 ? "A4 · Dikey" : `${Math.round(ilkSayfa.genislik_mm)} × ${Math.round(ilkSayfa.yukseklik_mm)} mm`}
+                    </p>
                   )}
-                </li>
-              ))}
-            </ul>
-          </fieldset>
-          {secilenler.length === 0 && <p className="mt-6">Önizleme ve indirme için onaylanmış bir kâğıt işaretleyin.</p>}
-          {secilenler.length > 0 && word && <WordIndir kagitlar={secilenler} silindi={() => setSilindi(true)} />}
-          {secilenler.length > 0 && sayfalar && (
-            <PdfIndir kagitId={kagit.id} kaynak={kagit.kaynak} sayfalar={sayfalar} onayli={onayli} secilenler={secilenler} ad={ad} silindi={() => setSilindi(true)} />
-          )}
-        </>
+                </div>
+              )}
+            </div>
+            <p className="text-xs text-ikincil">Kâğıtta öğrenci adı yoktur, alt köşede yalnızca □ ve numarası vardır. Kime ait olduğu yalnızca burada yazar.</p>
+            {hepsi.filter((u) => u.durum !== "onaylandi").map((u) => (
+              <p key={u.id} className="text-[13px]">✗ {u.isaret} {u.isaret_no}: {ad(u)} onaylanmadı, <Link href={karsilastirYolu(kagit.id)} className={BAGLANTI}>önce onaylayın</Link></p>
+            ))}
+            {secilenler.length === 0 && <p>Önizleme ve indirme için onaylanmış bir kâğıt işaretleyin.</p>}
+          </>
+        )}
+        {!pdf && !(word && !silindi && secilenler.length > 0) && isaretle}
+      </div>
+
+      {pdf ? (
+        <PdfGorunumu kagitId={kagit.id} kaynak={kagit.kaynak} sayfalar={sayfalar} onayli={onayli} secilenler={secilenler} ad={ad} silindi={() => setSilindi(true)} ustUste={ustUste} a4={!!a4} geri={geri} silinme={silinme} isaretle={isaretle} />
+      ) : word && !silindi && secilenler.length > 0 ? (
+        <WordIndir kagitlar={secilenler} silindi={() => setSilindi(true)} geri={geri} silinme={silinme} isaretle={isaretle} />
+      ) : (
+        <AltCubuk sol={geri} orta={silinme} />
       )}
     </>
   );
 }
 
-function WordIndir({ kagitlar, silindi }: { kagitlar: UyarlanmisKagit[]; silindi: () => void }) {
+type AltOzelligi = { geri: ReactNode; silinme: ReactNode; isaretle: ReactNode };
+
+function WordIndir({ kagitlar, silindi, geri, silinme, isaretle }: { kagitlar: UyarlanmisKagit[]; silindi: () => void } & AltOzelligi) {
   const [hata, setHata] = useState<string | null>(null);
   const [inen, setInen] = useState<string | null>(null);
   const indir = async (u: UyarlanmisKagit) => {
@@ -111,21 +156,27 @@ function WordIndir({ kagitlar, silindi }: { kagitlar: UyarlanmisKagit[]; silindi
     }
   };
   return (
-    <section aria-label="Word dosyaları" className="mt-6">
-      <p>Kâğıt Word dosyasından geldi; çıktısı da Word dosyasıdır ve önizlemesi gösterilmez.</p>
-      {hata && <Hata mesaj={hata} />}
-      <div className="mt-4 flex flex-wrap gap-3">
+    <>
+      <section aria-label="Word dosyaları" className="kap flex flex-col gap-3.5 pb-8">
+        <div className="kart flex items-center gap-3 p-[22px]">
+          <Simge ad="belge" />
+          <p>Kâğıt Word dosyasından geldi; çıktısı da Word dosyasıdır ve önizlemesi gösterilmez.</p>
+        </div>
+        {hata && <Hata mesaj={hata} />}
+        {isaretle}
+      </section>
+      <AltCubuk sol={geri} orta={silinme}>
         {kagitlar.map((u) => (
-          <Dugme key={u.id} disabled={inen !== null} onClick={() => void indir(u)}>
-            {inen === u.id ? "Hazırlanıyor…" : `${u.isaret} ${u.isaret_no} için .docx indir`}
+          <Dugme key={u.id} disabled={inen !== null} mesgul={inen === u.id && "Hazırlanıyor…"} onClick={() => void indir(u)}>
+            {`${u.isaret} ${u.isaret_no} için .docx indir`}
           </Dugme>
         ))}
-      </div>
-    </section>
+      </AltCubuk>
+    </>
   );
 }
 
-function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }: {
+function PdfGorunumu({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi, ustUste, a4, geri, silinme, isaretle }: {
   kagitId: string;
   kaynak: Kaynak;
   sayfalar: Sayfa[];
@@ -134,7 +185,9 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
   secilenler: UyarlanmisKagit[];
   ad: (u: UyarlanmisKagit) => string;
   silindi: () => void;
-}) {
+  ustUste: boolean;
+  a4: boolean;
+} & AltOzelligi) {
   const { veri: hazir, hata, yenile } = useVeri(async (api) => {
     try {
       // react-pdf yalnızca gerektiğinde ve yalnızca tarayıcıda yüklenir.
@@ -146,12 +199,11 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
     }
   }, kagitId);
   const [iniyor, setIniyor] = useState(false);
+  const [indi, setIndi] = useTamam();
   const [inmeHatasi, setInmeHatasi] = useState<string | null>(null);
 
-  if (hata) return <Hata mesaj={hata} yeniden={() => void yenile()} />;
-  if (!hazir) return <Yukleniyor>Önizleme hazırlanıyor…</Yukleniyor>;
-
-  const secilenHazir = hazir.filter((h) => secilenler.some((u) => u.id === h.id));
+  const secilenHazir = hazir?.filter((h) => secilenler.some((u) => u.id === h.id)) ?? [];
+  const sayfaSayisi = secilenHazir.reduce((toplam, h) => toplam + h.sayfalar.length, 0);
   const indir = async () => {
     setInmeHatasi(null);
     setIniyor(true);
@@ -159,6 +211,7 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
       const { pdfYap } = await import("@/kagit/indir");
       const { blob, ad: dosyaAdi } = await pdfYap(secilenHazir);
       dosyaIndir(blob, dosyaAdi);
+      setIndi(true);
     } catch (h) {
       setInmeHatasi(hataMetni(h));
     } finally {
@@ -168,32 +221,105 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
 
   return (
     <>
-      <Dugme onClick={() => void indir()} disabled={iniyor} className="mt-6 w-full sm:w-auto">
-        {iniyor ? "Hazırlanıyor…" : secilenHazir.length > 1 ? `${secilenHazir.length} kâğıdı tek PDF olarak indir` : "PDF indir"}
-      </Dugme>
-      <p className="mt-2 text-base">Yazdırırken ölçeği %100 (gerçek boyut) seçin.</p>
-      {inmeHatasi && <Hata mesaj={inmeHatasi} />}
-      {secilenler.map((u) => {
-        const onizleme = hazir.find((h) => h.id === u.id);
-        return onizleme && (
-          <section key={u.id} aria-labelledby={`onizleme-${u.id}`} className="mt-10 border-t-2 border-murekkep pt-4">
-            <h2 id={`onizleme-${u.id}`} className="text-xl font-bold wrap-anywhere">{u.isaret} {u.isaret_no}: {ad(u)}</h2>
-            {farkliGorunur(u.ayarlar) && (
-              <p className="mt-2 border-l-8 border-fosfor pl-3"><strong>! Uyarı:</strong> Bu kâğıt sınıfınkinden farklı görünecek.</p>
-            )}
-            <div className="mt-4 grid gap-8 md:grid-cols-2">
-              <div className="min-w-0 space-y-4">
-                <h3>Özgün kâğıt</h3>
-                {sayfalar.map((s) => <OzgunSayfa key={s.no} sayfa={s} />)}
-              </div>
-              <div className="min-w-0 space-y-4">
-                <h3>Uyarlanmış kâğıt</h3>
-                <KagitOnizleme kagit={onizleme} />
-              </div>
-            </div>
-          </section>
-        );
-      })}
+      <div className="kap flex flex-col gap-6 pb-8">
+        {hata && <Hata mesaj={hata} yeniden={() => void yenile()} />}
+        {!hata && !hazir && <Yukleniyor>Önizleme hazırlanıyor…</Yukleniyor>}
+        {hazir && secilenler.map((u) => {
+          const onizleme = hazir.find((h) => h.id === u.id);
+          return onizleme && (
+            <section key={u.id} aria-labelledby={`onizleme-${u.id}`} className="flex flex-col gap-3">
+              <h2 id={`onizleme-${u.id}`} className={secilenler.length > 1 ? "text-[17px] font-semibold wrap-anywhere" : "sr-only"}>{u.isaret} {u.isaret_no}: {ad(u)}</h2>
+              {farkliGorunur(u.ayarlar) && (
+                <p className="rounded-[11px] border border-amber px-4 py-2.5 text-[13px]"><strong>! Uyarı:</strong> Bu kâğıt sınıfınkinden farklı görünecek.</p>
+              )}
+              {ustUste ? <Kaydirici sayfalar={sayfalar} kagit={onizleme} /> : (
+                <div className="sirali grid items-start gap-[18px] md:grid-cols-2">
+                  <Kart baslik="Özgün kâğıt" yan="Kaynak belge">
+                    {sayfalar.map((s, i) => <SayfaKutusu key={s.no} no={i + 1} toplam={sayfalar.length}><OzgunSayfa sayfa={s} /></SayfaKutusu>)}
+                  </Kart>
+                  <Kart baslik="Uyarlanmış kâğıt" yan={ad(u)}>
+                    {onizleme.sayfalar.map((_, i) => <SayfaKutusu key={i} no={i + 1} toplam={onizleme.sayfalar.length}><KagitOnizleme kagit={onizleme} yalniz={i} /></SayfaKutusu>)}
+                  </Kart>
+                </div>
+              )}
+            </section>
+          );
+        })}
+        <p className="text-[13px] text-ikincil">Yazdırırken ölçeği %100 (gerçek boyut) seçin.</p>
+        {isaretle}
+      </div>
+      <AltCubuk
+        sol={geri}
+        orta={silinme}
+        ust={inmeHatasi && <div className="w-full"><Hata mesaj={inmeHatasi} /></div>}
+        simge="yazici"
+        durum={sayfaSayisi > 0 && `${a4 ? "A4 · " : ""}${sayfaSayisi} sayfa`}
+      >
+        {hazir && (
+          <Dugme onClick={() => void indir()} mesgul={iniyor && "Hazırlanıyor…"} tamam={indi}>
+            {secilenHazir.length > 1 ? `${secilenHazir.length} kâğıdı tek PDF olarak indir` : "PDF indir"}
+          </Dugme>
+        )}
+      </AltCubuk>
     </>
+  );
+}
+
+function Kart({ baslik, yan, children }: { baslik: string; yan: string; children: ReactNode }) {
+  return (
+    <div className="kart min-w-0 overflow-hidden">
+      <div className="flex min-h-[57px] items-center justify-between gap-3 border-b border-cizgi px-5">
+        <h3 className="flex items-center gap-[9px] text-[15px] font-semibold"><Simge ad="belge" />{baslik}</h3>
+        <p className="min-w-0 truncate text-xs font-medium text-ikincil">{yan}</p>
+      </div>
+      <div className="flex flex-col items-center gap-4 bg-zemin px-[18px] py-[22px]">{children}</div>
+    </div>
+  );
+}
+
+function SayfaKutusu({ no, toplam, children }: { no: number; toplam: number; children: ReactNode }) {
+  return (
+    <div className="flex w-full max-w-[340px] flex-col items-center gap-2.5">
+      {children}
+      <p className="rounded-lg border border-cizgi bg-yuzey px-2.5 py-1 text-[11px] font-semibold text-ikincil">Sayfa {no} / {toplam}</p>
+    </div>
+  );
+}
+
+/** Özgün ve uyarlanmış sayfa üst üste; çizginin solu özgün, sağı uyarlanmış. Çizgi sürüklenir veya ok tuşuyla taşınır. */
+function Kaydirici({ sayfalar, kagit }: { sayfalar: Sayfa[]; kagit: HazirKagit }) {
+  const [x, setX] = useState(50);
+  return (
+    <div className="flex flex-col gap-4 rounded-[15px] bg-bar px-4 py-8">
+      {kagit.sayfalar.map((_, i) => (
+        <div key={i} className="grid items-start justify-center gap-x-8 gap-y-2 md:grid-cols-[1fr_minmax(0,340px)_1fr]">
+          <p className="text-sm font-semibold text-ikincil md:text-right">{i === 0 && "Özgün"}</p>
+          <div className="relative row-start-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-8 has-focus-visible:outline-birincil md:row-start-auto [&_[role=alert]]:relative [&_[role=alert]]:z-20">
+            {sayfalar[i] ? (
+              <>
+                <OzgunSayfa sayfa={sayfalar[i]} />
+                <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${x}%)` }}>
+                  <KagitOnizleme kagit={kagit} yalniz={i} />
+                </div>
+                <div aria-hidden className="absolute -inset-y-1.5 w-0.5 -translate-x-1/2 bg-neutral-900" style={{ left: `${x}%` }}>
+                  <span className="absolute top-1/2 left-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-neutral-900 text-sm font-bold whitespace-nowrap text-white">‹ ›</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={x}
+                  onChange={(o) => setX(Number(o.target.value))}
+                  aria-label="Karşılaştırma çizgisi: solda özgün, sağda uyarlanmış"
+                  className="absolute inset-0 z-10 m-0 size-full cursor-col-resize touch-pan-y opacity-0"
+                />
+              </>
+            ) : <KagitOnizleme kagit={kagit} yalniz={i} />}
+          </div>
+          <p className="row-start-2 text-right text-sm font-semibold md:row-start-auto md:text-left">{i === 0 && "Uyarlanmış"}</p>
+        </div>
+      ))}
+    </div>
   );
 }

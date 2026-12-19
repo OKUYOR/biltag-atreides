@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiHatasi } from "../src/api/hata";
@@ -40,6 +40,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Fareyle basılı tutar; 1,5 sn sonra işlem olur. */
+async function basiliTut(k: ReturnType<typeof userEvent.setup>, dugme: Element, sonra: () => void) {
+  await k.pointer({ keys: "[MouseLeft>]", target: dugme });
+  await waitFor(sonra, { timeout: 3000 });
+}
+
 const uyari = async () => (await screen.findByRole("alert")).textContent;
 
 test("giriş yoksa giriş ekranına gidilir, girişten sonra sayfa açılır, çıkış kapatır", async () => {
@@ -53,7 +59,7 @@ test("giriş yoksa giriş ekranına gidilir, girişten sonra sayfa açılır, ç
   rerender(ekran());
   await k.click(await screen.findByRole("button", { name: "Giriş yap" }));
   expect(await uyari()).toContain("Bütün alanları doldurun.");
-  await k.click(screen.getByRole("button", { name: "Kayıt olun" }));
+  await k.click(screen.getByRole("button", { name: "Yeni hesap oluştur" }));
   await k.type(screen.getByLabelText("Adınız"), "Deneme Öğretmeni");
   await k.type(screen.getByLabelText("E-posta"), "deneme@ornek.test");
   await k.type(screen.getByLabelText(/^Parola/), "kisa");
@@ -66,6 +72,8 @@ test("giriş yoksa giriş ekranına gidilir, girişten sonra sayfa açılır, ç
   git.yol = "/";
   rerender(ekran());
   expect(await screen.findByText("gizli sayfa")).toBeTruthy();
+  // Öğretmenin adı ve çıkış, Görünüm menüsündedir.
+  await k.click(screen.getByRole("button", { name: "Görünüm" }));
   expect(screen.getByText("Deneme Öğretmeni")).toBeTruthy();
   expect(JSON.stringify({ ...sessionStorage })).not.toContain("artik");
   await k.click(screen.getByRole("button", { name: "Çıkış" }));
@@ -87,11 +95,11 @@ test("öğrenci eklenir, ayarları seçilir; görünümü bozan ayar uyarır; ta
   const k = userEvent.setup();
   render(<Ogrenciler />);
   await screen.findByRole("link", { name: /Öğrenci A/ });
-  await k.click(screen.getByRole("button", { name: "Öğrenciyi ekle" }));
+  await k.click(screen.getByRole("button", { name: "Ekle" }));
   expect(await uyari()).toContain("sınıfını seçin");
-  await k.type(screen.getByLabelText("Öğrencinin adı"), "Öğrenci C");
+  await k.type(screen.getByLabelText("Ad"), "Öğrenci C");
   await k.selectOptions(screen.getByLabelText("Sınıf"), "4");
-  await k.click(screen.getByRole("button", { name: "Öğrenciyi ekle" }));
+  await k.click(screen.getByRole("button", { name: "Ekle" }));
   await waitFor(() => expect(git.push).toHaveBeenCalledOnce());
   const id = git.push.mock.calls[0]![0].split("/").at(-1)!;
   cleanup();
@@ -99,7 +107,9 @@ test("öğrenci eklenir, ayarları seçilir; görünümü bozan ayar uyarır; ta
   render(<OgrenciDetayi ogrenciId={id} />);
   await screen.findByRole("heading", { name: "Öğrenci C" });
   const secili = () => screen.getAllByRole<HTMLInputElement>("radio").filter((r) => r.checked).map((r) => `${r.name}: ${r.labels![0]!.textContent}`);
-  expect(secili()).toEqual(["Bir cümle en fazla kaç kelime olsun?: 10", "Yazı tipi: Arial", "Punto: 14", "Renkli hece: Kapalı", "OpenDyslexic: Kapalı"]);
+  expect(secili()).toEqual(["Cümlede en fazla kelime: 10", "Yazı tipi: Arial", "Punto: 14"]);
+  expect(screen.getAllByRole("switch").map((a) => `${a.getAttribute("aria-label")}: ${a.getAttribute("aria-checked")}`))
+    .toEqual(["Renkli hece: false", "OpenDyslexic yazı tipi: false"]);
   expect(document.body.textContent).not.toMatch(/disleksi|tanı/i);
 
   const UYARI = /Bu kâğıt sınıfınkinden farklı görünecek/;
@@ -107,7 +117,7 @@ test("öğrenci eklenir, ayarları seçilir; görünümü bozan ayar uyarır; ta
   expect(screen.queryByText(UYARI)).toBeNull();
   await k.click(screen.getByRole("radio", { name: "16" }));
   expect(screen.getByText(UYARI)).toBeTruthy();
-  await k.click(screen.getByRole("button", { name: "Ayarları kaydet" }));
+  await k.click(screen.getByRole("button", { name: "Kaydet" }));
   await screen.findByText("Ayarlar kaydedildi.");
   expect((await sahteApi.ogrenci(id)).ayarlar).toMatchObject({ max_kelime: 6, punto: 16, satir_araligi: 1.5 });
 });
@@ -125,23 +135,33 @@ test("BEP belgesi eklenir, indirilir, onayla silinir; içeriği okunmaz", async 
   for (const o of okuma) expect(o).not.toHaveBeenCalled();
   await k.click(screen.getByRole("button", { name: "İndir" }));
   await waitFor(() => expect(dosyaIndir).toHaveBeenCalledWith(expect.any(Blob), "bep.pdf"));
-  await k.click(screen.getByRole("button", { name: "Belgeyi sil" }));
+  // Kısa basış silmez; 1,5 sn basılı tutmak siler.
+  await k.click(screen.getByRole("button", { name: /Belgeyi sil/ }));
+  expect(screen.getByText("bep.pdf")).toBeTruthy();
   expect((await sahteApi.ogrenci("ogr-b")).bep).not.toBeNull();
-  await k.click(screen.getByRole("button", { name: "Evet, belgeyi sil" }));
-  await waitFor(() => expect(screen.queryByText("bep.pdf")).toBeNull());
+  await basiliTut(k, screen.getByRole("button", { name: /Belgeyi sil/ }), () => expect(screen.queryByText("bep.pdf")).toBeNull());
   expect((await sahteApi.ogrenci("ogr-b")).bep).toBeNull();
 });
 
-test("öğrenci ancak onaydan sonra silinir, kâğıtları da gider", async () => {
+test("öğrenci ancak basılı tutulunca silinir, kâğıtları da gider", async () => {
   const k = userEvent.setup();
   render(<OgrenciDetayi ogrenciId="ogr-a" />);
-  await k.click(await screen.findByRole("button", { name: "Öğrenciyi sil" }));
-  await k.click(screen.getByRole("button", { name: "Vazgeç" }));
+  const dugme = await screen.findByRole("button", { name: /Öğrenciyi sil/ });
+  expect(screen.getByText(/BEP belgesi ve uyarlanmış kâğıtları da silinir/)).toBeTruthy();
+  // Erken bırakmak vazgeçmektir.
+  dugme.focus();
+  await k.keyboard("{Enter>}");
+  await new Promise((r) => setTimeout(r, 400));
+  await k.keyboard("{/Enter}");
+  await new Promise((r) => setTimeout(r, 1500));
   expect((await sahteApi.ogrenciler()).ogrenciler).toHaveLength(2);
-  await k.click(screen.getByRole("button", { name: "Öğrenciyi sil" }));
-  expect(screen.getByRole("group", { name: "Silme onayı" }).textContent).toMatch(/BEP belgesi ve uyarlanmış kâğıtları da silinir/);
-  await k.click(screen.getByRole("button", { name: "Evet, öğrenciyi sil" }));
-  await waitFor(() => expect(git.replace).toHaveBeenLastCalledWith("/ogrenciler"));
+  // Ekran okuyucunun "click"i silmez, onay sorar.
+  const sor = vi.spyOn(window, "confirm").mockReturnValue(false);
+  fireEvent.click(dugme);
+  expect(sor).toHaveBeenCalledOnce();
+  expect((await sahteApi.ogrenciler()).ogrenciler).toHaveLength(2);
+  await k.keyboard("[Space>]");
+  await waitFor(() => expect(git.replace).toHaveBeenLastCalledWith("/ogrenciler"), { timeout: 3000 });
   expect((await sahteApi.kagit("kagit-001")).uyarlanmis_kagitlar.map((u) => u.ogrenci_id)).toEqual(["ogr-b"]);
 });
 
@@ -157,7 +177,8 @@ test("yazdır: numaranın sahibi ekranda yazar, yalnızca seçilenler tek PDF'e 
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["□ 2: Öğrenci B"]);
   // Öğrenci B'nin ayarı 16 punto.
   expect(screen.getByText(/Bu kâğıt sınıfınkinden farklı görünecek/)).toBeTruthy();
-  await k.click(screen.getByRole("button", { name: "PDF indir" }));
+  // Önceki indirme düğmede 2 sn "Tamam" yazar.
+  await k.click(await screen.findByRole("button", { name: "PDF indir" }, { timeout: 3000 }));
   await waitFor(() => expect(dosyaIndir).toHaveBeenLastCalledWith(expect.any(Blob), "kagit-2.pdf"));
   expect(vi.mocked(pdfYap)).toHaveBeenCalledTimes(2);
   expect(vi.mocked(kagitlariHazirla)).toHaveBeenCalledOnce();
