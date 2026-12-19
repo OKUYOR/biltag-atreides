@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ApiHatasi } from "@/api/hata";
+import { ApiHatasi, gecici } from "@/api/hata";
 import { apiAl } from "@/api/istemci";
 import type { KagitSonucu, Ogrenci } from "@/api/tipler";
 import { OgrenciSecimi } from "@/arayuz/OgrenciSecimi";
@@ -35,6 +35,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
   const [secimSor] = useState(gecerli(ilkSecim).length === 0);
   const [secim, setSecim] = useState(() => gecerli(secimSor ? sonuc.uyarlanmis_kagitlar.map((u) => u.ogrenci_id) : ilkSecim));
   const [hata, setHata] = useState<string | null>(null);
+  const [tekrarlanabilir, setTekrarlanabilir] = useState(false);
   const [gidiyor, setGidiyor] = useState(false);
 
   const degistir = (id: string, yeni: { asil_metin?: string; atla?: boolean }) =>
@@ -47,6 +48,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
   const uyarlanacak = sorular.filter((s) => !s.atla).length;
 
   const onayla = async () => {
+    setTekrarlanabilir(false);
     if (sorular.some((s) => !s.asil_metin.trim())) return setHata("Metni boş bir soru var. Kâğıttaki metni yazın.");
     if (uyarlanacak === 0) return setHata("Bütün sorular \"değiştirme\" olarak işaretli. En az birinin işaretini kaldırın.");
     if (secim.length === 0) return setHata("En az bir öğrenci işaretleyin.");
@@ -62,6 +64,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
     } catch (h) {
       if (h instanceof ApiHatasi && h.kod === "UYARLANIYOR") return yonlendir.push(karsilastirYolu(kagit.id));
       setHata(hataMetni(h));
+      setTekrarlanabilir(gecici(h));
       setGidiyor(false);
     }
   };
@@ -101,7 +104,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
                 {s.siklar && (
                   <p className="mt-2 flex flex-wrap gap-x-6 text-kursun">
                     <span className="sr-only">Şıklar, değişmez:</span>
-                    {s.siklar.map((sik, i) => <span key={i}>{"ABCDEFGH"[i]}) {sik}</span>)}
+                    {s.siklar.map((sik, i) => <span key={i}>{sik}</span>)}
                   </p>
                 )}
                 {s.atla && (
@@ -125,7 +128,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
             {sonuc.uyarlanmis_kagitlar.length > 0 && (
               <p className="mt-3"><strong>Dikkat:</strong> Bu kâğıdın uyarlamaları var. Yeniden onaylarsanız silinir ve baştan üretilir.</p>
             )}
-            {hata && <Hata mesaj={hata} />}
+            {hata && <Hata mesaj={hata} yeniden={tekrarlanabilir ? () => void onayla() : undefined} />}
             <Dugme onClick={() => void onayla()} disabled={gidiyor} className="mt-4 w-full sm:w-auto">
               {gidiyor ? "Gönderiliyor…" : "Metni onayla ve uyarla"}
             </Dugme>

@@ -213,6 +213,18 @@ def _kayitlari_yaz(db: Session, ogretmen_id: str, saglayici: KayitliSaglayici) -
         )
 
 
+def _yarim_kalani_toparla(db: Session, kagit: Kagit) -> None:
+    """Arka uç iş sürerken kapanırsa kâğıt `uyarlaniyor` kalır ve onu bitirecek kimse yoktur.
+
+    İş bellekte izlenir (tek süreç): ilerlemesi olmayan `uyarlaniyor` kâğıt yarım kalmıştır,
+    `hazir` olur. Biten öğrencilerin kâğıtları durur; kalanlar yeniden uyarlanabilir.
+    İlerleme, durum yazılmadan önce açılıp ancak iş bitince silindiği için çalışan işe dokunulmaz.
+    """
+    if kagit.durum == "uyarlaniyor" and ilerleme_al(kagit.id) is None:
+        kagit.durum = "hazir"
+        db.commit()
+
+
 # --- Soru sonucu ↔ kayıt ------------------------------------------------------
 
 
@@ -338,6 +350,7 @@ def uyarlama_baslat(
     """Denetler, seçilen öğrencilerin eski sonucunu ve onayını siler (`isaret_no` kalır),
     kâğıdı `uyarlaniyor` yapar. Asıl iş `uyarlama_isi` ile arka planda sürer."""
     kagit = _kagit_bul(db, ogretmen, kagit_id)
+    _yarim_kalani_toparla(db, kagit)
     if kagit.durum == "uyarlaniyor":
         raise ApiHatasi(409, "UYARLANIYOR", UYARLANIYOR)
     if kagit.durum == "metin_onayi":
@@ -471,6 +484,7 @@ def _uk_yaniti(uk: UyarlanmisKagit) -> dict:
 def kagit_sonucu(db: Session, ogretmen: Ogretmen, kagit_id: str, uretim: dict) -> dict:
     """`GET /kagitlar/{id}` (bölüm 4). İş sürerken yalnızca biten öğrenciler görünür."""
     kagit = _kagit_bul(db, ogretmen, kagit_id)
+    _yarim_kalani_toparla(db, kagit)
     return {
         "surum": "1.0",
         "kagit": {

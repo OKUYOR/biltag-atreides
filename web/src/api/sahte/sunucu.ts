@@ -20,6 +20,8 @@ interface Durum {
   ogrenciler: Ogrenci[];
   kagitlar: Kayit[];
   sayac: number;
+  /** Karar verilene kadar duran işaretler; uyarlanmış kâğıt kimliğine göre. */
+  isaretli?: string[];
 }
 
 const ANAHTAR = "sahte-durum";
@@ -277,29 +279,40 @@ export const sahteApi: Api = {
     });
   },
 
+  // Kural tablosu sunucudadır (app/oneri). Burada yalnızca iki yol vardır: öneri ve mesaj.
   oneriAl: async (id, istek) => {
     const { uk } = uyarlanmisBul(id);
+    const gelen = new Map(istek.isaretler.map((i) => [i.soru_id, i.sonuc]));
+    if (gelen.size !== uk.sorular.length || uk.sorular.some((s) => !gelen.has(s.soru_id)))
+      throw new ApiHatasi(422, "GECERSIZ_ALAN", "Her soruyu bir kez doğru, yanlış veya boş diye işaretleyin.");
+    durum().isaretli = [...(durum().isaretli ?? []), id];
+    kaydet();
+    const simdiki = ogrenciBul(uk.ogrenci_id).ayarlar.max_kelime;
+    const bos = [...gelen.values()].includes("bos");
     return {
       uyarlanmis_kagit_id: id,
-      isaretler: istek.isaretler.map((i) => ({
-        ...i,
-        en_uzun_cumle: uk.sorular.find((s) => s.soru_id === i.soru_id)?.denetim.cumle_uzunlugu.en_uzun ?? 0,
+      isaretler: uk.sorular.map((s) => ({
+        soru_id: s.soru_id, sonuc: gelen.get(s.soru_id)!, en_uzun_cumle: s.denetim.cumle_uzunlugu.en_uzun,
       })),
-      oneri: {
-        ayar: "max_kelime",
-        simdiki: 10,
-        onerilen: 8,
-        gerekce: "Boş kalan 2 sorunun ikisinde de 9 veya daha çok kelimelik cümle var.",
-      },
-      mesaj: null,
+      oneri: bos && simdiki > 6
+        ? {
+            ayar: "max_kelime", simdiki, onerilen: simdiki === 10 ? 8 : 6,
+            gerekce: "Boş kalan soruların cümleleri sınıra yakın uzunlukta.",
+          }
+        : null,
+      mesaj: bos && simdiki > 6 ? null : "Bu işaretlere göre bir ayar değişikliği önerilmiyor.",
       durum: "ogretmen_onayi_bekliyor",
     };
   },
   oneriKarari: async (id, kabul) => {
     const { uk } = uyarlanmisBul(id);
-    return kabul
-      ? { durum: "kabul_edildi", ayarlar: { ...uk.ayarlar, max_kelime: 8 } }
-      : { durum: "reddedildi", ayarlar: uk.ayarlar };
+    if (!durum().isaretli?.includes(id)) throw new ApiHatasi(409, "ISARET_YOK", "Önce soruları işaretleyin.");
+    durum().isaretli = durum().isaretli!.filter((i) => i !== id);
+    const ogrenci = ogrenciBul(uk.ogrenci_id);
+    const uygulanir = kabul && ogrenci.ayarlar.max_kelime > 6;
+    if (uygulanir) ogrenci.ayarlar = { ...ogrenci.ayarlar, max_kelime: ogrenci.ayarlar.max_kelime === 10 ? 8 : 6 };
+    kaydet();
+    return { durum: uygulanir ? "kabul_edildi" : "reddedildi", ayarlar: { ...ogrenci.ayarlar } };
   },
 
   gidenVeri: async () => structuredClone(gidenVeri),

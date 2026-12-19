@@ -8,9 +8,9 @@ import type { KagitSonucu, Kaynak, Ogrenci, Sayfa, UyarlanmisKagit } from "@/api
 import { KagitOnizleme } from "@/arayuz/KagitOnizleme";
 import { OzgunSayfa } from "@/arayuz/OzgunSayfa";
 import { dosyaIndir } from "@/arayuz/dosyaIndir";
-import { Dugme, Hata, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
+import { Dugme, Hata, KayittanNotu, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
-import { karsilastirYolu } from "@/arayuz/yollar";
+import { isaretleYolu, karsilastirYolu } from "@/arayuz/yollar";
 import { farkliGorunur } from "@/kagit/yaziTipi";
 
 const ZAMAN = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
@@ -44,6 +44,12 @@ function Kagit({ sonuc, ogrenciler }: { sonuc: KagitSonucu; ogrenciler: Ogrenci[
         <p className="mt-2">Özgün dosya sunucudan silinecek: <strong>{ZAMAN.format(new Date(kagit.ozgun_silinme))}</strong>. O zamana kadar indirin.</p>
       )}
       <Link href={karsilastirYolu(kagit.id)} className="mt-2 inline-block text-mavi underline underline-offset-4">Karşılaştırmaya dön</Link>
+      <KayittanNotu saglayici={sonuc.uretim.saglayici} />
+      {onayli.length > 0 && (
+        <p className="mt-2">
+          Kâğıt çözüldü mü? <Link href={isaretleYolu(kagit.id)} className="text-mavi underline underline-offset-4">Soruları işaretleyip ayar önerisi alın</Link>
+        </p>
+      )}
 
       {hepsi.length === 0 && <p className="mt-6">Bu kâğıt henüz hiçbir öğrenci için uyarlanmadı.</p>}
       {silindi && (
