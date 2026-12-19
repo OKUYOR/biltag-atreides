@@ -23,6 +23,7 @@
 | K16 | Çıktı kâğıdı | İlk plan bütün kâğıdı kendi şablonumuzda yeniden basıyordu | **Öğretmenin kendi kâğıdı korunur**, yalnızca soru metinleri yerinde değişir. Sınıf özgün kâğıdı kullanır, ○ işareti kalktı |
 | K17 | Verdana ayarının yazı tipi | Belgede yoktu; Verdana'nın dağıtım izni yok | Ayarda **Verdana** seçilince kâğıda **DejaVu Sans** basılır (2026-12-19) |
 | K18 | Arayüz tasarımı | İlk rehber görünüm, tema ve hareket tanımlamıyordu | **[Arayüz Tasarımı](moduller/arayuz-tasarimi.md) geçerlidir:** sade arayüz, siyah ve gri tonlar (mavi yok), WCAG 2.2 AA, açık ve koyu tema, ikisinde de yüksek kontrast, OpenDyslexic arayüz ayarı, sayılan animasyonlar, Ayarlar ekranı (2026-12-19) |
+| K19 | Figma ile arayüz belgesi farkı | [Arayüz Tasarımı](moduller/arayuz-tasarimi.md): Figma taslaktır, yazı tipi Andika, mıknatıslı düğme yok | **Figma ile belge çelişirse Figma geçerlidir.** Arayüz yazı tipi Inter; mıknatıslı düğmeler ve ögelerin sırayla geldiği sayfa açılışı eklendi (hareket azaltılınca kapalı); alt haptaki düğmeler 640 px ve üstünde 40 px (Figma'da 46). Diğer K18 kuralları geçerli kalır (2026-12-20) |
 
 ## Kararların SRS'te değiştirdiği yerler
 - **FR-05 ve "0 bayt" göstergesi:** LLM dışarıda olduğu için bu iddia doğru olmaz. Yerine giden metni aynen gösteren panel geldi.
