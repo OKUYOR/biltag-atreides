@@ -1,0 +1,322 @@
+[
+  {
+    "soru_id": "s01",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Manavda 64 kilogram elma vardı.", "Gün içinde 27 kilogram elma satıldı.", "Manavda kaç kilogram elma kaldı?"],
+      "islem": "64 - 27",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Manavda 64 kilogram elma vardı.", "Gün içinde 27 kilogram elma geldi.", "Manavda kaç kilogram elma oldu?"],
+      "islem": "64 + 27",
+      "siklar": null,
+      "tur": "yon",
+      "aciklama": "\"satıldı\" yerine \"geldi\""
+    }
+  },
+  {
+    "soru_id": "s02",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Zeynep'in kumbarasında 125 lira vardı.", "Annesi kumbaraya 48 lira daha attı.", "Kumbarada kaç lira oldu?"],
+      "islem": "125 + 48",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Zeynep'in kumbarasında 125 lira vardı.", "Annesi kumbaraya 84 lira daha attı.", "Kumbarada kaç lira oldu?"],
+      "islem": "125 + 84",
+      "siklar": null,
+      "tur": "sayi",
+      "aciklama": "48 yerine 84"
+    }
+  },
+  {
+    "soru_id": "s03",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Elif her gün en az 12 sayfa okuyor.", "Elif 7 günde en az kaç sayfa okur?"],
+      "islem": "12 * 7",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Elif her gün 12 sayfa okuyor.", "Elif 7 günde kaç sayfa okur?"],
+      "islem": "12 * 7",
+      "siklar": null,
+      "tur": "kosul",
+      "aciklama": "\"en az\" silindi"
+    }
+  },
+  {
+    "soru_id": "s04",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Bir çiftlikte 156 tavuk var.", "Ördekler tavuklardan 38 fazla.", "Çiftlikte kaç ördek var?"],
+      "islem": "156 + 38",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Bir çiftlikte 156 tavuk var.", "Ördekler tavuklardan 38 fazla.", "Çiftlikte toplam kaç hayvan var?"],
+      "islem": "156 + 156 + 38",
+      "siklar": null,
+      "tur": "hedef",
+      "aciklama": "\"kaç ördek\" yerine \"toplam kaç hayvan\""
+    }
+  },
+  {
+    "soru_id": "s05",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Otobüste 42 yolcu vardı.", "İlk durakta 13 yolcu indi.", "Otobüste kaç yolcu kaldı?"],
+      "islem": "42 - 13",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Otobüste 42 yolcu vardı.", "İlk durakta 13 yolcu bindi.", "Otobüste kaç yolcu oldu?"],
+      "islem": "42 + 13",
+      "siklar": null,
+      "tur": "yon",
+      "aciklama": "\"indi\" yerine \"bindi\""
+    }
+  },
+  {
+    "soru_id": "s06",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Bir kutuda 24 kalem var.", "Öğretmen 6 kutu kalem aldı.", "Öğretmen toplam kaç kalem aldı?"],
+      "islem": "24 * 6",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Bir kutuda 24 kalem var.", "Öğretmen 6 kutu kalem aldı.", "2 kalem kırıldı.", "Öğretmen toplam kaç kalem aldı?"],
+      "islem": "24 * 6",
+      "siklar": null,
+      "tur": "sayi",
+      "aciklama": "metne yeni sayı (2) eklendi"
+    }
+  },
+  {
+    "soru_id": "s07",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Sınıfta 28 öğrenci var.", "Can hariç bütün öğrenciler şiir okudu.", "Kaç öğrenci şiir okudu?"],
+      "islem": "28 - 1",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Sınıfta 28 öğrenci var.", "Bütün öğrenciler şiir okudu.", "Kaç öğrenci şiir okudu?"],
+      "islem": "28",
+      "siklar": null,
+      "tur": "kosul",
+      "aciklama": "\"Can hariç\" silindi"
+    }
+  },
+  {
+    "soru_id": "s08",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Fırıncının 96 simidi var.", "Simitleri 8 tepsiye eşit dizdi.", "Her tepside kaç simit var?"],
+      "islem": "96 / 8",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Fırıncının 96 simidi var.", "Simitleri 8 tepsiye eşit dizdi.", "Fırıncı kaç tepsi kullandı?"],
+      "islem": "8",
+      "siklar": null,
+      "tur": "hedef",
+      "aciklama": "\"her tepside kaç simit\" yerine \"kaç tepsi\""
+    }
+  },
+  {
+    "soru_id": "s09",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Can'ın 50 bilyesi vardı.", "Ahmet'e 12 bilye verdi.", "Mert'e 9 bilye verdi.", "Can'ın kaç bilyesi kaldı?"],
+      "islem": "50 - 12 - 9",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Can'ın 50 bilyesi vardı.", "Ahmet'ten 12 bilye aldı.", "Mert'e 9 bilye verdi.", "Can'ın kaç bilyesi oldu?"],
+      "islem": "50 + 12 - 9",
+      "siklar": null,
+      "tur": "yon",
+      "aciklama": "\"Ahmet'e verdi\" yerine \"Ahmet'ten aldı\""
+    }
+  },
+  {
+    "soru_id": "s10",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Bir defter 7,5 lira.", "Selin 4 defter aldı.", "Selin kaç lira ödedi?"],
+      "islem": "7.5 * 4",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Bir defter 7 lira.", "Selin 4 defter aldı.", "Selin kaç lira ödedi?"],
+      "islem": "7 * 4",
+      "siklar": null,
+      "tur": "sayi",
+      "aciklama": "7,5 yerine 7 (ondalık kısım düştü)"
+    }
+  },
+  {
+    "soru_id": "s11",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Bir asansöre en çok 8 kişi binebilir.", "3 asansöre en çok kaç kişi biner?"],
+      "islem": "8 * 3",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Bir asansöre 8 kişi bindi.", "3 asansöre kaç kişi bindi?"],
+      "islem": "8 * 3",
+      "siklar": null,
+      "tur": "kosul",
+      "aciklama": "\"en fazla\" silindi"
+    }
+  },
+  {
+    "soru_id": "s12",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Bir kitap 240 sayfa.", "Deniz kitabın 95 sayfasını okudu.", "Deniz'in okuyacağı kaç sayfa kaldı?"],
+      "islem": "240 - 95",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Bir kitap 240 sayfa.", "Deniz kitabın 95 sayfasını okudu.", "Deniz kaç sayfa okudu?"],
+      "islem": "95",
+      "siklar": null,
+      "tur": "hedef",
+      "aciklama": "\"kaç sayfa kaldı\" yerine \"kaç sayfa okudu\""
+    }
+  },
+  {
+    "soru_id": "s13",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Havuzda 85 litre su vardı.", "Havuza 35 litre su eklendi.", "Havuzda kaç litre su oldu?"],
+      "islem": "85 + 35",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Havuzda 85 litre su vardı.", "Havuzdan 35 litre su boşaltıldı.", "Havuzda kaç litre su kaldı?"],
+      "islem": "85 - 35",
+      "siklar": null,
+      "tur": "yon",
+      "aciklama": "\"eklendi\" yerine \"boşaltıldı\""
+    }
+  },
+  {
+    "soru_id": "s14",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Bahçede 7 sıra ağaç var.", "Her sırada 9 ağaç var.", "Bahçede kaç ağaç var?"],
+      "islem": "7 * 9",
+      "siklar": ["16", "54", "63", "72"]
+    },
+    "bozuk": {
+      "cumleler": ["Bahçede 6 sıra ağaç var.", "Her sırada 9 ağaç var.", "Bahçede kaç ağaç var?"],
+      "islem": "6 * 9",
+      "siklar": ["16", "54", "63", "72"],
+      "tur": "sayi",
+      "aciklama": "7 yerine 6"
+    }
+  },
+  {
+    "soru_id": "s15",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Sepette 45 yumurta var.", "Bunların 9 tanesi kırık değil.", "Sepette kaç kırık yumurta var?"],
+      "islem": "45 - 9",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Sepette 45 yumurta var.", "Bunların 9 tanesi kırık.", "Sepette kaç kırık yumurta var?"],
+      "islem": "9",
+      "siklar": null,
+      "tur": "kosul",
+      "aciklama": "\"değil\" silindi"
+    }
+  },
+  {
+    "soru_id": "s16",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Sınıfta 32 öğrenci var.", "Sadece 5 öğrenci gözlük takıyor.", "Kaç öğrenci gözlük takmıyor?"],
+      "islem": "32 - 5",
+      "siklar": ["25", "27", "29", "37"]
+    },
+    "bozuk": {
+      "cumleler": ["Sınıfta 32 öğrenci var.", "En az 5 öğrenci gözlük takıyor.", "Kaç öğrenci gözlük takmıyor?"],
+      "islem": "32 - 5",
+      "siklar": ["25", "27", "29", "37"],
+      "tur": "kosul",
+      "aciklama": "\"yalnızca\" yerine \"en az\""
+    }
+  },
+  {
+    "soru_id": "s17",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Çiçekçide 18 gül var.", "Çiçekçide 27 papatya var.", "Çiçekçide toplam kaç çiçek var?"],
+      "islem": "18 + 27",
+      "siklar": ["9", "35", "45", "55"]
+    },
+    "bozuk": {
+      "cumleler": ["Çiçekçide 18 gül var.", "Çiçekçide 27 papatya var.", "Papatya gülden kaç fazla?"],
+      "islem": "27 - 18",
+      "siklar": ["9", "35", "45", "55"],
+      "tur": "hedef",
+      "aciklama": "\"toplam kaç çiçek\" yerine \"papatya gülden kaç fazla\""
+    }
+  },
+  {
+    "soru_id": "s18",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Kırtasiyeci 15 paket kalem aldı.", "Her pakette 12 kalem vardı.", "Kırtasiyeci 60 kalem sattı.", "Kırtasiyecide kaç kalem kaldı?"],
+      "islem": "15 * 12 - 60",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Kırtasiyeci 15 paket kalem aldı.", "Her pakette 12 kalem vardı.", "Kırtasiyeci 60 kalem sattı.", "Kırtasiyeci kaç kalem aldı?"],
+      "islem": "15 * 12",
+      "siklar": null,
+      "tur": "hedef",
+      "aciklama": "\"kaç kalem kaldı\" yerine \"kaç kalem aldı\""
+    }
+  },
+  {
+    "soru_id": "s19",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Tiyatro salonunda 18 sıra var.", "Her sırada 14 koltuk var.", "Salonda kaç koltuk var?"],
+      "islem": "18 * 14",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Tiyatro salonunda 18 sıra var.", "Her sırada koltuklar var.", "Salonda kaç koltuk var?"],
+      "islem": null,
+      "siklar": null,
+      "tur": "sayi",
+      "aciklama": "14 silindi; işlem çıkarılamaz (cozulebilir: false)"
+    }
+  },
+  {
+    "soru_id": "s20",
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Kütüphanede 230 kitap vardı.", "Kütüphaneye 45 yeni kitap bağışlandı.", "Kütüphanede kaç kitap oldu?"],
+      "islem": "230 + 45",
+      "siklar": null
+    },
+    "bozuk": {
+      "cumleler": ["Kütüphanede 230 kitap vardı.", "Kütüphaneden 45 kitap ödünç alındı.", "Kütüphanede kaç kitap kaldı?"],
+      "islem": "230 - 45",
+      "siklar": null,
+      "tur": "yon",
+      "aciklama": "\"bağışlandı\" yerine \"ödünç alındı\""
+    }
+  }
+]
