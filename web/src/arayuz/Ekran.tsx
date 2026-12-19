@@ -55,10 +55,10 @@ function useGenisleyen() {
 /** Ekranın altında yüzen hap: geri, durum ve devam eylemi. Telefonda düz satır. */
 export function AltCubuk({ sol, orta, ortaSinifi = "", ust, simge, durum, className = "", children }: {
   sol?: ReactNode;
-  /** Hapın hemen üstündeki kısa not veya kısayollar. */
+  /** Hapın ortasındaki kısa not veya kısayollar (Figma "Yazdır"). */
   orta?: ReactNode;
   ortaSinifi?: string;
-  /** Hata ve liste gibi hapa sığmayan içerik. */
+  /** Hapın üstünde duran bildirim, hata ve liste. */
   ust?: ReactNode;
   simge?: SimgeAdi;
   durum?: ReactNode;
@@ -70,9 +70,9 @@ export function AltCubuk({ sol, orta, ortaSinifi = "", ust, simge, durum, classN
     // Hapın çevresi saydamdır ve tıklamayı alttaki içeriğe geçirir.
     <div className={`alt-cubuk pointer-events-none sticky bottom-0 z-20 mt-auto px-6 pt-3.5 pb-[18px] max-sm:pointer-events-auto max-sm:bg-zemin max-sm:px-4 max-sm:pt-3 max-sm:pb-3 ${className}`}>
       <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-xl flex-col items-center gap-2 empty:hidden [&>*]:my-0 [&>:empty]:hidden">{ust}</div>
-      {orta && <div className={`pointer-events-auto mx-auto mb-2 w-fit max-w-full rounded-full bg-zemin px-3 py-0.5 text-center text-[13px] text-ikincil ${ortaSinifi}`}>{orta}</div>}
       <div ref={hap} className="yuzen-cubuk pointer-events-auto mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-8 gap-y-2 max-sm:w-full max-sm:gap-x-3 max-sm:[&_.bg-birincil]:grow max-sm:[&_.miknatis]:rounded-full">
         {sol}
+        {orta && <div className={`min-w-0 text-[13px] text-ikincil sm:max-xl:max-w-64 sm:max-xl:text-center max-sm:order-first max-sm:w-full max-sm:text-center ${ortaSinifi}`}>{orta}</div>}
         <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-sm:contents">
           {durum && (
             <p className="flex min-w-0 items-center gap-2 text-[13px] leading-[18px] font-medium text-ikincil max-sm:order-first max-sm:w-full max-sm:justify-center">

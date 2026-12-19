@@ -181,6 +181,9 @@ function OgrenciKagidi({ sonuc, uk, yenile, gecmis, gecmisiYaz }: {
     if (onceki.durum !== "durduruldu") gecmisiYaz((eski) => [...eski, onceki]);
   };
   const geriAlinabilir = uk.durum !== "onaylandi" && gecmis.length > 0 && !mesgul;
+  // Bildirimde yazan: son değişen soru ve şimdiki metni.
+  const sonAsil = sonuc.sorular.find((s) => s.id === gecmis.at(-1)?.soru_id);
+  const sonYeni = uk.sorular.find((s) => s.soru_id === sonAsil?.id);
   const geriAl = async () => {
     const onceki = gecmis.at(-1);
     if (!geriAlinabilir || !onceki) return;
@@ -230,6 +233,15 @@ function OgrenciKagidi({ sonuc, uk, yenile, gecmis, gecmisiYaz }: {
         sol={<GeriBaglantisi href={metinYolu(sonuc.kagit.id)} />}
         ortaSinifi="max-md:hidden"
         ust={<>
+          {geriAlinabilir && sonAsil && (
+            // Figma "Geri al bildirimi".
+            <div className="flex max-w-full flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-xl bg-murekkep py-3 pr-3 pl-5 text-yuzey">
+              <p className="text-sm font-medium">{soruAdi(sonAsil)} {sonYeni?.asli_kullanildi ? "için asıl metin kullanılacak." : "değiştirildi."}</p>
+              <button type="button" onClick={() => void geriAl()} className="miknatis flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-yuzey px-4 text-[13px] font-semibold text-murekkep">
+                Geri al <span aria-hidden>Ctrl+Z</span>
+              </button>
+            </div>
+          )}
           {yardim && (
             <dl aria-label="Kısayollar" className="kart w-full p-3 text-[13px]">
               {KISAYOLLAR.map(([tuslar, is]) => (
@@ -259,7 +271,6 @@ function OgrenciKagidi({ sonuc, uk, yenile, gecmis, gecmisiYaz }: {
           </div>
         }
       >
-        {geriAlinabilir && <Dugme tur="yan" simge="geri-al" onClick={() => void geriAl()}>Geri al</Dugme>}
         {uk.durum === "onaylandi"
           ? <Link href={yazdirYolu(sonuc.kagit.id)} className={dugmeSinifi()}>Yazdırmaya geç</Link>
           : (
