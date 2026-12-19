@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: hashFiles('web/package.json') != ''
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Bağımlılıkları kur
         if: hashFiles('web/package.json') != ''
         working-directory: web
