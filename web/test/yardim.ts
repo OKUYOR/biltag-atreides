@@ -5,16 +5,18 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import type { Baski, Kaynak, Sayfa } from "../src/api/tipler";
 import { kagidiHazirla, type HazirKagit } from "../src/kagit/hazirla";
-import { KagitPdf, yaziTipiniKaydet } from "../src/kagit/KagitPdf";
+import { KagitPdf, yaziTipleriniKaydet } from "../src/kagit/KagitPdf";
 import { yaziTipiAc } from "../src/kagit/olcum";
+import { YAZI_TIPLERI, yaziTipiSec, type KagitYaziTipi } from "../src/kagit/yaziTipi";
 import type { SayfaGoruntusu, TuvalAc } from "../src/kagit/kirp";
 import { kokKlasor } from "./kok";
 
 const kok = kokKlasor;
-const yaziTipiYolu = path.join(kok, "public/yazi-tipi/LiberationSans-Regular.ttf");
-export const font = yaziTipiAc(readFileSync(yaziTipiYolu));
+const acik = (ad: KagitYaziTipi) => yaziTipiAc(readFileSync(path.join(kok, "public", YAZI_TIPLERI[ad].yol)));
+export const fontlar = { arial: acik("arial"), verdana: acik("verdana"), opendyslexic: acik("opendyslexic") };
+export const font = fontlar.arial;
 export const tuvalAc = createCanvas as unknown as TuvalAc;
-yaziTipiniKaydet(yaziTipiYolu);
+yaziTipleriniKaydet(path.join(kok, "public"));
 
 export const sahteSayfaDosyasi = (kagitId: string, no: number) => path.join(kok, `public/sahte/${kagitId}-${no}.png`);
 
@@ -25,11 +27,11 @@ export async function goruntuleriAc(kagitId: string, sayfalar: Sayfa[]): Promise
 }
 
 export async function hazirla(baski: Baski, sayfalar: Sayfa[], kaynak: Kaynak = "pdf"): Promise<HazirKagit> {
-  return kagidiHazirla({ baski, kaynak, sayfalar, goruntuler: await goruntuleriAc(baski.kagit.id, sayfalar), font, tuvalAc });
+  return kagidiHazirla({ baski, kaynak, sayfalar, goruntuler: await goruntuleriAc(baski.kagit.id, sayfalar), font: fontlar[yaziTipiSec(baski.ayarlar)], tuvalAc });
 }
 
-export const pdfUret = (kagit: HazirKagit): Promise<Buffer> =>
-  renderToBuffer(createElement(KagitPdf, { kagit }) as Parameters<typeof renderToBuffer>[0]);
+export const pdfUret = (...kagitlar: HazirKagit[]): Promise<Buffer> =>
+  renderToBuffer(createElement(KagitPdf, { kagitlar }) as Parameters<typeof renderToBuffer>[0]);
 
 export async function pdfAc(pdf: Uint8Array) {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");

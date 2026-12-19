@@ -1,23 +1,24 @@
 import { Document, Font, Image, Page, Text, View } from "@react-pdf/renderer";
 import type { HazirKagit } from "./hazirla";
+import { heceParcalari } from "./hece";
 import { PUNTO_MM, SATIR_ARALIGI } from "./olcum";
+import { YAZI_TIPLERI } from "./yaziTipi";
 import { ISARET } from "./yerlesim";
 
-const AILE = "Liberation Sans";
 const pt = (mm: number) => mm / PUNTO_MM;
 
-/** `src`: yazı tipi dosyasının adresi veya veri adresi. */
-export function yaziTipiniKaydet(src: string) {
-  Font.register({ family: AILE, src });
+/** Yazı tipi dosyası ancak kullanılınca okunur. `kok`: `public/` klasörünün adresi veya yolu. */
+export function yaziTipleriniKaydet(kok = "") {
+  for (const { aile, yol } of Object.values(YAZI_TIPLERI)) Font.register({ family: aile, src: kok + yol });
   Font.registerHyphenationCallback((kelime) => [kelime]);
 }
 
 /** Kâğıtta öğrenci adı bulunmaz; kime ait olduğu yalnızca □ yanındaki numaradan bilinir. */
-export function KagitPdf({ kagit }: { kagit: HazirKagit }) {
+export function KagitPdf({ kagitlar }: { kagitlar: HazirKagit[] }) {
   return (
-    <Document title={`Kâğıt ${kagit.isaret_no}`} language="tr">
-      {kagit.sayfalar.map((sayfa, i) => (
-        <Page key={i} size={[pt(sayfa.genislik_mm), pt(sayfa.yukseklik_mm)]} style={{ fontFamily: AILE }}>
+    <Document title={`Kâğıt ${kagitlar.map((k) => k.isaret_no).join(", ")}`} language="tr">
+      {kagitlar.flatMap((kagit) => kagit.sayfalar.map((sayfa, i) => (
+        <Page key={`${kagit.isaret_no}-${i}`} size={[pt(sayfa.genislik_mm), pt(sayfa.yukseklik_mm)]} style={{ fontFamily: YAZI_TIPLERI[kagit.yazi_tipi].aile }}>
           {sayfa.ogeler.map((oge, j) => {
             const kutu = {
               position: "absolute" as const,
@@ -41,7 +42,11 @@ export function KagitPdf({ kagit }: { kagit: HazirKagit }) {
               <View key={j} style={kutu}>
                 {metin.etiket ? <Text style={satir(0, 0)}>{metin.etiket}</Text> : null}
                 {metin.satirlar.map((s, no) => (
-                  <Text key={no} style={satir(s.x_mm, no)}>{s.metin}</Text>
+                  <Text key={no} style={satir(s.x_mm, no)}>
+                    {kagit.renkli_hece
+                      ? heceParcalari(s.metin).map((p, n) => <Text key={n} style={p.renk ? { color: p.renk } : {}}>{p.metin}</Text>)
+                      : s.metin}
+                  </Text>
                 ))}
               </View>
             );
@@ -62,7 +67,7 @@ export function KagitPdf({ kagit }: { kagit: HazirKagit }) {
             <Text style={{ fontSize: 9 }}>{kagit.isaret_no}</Text>
           </View>
         </Page>
-      ))}
+      )))}
     </Document>
   );
 }
