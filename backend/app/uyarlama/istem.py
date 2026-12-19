@@ -31,6 +31,8 @@ ISLEM_SISTEMI = """\
 Sana JSON olarak bir matematik problemi metni verilecek. Problemi çözmek için gereken işlemi tek bir ifade olarak yaz.
 Kurallar:
 - İfadede yalnızca metindeki sayılar, + - * / işaretleri ve parantez olsun.
+- İfade, sorunun sorduğu şeyin değerini vermeli. Metindeki her sayıyı kullanmak zorunda değilsin;
+  sorulan değer metinde zaten yazıyorsa ifade yalnızca o sayıdır.
 - Binlik ayırıcı kullanma (1.250 yerine 1250 yaz). Ondalık sayıda virgül kullanabilirsin.
 - İfadenin sonucunu hesaplama, sonucu yazma.
 - soru_hedefi: sorunun ne istediği, birkaç kelimeyle (ör. "kalan ceviz sayısı").
