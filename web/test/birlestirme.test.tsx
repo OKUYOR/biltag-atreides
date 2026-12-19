@@ -7,6 +7,7 @@ import { ApiHatasi } from "../src/api/hata";
 import { sahteApi, sahteyiSifirla } from "../src/api/sahte/sunucu";
 import { Karsilastir } from "../src/app/kagit/[id]/karsilastir/Karsilastir";
 import { MetinOnayi } from "../src/app/kagit/[id]/metin/MetinOnayi";
+import { Yazdir } from "../src/app/kagit/[id]/yazdir/Yazdir";
 import YeniKagit from "../src/app/yeni/page";
 import { GidenVeriPaneli } from "../src/arayuz/GidenVeriPaneli";
 
@@ -135,4 +136,11 @@ test("kural hatasında (409) yeniden dene düğmesi çıkmaz", async () => {
   await k.click(await screen.findByRole("button", { name: "Bu kâğıdı onayla" }, BEKLE));
   expect((await screen.findByRole("alert")).textContent).toContain("Durdurulan 1 soru var.");
   expect(screen.queryByRole("button", YENIDEN)).toBeNull();
+});
+
+test("yazdır: /baski 409 dönerse nedenini gösterir", async () => {
+  const mesaj = "Kâğıt onaylanmadan basılamaz. Önce kâğıdı onaylayın.";
+  vi.spyOn(sahteApi, "baski").mockRejectedValue(new ApiHatasi(409, "KAGIT_ONAYSIZ", mesaj));
+  render(<Yazdir kagitId="kagit-001" />);
+  expect((await screen.findByRole("alert", undefined, BEKLE)).textContent).toContain(mesaj);
 });
