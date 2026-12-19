@@ -1,12 +1,12 @@
 "use client";
 
+import { hareketAz } from "./Miknatis";
 import { Simge } from "./Simge";
 import { gorunumDegistir, useGorunum } from "./gorunum";
 
 /** Destek varsa ve hareket azaltılmamışsa yeni tema düğmeden daire olarak büyür. */
 function degistir(dugme: HTMLElement, tema: "acik" | "koyu") {
-  const az = document.documentElement.dataset.hareket !== undefined || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  if (az || !document.startViewTransition) return gorunumDegistir({ tema });
+  if (hareketAz() || !document.startViewTransition) return gorunumDegistir({ tema });
   const k = dugme.getBoundingClientRect();
   const kok = document.documentElement.style;
   kok.setProperty("--daire-x", `${k.left + k.width / 2}px`);

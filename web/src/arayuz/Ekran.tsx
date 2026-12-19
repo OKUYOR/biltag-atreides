@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { hareketAz } from "./Miknatis";
 import { Simge, type SimgeAdi } from "./Simge";
 import { dugmeSinifi } from "./parcalar";
 
@@ -29,23 +32,50 @@ export function EkranBasligi({ ust, ek, baslik, aciklama, durum }: {
   );
 }
 
-/** Ekranın altına yapışan çubuk: solda geri, sağda durum ve devam eylemi. */
-export function AltCubuk({ sol, orta, simge, durum, className = "", children }: {
+/** Durum yazısı değişince hap yeni genişliğine yumuşakça geçer. */
+function useGenisleyen() {
+  const kutu = useRef<HTMLDivElement>(null);
+  const onceki = useRef({ en: 0, boy: 0 });
+  const gecis = useRef<Animation>(null);
+  useLayoutEffect(() => {
+    const e = kutu.current!;
+    if (gecis.current?.playState === "running") return;
+    const { offsetWidth: en, offsetHeight: boy } = e;
+    const eski = onceki.current;
+    onceki.current = { en, boy };
+    // İlk ölçümde, birden çok satırda, telefonda ve hareket azaltılınca geçiş yok.
+    if (!eski.en || eski.en === en || Math.max(eski.boy, boy) > 80 || hareketAz() || !e.animate) return;
+    if (window.matchMedia?.("(max-width: 639px)").matches) return;
+    const tekSatir = { flexWrap: "nowrap", overflow: "hidden" };
+    gecis.current = e.animate([{ width: `${eski.en}px`, ...tekSatir }, { width: `${en}px`, ...tekSatir }], { duration: 250, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  });
+  return kutu;
+}
+
+/** Ekranın altında yüzen hap: geri, durum ve devam eylemi. Telefonda düz satır. */
+export function AltCubuk({ sol, orta, ortaSinifi = "", ust, simge, durum, className = "", children }: {
   sol?: ReactNode;
+  /** Hapın hemen üstündeki kısa not veya kısayollar. */
   orta?: ReactNode;
+  ortaSinifi?: string;
+  /** Hata ve liste gibi hapa sığmayan içerik. */
+  ust?: ReactNode;
   simge?: SimgeAdi;
   durum?: ReactNode;
   className?: string;
   children?: ReactNode;
 }) {
+  const hap = useGenisleyen();
   return (
-    <div className={`alt-cubuk sticky bottom-0 z-20 mt-auto border-t border-cizgi bg-yuzey ${className}`}>
-      <div className="kap flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3 lg:min-h-[95px]">
-        {sol ?? <span />}
-        {orta && <div className="text-[13px] text-ikincil">{orta}</div>}
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-sm:contents">
+    // Hapın çevresi saydamdır ve tıklamayı alttaki içeriğe geçirir.
+    <div className={`alt-cubuk pointer-events-none sticky bottom-0 z-20 mt-auto px-6 pt-3.5 pb-[18px] max-sm:pointer-events-auto max-sm:bg-zemin max-sm:px-4 max-sm:pt-3 max-sm:pb-3 ${className}`}>
+      <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-xl flex-col items-center gap-2 empty:hidden [&>*]:my-0 [&>:empty]:hidden">{ust}</div>
+      {orta && <div className={`pointer-events-auto mx-auto mb-2 w-fit max-w-full rounded-full bg-zemin px-3 py-0.5 text-center text-[13px] text-ikincil ${ortaSinifi}`}>{orta}</div>}
+      <div ref={hap} className="yuzen-cubuk pointer-events-auto mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-8 gap-y-2 max-sm:w-full max-sm:gap-x-3 max-sm:[&_.bg-birincil]:grow max-sm:[&_.miknatis]:rounded-full">
+        {sol}
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-sm:contents">
           {durum && (
-            <p className="flex items-center gap-2 text-[13px] leading-[18px] font-medium text-ikincil max-sm:order-first max-sm:w-full">
+            <p className="flex min-w-0 items-center gap-2 text-[13px] leading-[18px] font-medium text-ikincil max-sm:order-first max-sm:w-full max-sm:justify-center">
               {simge && <Simge ad={simge} />}
               {durum}
             </p>

@@ -228,6 +228,28 @@ function OgrenciKagidi({ sonuc, uk, yenile, gecmis, gecmisiYaz }: {
 
       <AltCubuk
         sol={<GeriBaglantisi href={metinYolu(sonuc.kagit.id)} />}
+        ortaSinifi="max-md:hidden"
+        ust={<>
+          {yardim && (
+            <dl aria-label="Kısayollar" className="kart w-full p-3 text-[13px]">
+              {KISAYOLLAR.map(([tuslar, is]) => (
+                <div key={tuslar} className="flex gap-4">
+                  <dt className="w-24 shrink-0 font-semibold">{tuslar}</dt>
+                  <dd>{is}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {hata && <div className="w-full"><Hata {...hata} /></div>}
+        </>}
+        simge={uk.durum === "onaylandi" ? "tik" : "bilgi"}
+        durum={
+          <span id="onay-aciklama">
+            {uk.durum === "onaylandi" && "Onaylandı. Bir soruyu değiştirirseniz onay düşer."}
+            {uk.durum === "onaya_hazir" && "Denetimden geçti, son karar sizin."}
+            {uk.durum === "durduruldu" && `${durdurulan} soru çözüm bekliyor`}
+          </span>
+        }
         orta={
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {IPUCLARI.map(([t, is]) => <span key={t} className="hidden items-center gap-1.5 xl:flex"><kbd className={TUS}>{t}</kbd>{is}</span>)}
@@ -237,25 +259,6 @@ function OgrenciKagidi({ sonuc, uk, yenile, gecmis, gecmisiYaz }: {
           </div>
         }
       >
-        {yardim && (
-          <dl aria-label="Kısayollar" className="kart order-first w-full p-3 text-[13px]">
-            {KISAYOLLAR.map(([tuslar, is]) => (
-              <div key={tuslar} className="flex gap-4">
-                <dt className="w-24 shrink-0 font-semibold">{tuslar}</dt>
-                <dd>{is}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {hata && <div className="order-first w-full"><Hata {...hata} /></div>}
-        <p id="onay-aciklama" className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-ikincil">
-          <Simge ad={uk.durum === "onaylandi" ? "tik" : "bilgi"} />
-          <span>
-            {uk.durum === "onaylandi" && "Onaylandı. Bir soruyu değiştirirseniz onay düşer."}
-            {uk.durum === "onaya_hazir" && "Denetimden geçti, son karar sizin."}
-            {uk.durum === "durduruldu" && `${durdurulan} soru çözüm bekliyor`}
-          </span>
-        </p>
         {geriAlinabilir && <Dugme tur="yan" simge="geri-al" onClick={() => void geriAl()}>Geri al</Dugme>}
         {uk.durum === "onaylandi"
           ? <Link href={yazdirYolu(sonuc.kagit.id)} className={dugmeSinifi()}>Yazdırmaya geç</Link>

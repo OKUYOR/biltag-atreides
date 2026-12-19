@@ -56,15 +56,18 @@ function Icerik({ ogrenci, yenile }: Bolum) {
         </div>
         <OrnekKagit ayar={ayar} />
       </div>
-      <AltCubuk sol={<GeriBaglantisi href="/ogrenciler" />} className="max-md:static">
-        <div className="order-first w-full text-right text-[13px] empty:hidden">{silme.sonuc}{kayit.sonuc}</div>
+      <AltCubuk
+        sol={<GeriBaglantisi href="/ogrenciler" />}
+        className="max-md:static"
+        ust={<div className="rounded-[11px] bg-zemin px-3 text-[13px]">{silme.sonuc}{kayit.sonuc}</div>}
+      >
         <BasiliTut
           etiket="Öğrenciyi silmek için basılı tutun"
           uyari={uyari}
           kapali={silme.mesgul}
           onayla={() => void silme.yap((api) => api.ogrenciSil(ogrenci.id)).then((oldu) => void (oldu && yonlendir.replace("/ogrenciler")))}
         />
-        <p className="flex items-center gap-2 text-[13px] font-medium text-ikincil"><Simge ad="belge" />Ayarlar kâğıda uygulanır</p>
+        <p className="flex items-center gap-2 text-[13px] font-medium text-ikincil max-sm:order-first max-sm:w-full max-sm:justify-center"><Simge ad="belge" />Ayarlar kâğıda uygulanır</p>
         <Dugme
           mesgul={kayit.mesgul && "Kaydediliyor…"}
           onClick={() => void kayit.yap((api) => api.ayarKaydet(ogrenci.id, ayar), "Ayarlar kaydedildi.").then((oldu) => void (oldu && yenile()))}

@@ -104,7 +104,7 @@ export default function YeniKagit() {
           </div>
         </div>
         <AltCubuk sol={<GeriBaglantisi href="/" />}>
-          <Dugme type="submit" mesgul={gidiyor && "Okunuyor…"} className="max-sm:w-full">Metni oku</Dugme>
+          <Dugme type="submit" mesgul={gidiyor && "Okunuyor…"}>Metni oku</Dugme>
         </AltCubuk>
       </form>
     </main>

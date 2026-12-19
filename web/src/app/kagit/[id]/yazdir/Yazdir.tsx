@@ -248,11 +248,13 @@ function PdfGorunumu({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silind
         <p className="text-[13px] text-ikincil">Yazdırırken ölçeği %100 (gerçek boyut) seçin.</p>
         {isaretle}
       </div>
-      <AltCubuk sol={geri} orta={silinme}>
-        {inmeHatasi && <div className="order-first w-full"><Hata mesaj={inmeHatasi} /></div>}
-        {sayfaSayisi > 0 && (
-          <p className="flex items-center gap-2 text-[13px] font-medium text-ikincil"><Simge ad="yazici" />{a4 && "A4 · "}{sayfaSayisi} sayfa</p>
-        )}
+      <AltCubuk
+        sol={geri}
+        orta={silinme}
+        ust={inmeHatasi && <div className="w-full"><Hata mesaj={inmeHatasi} /></div>}
+        simge="yazici"
+        durum={sayfaSayisi > 0 && `${a4 ? "A4 · " : ""}${sayfaSayisi} sayfa`}
+      >
         {hazir && (
           <Dugme onClick={() => void indir()} mesgul={iniyor && "Hazırlanıyor…"} tamam={indi}>
             {secilenHazir.length > 1 ? `${secilenHazir.length} kâğıdı tek PDF olarak indir` : "PDF indir"}

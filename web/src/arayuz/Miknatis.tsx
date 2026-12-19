@@ -8,6 +8,10 @@ const ALAN = 20;
 const CEKIM = 0.3;
 const EN_COK = 7;
 
+/** "Hareketi azalt" ayarı veya sistem tercihi açık mı. */
+export const hareketAz = () =>
+  document.documentElement.dataset.hareket !== undefined || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
 const sinirla = (n: number) => Math.max(-EN_COK, Math.min(EN_COK, n * CEKIM));
 
 /**
@@ -17,7 +21,6 @@ const sinirla = (n: number) => Math.max(-EN_COK, Math.min(EN_COK, n * CEKIM));
 export function Miknatis() {
   useEffect(() => {
     if (!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) return;
-    const azalt = window.matchMedia("(prefers-reduced-motion: reduce)");
     const kayan = new Map<HTMLElement, [number, number]>();
     let kare = 0;
     let x = 0;
@@ -29,7 +32,7 @@ export function Miknatis() {
     };
     const uygula = () => {
       kare = 0;
-      if (azalt.matches || document.documentElement.dataset.hareket !== undefined) return void [...kayan.keys()].forEach(birak);
+      if (hareketAz()) return void [...kayan.keys()].forEach(birak);
       // Ekrandan kalkan düğmeler listede kalmasın.
       for (const dugme of kayan.keys()) if (!dugme.isConnected || dugme.matches(":disabled")) birak(dugme);
       for (const dugme of document.querySelectorAll<HTMLElement>(SECICI)) {

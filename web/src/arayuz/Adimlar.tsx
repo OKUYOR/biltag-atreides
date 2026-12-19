@@ -7,7 +7,7 @@ const ADIMLAR = ["Kâğıt yükle", "Okunan metin", "Karşılaştır", "Yazdır"
 export function Adimlar({ simdiki }: { simdiki: number }) {
   return (
     <>
-      <p className="rounded-lg bg-birincil-zemin px-3 py-2 text-[13px] leading-[18px] font-semibold xl:hidden">Adım {simdiki} / 4</p>
+      <p className="rounded-lg bg-birincil-zemin px-3 py-2 text-[13px] leading-[18px] font-semibold max-sm:hidden xl:hidden">Adım {simdiki} / 4</p>
       <ol aria-label="Adımlar" className="hidden items-center gap-3 text-[13px] leading-[18px] xl:flex">
         {ADIMLAR.map((ad, i) => {
           const no = i + 1;

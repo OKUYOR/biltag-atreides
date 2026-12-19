@@ -90,8 +90,9 @@ export function Cerceve({ children }: { children: ReactNode }) {
   return (
     <OturumAc value={setOgretmen}>
       {ogretmen && !giriste && (
-        <header className="border-b border-cizgi bg-yuzey">
-          <div className="kap relative flex min-h-[75px] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+        // Figma "Üst yüzen hap". `relative` burada: açılır paneller bu kutuya göre yerleşir.
+        <header className="relative mx-auto w-full max-w-[1440px] px-3 pt-2.5 pb-2.5 sm:px-6">
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[29px] border border-cizgi bg-yuzey px-3 py-[5px] max-sm:py-[3px] max-sm:pr-1 max-sm:pl-2 lg:px-12">
             <Link href="/" className="flex min-h-11 items-center gap-2.5 text-xl leading-[26px] font-bold">
               <span className="grid size-[34px] place-items-center rounded-[9px] bg-birincil text-birincil-ustu"><Simge ad="kopru" /></span>
               BEP-Köprü
