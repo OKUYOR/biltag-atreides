@@ -76,7 +76,7 @@ function Ayarlar({ ogrenci, yenile }: Bolum) {
     <section aria-labelledby="ayar-baslik">
       <h2 id="ayar-baslik" className="text-xl font-bold">Kâğıt ayarları</h2>
       <p className="mt-1 mb-4">BEP&apos;e bakarak seçin. Yeni ayar, bundan sonra uyarlanan kâğıtlarda kullanılır.</p>
-      <AyarFormu ayar={ayar} degistir={(yeni) => { setAyar({ ...ayar, ...yeni }); temizle(); }} />
+      <AyarFormu ayar={ayar} kayitli={ogrenci.ayarlar} degistir={(yeni) => { setAyar({ ...ayar, ...yeni }); temizle(); }} />
       {sonuc}
       <Dugme
         mesgul={mesgul && "Kaydediliyor…"}

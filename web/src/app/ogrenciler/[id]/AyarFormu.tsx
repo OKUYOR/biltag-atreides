@@ -9,7 +9,12 @@ const ACIK_KAPALI = [[false, "Kapalı"], [true, "Açık"]] as const;
 const ORNEK = ["Ali'nin 48 cevizi var.", "15 cevizi kardeşine verdi.", "Kaç cevizi kaldı?"];
 
 /** Sorular ve seçenekler docs/05-ui-ux-rehberi.md tablosundandır. */
-export function AyarFormu({ ayar, degistir }: { ayar: AyarIstegi; degistir: (yeni: Partial<AyarIstegi>) => void }) {
+const ADLAR: [keyof AyarIstegi, string][] = [["max_kelime", "Cümle sınırı"], ["yazi_tipi", "Yazı tipi"], ["punto", "Punto"], ["renkli_hece", "Renkli hece"], ["opendyslexic", "OpenDyslexic"]];
+const degerYaz = (deger: AyarIstegi[keyof AyarIstegi]) =>
+  typeof deger === "boolean" ? (deger ? "açık" : "kapalı") : deger === "arial" ? "Arial" : deger === "verdana" ? "Verdana" : String(deger);
+
+export function AyarFormu({ ayar, kayitli, degistir }: { ayar: AyarIstegi; kayitli: AyarIstegi; degistir: (yeni: Partial<AyarIstegi>) => void }) {
+  const degisen = ADLAR.filter(([alan]) => ayar[alan] !== kayitli[alan]);
   return (
     <div className="grid gap-6 md:grid-cols-2 md:items-start">
     <div className="space-y-5">
@@ -37,6 +42,9 @@ export function AyarFormu({ ayar, degistir }: { ayar: AyarIstegi; degistir: (yen
     </div>
       <figure className="min-w-0 md:sticky md:top-4">
         <figcaption className="font-bold">Bu ayarlarla örnek soru</figcaption>
+        <p aria-live="polite" className="text-base">
+          {degisen.length > 0 && `Kaydedilmemiş değişiklik: ${degisen.map(([alan, ad]) => `${ad} ${degerYaz(kayitli[alan])} → ${degerYaz(ayar[alan])}`).join(", ")}`}
+        </p>
         <div
           className="kagit mt-1 border border-cizgi bg-white p-4 text-black"
           style={{ fontFamily: `"${YAZI_TIPLERI[yaziTipiSec(ayar)].aile}"`, fontSize: `${ayar.punto}pt`, lineHeight: 1.5 }}

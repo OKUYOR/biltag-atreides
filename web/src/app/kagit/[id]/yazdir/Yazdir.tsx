@@ -6,6 +6,8 @@ import { ApiHatasi } from "@/api/hata";
 import { apiAl } from "@/api/istemci";
 import type { KagitSonucu, Kaynak, Ogrenci, Sayfa, UyarlanmisKagit } from "@/api/tipler";
 import { KagitOnizleme } from "@/arayuz/KagitOnizleme";
+import { Segment } from "@/arayuz/Segment";
+import type { HazirKagit } from "@/kagit/hazirla";
 import { OzgunSayfa } from "@/arayuz/OzgunSayfa";
 import { dosyaIndir } from "@/arayuz/dosyaIndir";
 import { Dugme, Hata, KayittanNotu, Yukleniyor, dugmeSinifi, hataMetni, useTamam } from "@/arayuz/parcalar";
@@ -148,6 +150,7 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
     }
   }, kagitId);
   const [iniyor, setIniyor] = useState(false);
+  const [ustUste, setUstUste] = useState(false);
   const [indi, setIndi] = useTamam();
   const [inmeHatasi, setInmeHatasi] = useState<string | null>(null);
 
@@ -177,6 +180,9 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
       </Dugme>
       <p className="mt-2 text-base">Yazdırırken ölçeği %100 (gerçek boyut) seçin.</p>
       {inmeHatasi && <Hata mesaj={inmeHatasi} />}
+      <div className="mt-6">
+        <Segment soru="Karşılaştırma görünümü" deger={ustUste} secenekler={[[false, "Yan yana"], [true, "Üst üste"]]} sec={setUstUste} />
+      </div>
       {secilenler.map((u) => {
         const onizleme = hazir.find((h) => h.id === u.id);
         return onizleme && (
@@ -185,7 +191,7 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
             {farkliGorunur(u.ayarlar) && (
               <p className="mt-2 border-l-8 border-amber pl-3"><strong>! Uyarı:</strong> Bu kâğıt sınıfınkinden farklı görünecek.</p>
             )}
-            <div className="mt-4 grid gap-8 md:grid-cols-2">
+            {ustUste ? <Kaydirici sayfalar={sayfalar} kagit={onizleme} /> : <div className="mt-4 grid gap-8 md:grid-cols-2">
               <div className="min-w-0 space-y-4">
                 <h3>Özgün kâğıt</h3>
                 {sayfalar.map((s) => <OzgunSayfa key={s.no} sayfa={s} />)}
@@ -194,10 +200,43 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
                 <h3>Uyarlanmış kâğıt</h3>
                 <KagitOnizleme kagit={onizleme} />
               </div>
-            </div>
+            </div>}
           </section>
         );
       })}
     </>
+  );
+}
+
+/** Özgün ve uyarlanmış sayfa üst üste; çizginin solu özgün, sağı uyarlanmış. Çizgi ok tuşu veya tıklamayla taşınır. */
+function Kaydirici({ sayfalar, kagit }: { sayfalar: Sayfa[]; kagit: HazirKagit }) {
+  const [x, setX] = useState(50);
+  return (
+    <div className="mt-4 max-w-2xl">
+      <label className="block">
+        Karşılaştırma çizgisi: solda özgün, sağda uyarlanmış
+        <input type="range" min={0} max={100} step={5} value={x} onChange={(o) => setX(Number(o.target.value))} className="block h-11 w-full accent-birincil" />
+      </label>
+      {kagit.sayfalar.map((_, i) => (
+        <div
+          key={i}
+          className="relative mt-3 cursor-col-resize"
+          onClick={(o) => {
+            const k = o.currentTarget.getBoundingClientRect();
+            setX(Math.round(((o.clientX - k.left) / k.width) * 100));
+          }}
+        >
+          {sayfalar[i] ? (
+            <>
+              <OzgunSayfa sayfa={sayfalar[i]} />
+              <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${x}%)` }}>
+                <KagitOnizleme kagit={kagit} yalniz={i} />
+              </div>
+              <div aria-hidden className="absolute inset-y-0 w-0.5 bg-neutral-900" style={{ left: `${x}%` }} />
+            </>
+          ) : <KagitOnizleme kagit={kagit} yalniz={i} />}
+        </div>
+      ))}
+    </div>
   );
 }

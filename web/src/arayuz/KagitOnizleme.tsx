@@ -5,8 +5,8 @@ import { YAZI_TIPLERI } from "@/kagit/yaziTipi";
 import { ISARET } from "@/kagit/yerlesim";
 
 /** PDF'e basılacak sayfaların ekrandaki karşılığı; birimi milimetredir. */
-export function KagitOnizleme({ kagit }: { kagit: HazirKagit }) {
-  return kagit.sayfalar.map((sayfa, i) => (
+export function KagitOnizleme({ kagit, yalniz }: { kagit: HazirKagit; /** Yalnızca bu sıradaki sayfa. */ yalniz?: number }) {
+  return kagit.sayfalar.map((sayfa, i) => yalniz !== undefined && yalniz !== i ? null : (
     <svg
       key={i}
       role="img"

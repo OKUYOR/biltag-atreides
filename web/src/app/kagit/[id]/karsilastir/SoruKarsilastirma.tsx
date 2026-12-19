@@ -1,28 +1,44 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Api } from "@/api/istemci";
 import type { Karsilastirma, Soru, UyarlanmisSoru } from "@/api/tipler";
 import { Dugme, SayiliAlan, SayiliMetin, islemYaz, useTamam } from "@/arayuz/parcalar";
 
-export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
+export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec, degisti }: {
   asil: Soru;
   yeni: UyarlanmisSoru;
   mesgul: boolean;
   yap: (is: (api: Api) => Promise<unknown>, yeniden?: () => void) => Promise<boolean>;
   /** Düzeltmeden vazgeçilince ona ait hata da kalkar. */
   vazgec: () => void;
+  /** Bir değişiklik başarıyla yapıldığında önceki hâli alır (Geri al). */
+  degisti: (onceki: UyarlanmisSoru) => void;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const [taslak, setTaslak] = useState<string | null>(null);
   const [uretiliyor, setUretiliyor] = useState(false);
   const [uretildi, setUretildi] = useTamam();
   const durdu = yeni.durum === "durduruldu";
+  const kutu = useRef<HTMLElement>(null);
+  const duzeltiyor = taslak !== null;
+  const acildi = useRef(false);
+  useEffect(() => {
+    if (duzeltiyor) document.getElementById(`duzelt-${yeni.id}`)?.focus();
+    else if (acildi.current) kutu.current?.querySelector<HTMLElement>("[data-duzelt]")?.focus();
+    acildi.current = duzeltiyor;
+  }, [duzeltiyor, yeni.id]);
+  const uygula = async (is: (api: Api) => Promise<unknown>, yeniden?: () => void) => {
+    const onceki = yeni;
+    const oldu = await yap(is, yeniden);
+    if (oldu) degisti(onceki);
+    return oldu;
+  };
   const cumleler = (taslak ?? "").split("\n").map((c) => c.trim()).filter(Boolean);
   const alanId = `duzelt-${yeni.id}`;
 
   return (
-    <article aria-label={`${asil.etiket} soru`} className={durdu ? "border-l-8 border-kirmizi pl-4" : ""}>
+    <article ref={kutu} aria-label={`${asil.etiket} soru`} className={durdu ? "border-l-8 border-kirmizi pl-4" : ""}>
       <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
         <div>
           <p className="text-base text-ikincil lg:sr-only">Asıl soru</p>
@@ -42,7 +58,7 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
               onSubmit={(o) => {
                 o.preventDefault();
                 // Yeniden deneme formdan geçer: o an kutuda ne yazıyorsa o gider.
-                void yap((api) => api.soruDuzelt(yeni.id, { cumleler }), () => form.current?.requestSubmit())
+                void uygula((api) => api.soruDuzelt(yeni.id, { cumleler }), () => form.current?.requestSubmit())
                   .then((oldu) => oldu && setTaslak(null));
               }}
             >
@@ -73,7 +89,7 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
 
       {taslak === null && (
         <div className="mt-4 flex flex-wrap gap-3">
-          <Dugme tur={durdu ? "asil" : "yan"} disabled={mesgul} onClick={() => setTaslak(yeni.cumleler.join("\n"))}>Düzelt</Dugme>
+          <Dugme data-duzelt tur={durdu ? "asil" : "yan"} disabled={mesgul} onClick={() => setTaslak(yeni.cumleler.join("\n"))}>Düzelt</Dugme>
           <Dugme
             tur="yan"
             disabled={mesgul}
@@ -81,7 +97,7 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
             tamam={uretildi}
             onClick={() => {
               setUretiliyor(true);
-              void yap((api) => api.soruYenidenUret(yeni.id)).then((oldu) => {
+              void uygula((api) => api.soruYenidenUret(yeni.id)).then((oldu) => {
                 setUretiliyor(false);
                 setUretildi(oldu);
               });
@@ -90,7 +106,7 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
             Yeniden üret
           </Dugme>
           {!yeni.asli_kullanildi && (
-            <Dugme tur="yan" disabled={mesgul} onClick={() => void yap((api) => api.soruAsliKullan(yeni.id))}>Asıl soruyu kullan</Dugme>
+            <Dugme tur="yan" disabled={mesgul} onClick={() => void uygula((api) => api.soruAsliKullan(yeni.id))}>Asıl soruyu kullan</Dugme>
           )}
         </div>
       )}
@@ -107,11 +123,11 @@ function Durdurma({ yeni }: { yeni: UyarlanmisSoru }) {
   return (
     <div role="group" aria-label="Durdurma gerekçesi" className="mt-4 bg-kirmizi-zemin p-4">
       <p><strong className="text-kirmizi">✗ Durduruldu.</strong> {yeni.gerekce?.replaceAll(" * ", " × ").replaceAll(" / ", " ÷ ")}</p>
-      <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-2 empty:hidden">
+      <dl className="mt-3 space-y-2 empty:hidden">
         {sonuclar.map(([ad, i, c], no) => i && c && (
           <div key={ad}>
             <dt className="text-base">{ad}</dt>
-            <dd className="text-2xl">
+            <dd className="text-4xl tabular-nums">
               {islemYaz(i)} = <strong className={no === 1 ? "text-kirmizi underline decoration-4 underline-offset-4" : ""}>{c}</strong>
             </dd>
           </div>

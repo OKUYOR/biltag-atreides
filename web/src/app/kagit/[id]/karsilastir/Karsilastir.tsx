@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { gecici } from "@/api/hata";
 import { apiAl, type Api } from "@/api/istemci";
-import type { KagitSonucu, Ogrenci, UyarlanmisKagit } from "@/api/tipler";
+import type { KagitSonucu, Ogrenci, UyarlanmisKagit, UyarlanmisSoru } from "@/api/tipler";
 import { Iskelet } from "@/arayuz/Iskelet";
 import { Adimlar, Dugme, Hata, KayittanNotu, SayiliMetin, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
 import { HAP, useHap } from "@/arayuz/hap";
@@ -69,6 +69,8 @@ function Kagitlar({ sonuc, ogrenciler, yenile }: { sonuc: KagitSonucu; ogrencile
   const secili = kagitlar.find((u) => u.id === seciliId) ?? kagitlar[0]!;
   const [sekmeler, hap] = useHap<HTMLDivElement>("[aria-selected=true]", secili.id);
   const ad = (u: UyarlanmisKagit) => ogrenciler.find((o) => o.id === u.ogrenci_id)?.ad ?? "Öğrenci";
+  // Geri alınabilecek önceki hâller, kâğıt başına; sekme değişince kaybolmaz.
+  const [gecmis, setGecmis] = useState<Record<string, UyarlanmisSoru[]>>({});
 
   const okTusu = (o: KeyboardEvent) => {
     const yon = { ArrowRight: 1, ArrowLeft: -1 }[o.key];
@@ -105,13 +107,28 @@ function Kagitlar({ sonuc, ogrenciler, yenile }: { sonuc: KagitSonucu; ogrencile
         })}
       </div>
       <div role="tabpanel" id="ogrenci-kagidi" aria-labelledby={`sekme-${secili.id}`} key={secili.id}>
-        <OgrenciKagidi sonuc={sonuc} uk={secili} yenile={yenile} />
+        <OgrenciKagidi
+          sonuc={sonuc}
+          uk={secili}
+          yenile={yenile}
+          gecmis={gecmis[secili.id] ?? []}
+          gecmisiYaz={(yeni) => setGecmis((eski) => ({ ...eski, [secili.id]: yeni(eski[secili.id] ?? []) }))}
+        />
       </div>
     </>
   );
 }
 
-function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: UyarlanmisKagit; yenile: () => Promise<void> }) {
+const KISAYOLLAR = [["↑ ↓", "Önceki veya sonraki soru"], ["Enter", "Seçili soruyu düzelt"], ["Ctrl + Z", "Son değişikliği geri al"], ["?", "Bu listeyi aç veya kapat"]] as const;
+
+function OgrenciKagidi({ sonuc, uk, yenile, gecmis, gecmisiYaz }: {
+  sonuc: KagitSonucu;
+  uk: UyarlanmisKagit;
+  yenile: () => Promise<void>;
+  gecmis: UyarlanmisSoru[];
+  gecmisiYaz: (yeni: (eski: UyarlanmisSoru[]) => UyarlanmisSoru[]) => void;
+}) {
+  const [yardim, setYardim] = useState(false);
   const [hata, setHata] = useState<{ mesaj: string; yeniden?: () => void } | null>(null);
   const [mesgul, setMesgul] = useState(false);
   const durdurulan = uk.sorular.filter((s) => s.durum === "durduruldu").length;
@@ -135,8 +152,53 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
     }
   };
 
+  // Durdurulmuş metin geçmişe girmez: geri almak onu yeniden denetime sokup geçirmenin yolu olmasın.
+  const degisti = (onceki: UyarlanmisSoru) => {
+    if (onceki.durum !== "durduruldu") gecmisiYaz((eski) => [...eski, onceki]);
+  };
+  const geriAlinabilir = uk.durum !== "onaylandi" && gecmis.length > 0 && !mesgul;
+  const geriAl = async () => {
+    const onceki = gecmis.at(-1);
+    if (!geriAlinabilir || !onceki) return;
+    // Sunucu metni yeniden denetler; arayüz sonuca karar vermez.
+    const oldu = await yap((api) => (onceki.asli_kullanildi ? api.soruAsliKullan(onceki.id) : api.soruDuzelt(onceki.id, { cumleler: onceki.cumleler })));
+    if (oldu) gecmisiYaz((eski) => eski.slice(0, -1));
+  };
+
+  const tus = (o: KeyboardEvent<HTMLElement>) => {
+    const hedef = o.target as HTMLElement;
+    if (hedef.matches("textarea, input, select")) return;
+    if ((o.ctrlKey || o.metaKey) && o.key.toLowerCase() === "z") {
+      o.preventDefault();
+      return void geriAl();
+    }
+    const soru = hedef.closest<HTMLElement>("[data-soru]");
+    if (!soru) return;
+    if (o.key === "ArrowDown" || o.key === "ArrowUp") {
+      o.preventDefault();
+      const yanindaki = o.key === "ArrowDown" ? soru.nextElementSibling : soru.previousElementSibling;
+      (yanindaki as HTMLElement | null)?.focus();
+    } else if (o.key === "?") setYardim((acik) => !acik);
+    // Düğme odaktayken Enter o düğmeyi çalıştırır.
+    else if (o.key === "Enter" && hedef === soru) {
+      o.preventDefault();
+      soru.querySelector<HTMLElement>("[data-duzelt]")?.click();
+    }
+  };
+
   return (
-    <>
+    <div onKeyDown={tus}>
+      <p className="mt-4 text-base text-ikincil">Klavye: soru listesinde ↑ ↓ soru değiştirir, Enter düzeltir, ? kısayolları açar.</p>
+      {yardim && (
+        <dl aria-label="Kısayollar" className="mt-2 max-w-md rounded-lg border border-cizgi bg-yuzey p-4 text-base">
+          {KISAYOLLAR.map(([tuslar, is]) => (
+            <div key={tuslar} className="flex gap-4">
+              <dt className="w-24 shrink-0 font-bold">{tuslar}</dt>
+              <dd>{is}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div aria-hidden className="hidden gap-8 pt-4 text-base text-ikincil lg:grid lg:grid-cols-2">
         <p>Asıl soru</p>
         <p>Yeni hâli</p>
@@ -145,8 +207,8 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
         {sonuc.sorular.map((asil) => {
           const yeni = uk.sorular.find((s) => s.soru_id === asil.id);
           return (
-            <li key={asil.id} className="py-6">
-              {yeni ? <SoruKarsilastirma asil={asil} yeni={yeni} mesgul={mesgul} yap={yap} vazgec={() => setHata(null)} /> : (
+            <li key={asil.id} data-soru tabIndex={0} className="rounded-md py-6">
+              {yeni ? <SoruKarsilastirma asil={asil} yeni={yeni} mesgul={mesgul} yap={yap} vazgec={() => setHata(null)} degisti={degisti} /> : (
                 <div className="grid gap-x-8 gap-y-2 lg:grid-cols-2">
                   <p className="text-xl"><strong>{asil.etiket}</strong> <SayiliMetin metin={asil.asil_metin} /></p>
                   <p className="text-ikincil">Değişmeyecek, kâğıtta özgün hâliyle kalacak.</p>
@@ -165,6 +227,7 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
             {uk.durum === "onaya_hazir" && "Denetimden geçti, son karar sizin."}
             {uk.durum === "durduruldu" && <><strong className="text-kirmizi">✗ Durdurulan {durdurulan} soru var.</strong> Düzeltin, yeniden üretin veya asıl soruyu kullanın.</>}
           </p>
+          {geriAlinabilir && <Dugme tur="yan" onClick={() => void geriAl()}>Geri al</Dugme>}
           {uk.durum === "onaylandi"
             ? <Link href={yazdirYolu(sonuc.kagit.id)} className={dugmeSinifi()}>Yazdırmaya geç</Link>
             : (
@@ -174,6 +237,6 @@ function OgrenciKagidi({ sonuc, uk, yenile }: { sonuc: KagitSonucu; uk: Uyarlanm
             )}
         </div>
       </div>
-    </>
+    </div>
   );
 }
