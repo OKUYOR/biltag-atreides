@@ -144,3 +144,19 @@ test("yazdır: /baski 409 dönerse nedenini gösterir", async () => {
   render(<Yazdir kagitId="kagit-001" />);
   expect((await screen.findByRole("alert", undefined, BEKLE)).textContent).toContain(mesaj);
 });
+
+// Arka uç şıkları harfiyle gönderir (girdi/sorular.py, siklari_ayir): arayüz ikinci bir harf eklemez.
+test("şıklar geldiği gibi yazılır, harf iki kez görünmez", async () => {
+  const id = await uyarlanmis();
+  const asil = sahteApi.kagit;
+  vi.spyOn(sahteApi, "kagit").mockImplementation(async (kagitId) => {
+    const sonuc = await asil(kagitId);
+    return { ...sonuc, sorular: sonuc.sorular.map((s) => ({ ...s, siklar: ["A) 25", "B) 27"] })) };
+  });
+  for (const ekran of [<Karsilastir key="k" kagitId={id} />, <MetinOnayi key="m" kagitId={id} ogrenciIdleri={["ogr-a"]} />]) {
+    const { container, unmount } = render(ekran);
+    expect((await screen.findAllByText("A) 25", undefined, BEKLE)).length).toBeGreaterThan(0);
+    expect(container.textContent).not.toContain("A) A)");
+    unmount();
+  }
+});

@@ -104,7 +104,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
                 {s.siklar && (
                   <p className="mt-2 flex flex-wrap gap-x-6 text-kursun">
                     <span className="sr-only">Şıklar, değişmez:</span>
-                    {s.siklar.map((sik, i) => <span key={i}>{"ABCDEFGH"[i]}) {sik}</span>)}
+                    {s.siklar.map((sik, i) => <span key={i}>{sik}</span>)}
                   </p>
                 )}
                 {s.atla && (

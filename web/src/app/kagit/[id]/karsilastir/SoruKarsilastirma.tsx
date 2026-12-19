@@ -27,7 +27,7 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
           <p className="text-xl leading-relaxed"><strong>{asil.etiket}</strong> <SayiliMetin metin={asil.asil_metin} /></p>
           {asil.siklar && (
             <p className="mt-2 flex flex-wrap gap-x-6 text-kursun">
-              {asil.siklar.map((s, i) => <span key={i}>{"ABCDEFGH"[i]}) {s}</span>)}
+              {asil.siklar.map((s, i) => <span key={i}>{s}</span>)}
             </p>
           )}
         </div>
