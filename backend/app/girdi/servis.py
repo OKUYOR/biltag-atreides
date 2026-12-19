@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.ayarlar import Ayarlar
 from app.girdi import okuyucu, saklama
+from app.girdi import sorular as kural
 from app.girdi.tipler import OkumaSonucu
 from app.modeller import Kagit, Ogretmen, Soru, UyarlanmisKagit, simdi_utc, uuid4_metni
 from app.semalar import (
@@ -110,6 +111,7 @@ def _yanit(kagit: Kagit, elle_kontrol: dict[str, bool] | None = None) -> KagitOl
                 siklar=s.siklar,
                 atla=s.atla,
                 elle_kontrol=elle_kontrol.get(s.id, False),
+                cevap_hesaplanamaz=kural.cevap_hesaplanamaz_mi(s.asil_metin),
             )
             for s in sorted(kagit.sorular, key=lambda s: s.sira)
         ],

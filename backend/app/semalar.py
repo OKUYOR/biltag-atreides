@@ -592,6 +592,8 @@ class OkunanSoru(_Sema):
     """Bolum 10: metin onayi icin okunan soru. `elle_kontrol` kaydedilmez.
 
     Guvenilir okunamayan soruda `elle_kontrol` true olur ve `atla` true baslar.
+    `cevap_hesaplanamaz` kaydedilmez; her yanitta soru metninden hesaplanir
+    (`girdi.sorular.cevap_hesaplanamaz_mi`). Kagidi durdurmaz, soruyu atlamaz.
     """
 
     id: Kimlik
@@ -601,6 +603,7 @@ class OkunanSoru(_Sema):
     siklar: Siklar
     atla: StrictBool
     elle_kontrol: StrictBool
+    cevap_hesaplanamaz: StrictBool
 
 
 class KagitOlusturmaYaniti(_Sema):
