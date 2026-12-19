@@ -9,7 +9,7 @@ import { GlobalFonts, createCanvas } from "@napi-rs/canvas";
 
 const kok = path.resolve(import.meta.dirname, "..");
 GlobalFonts.registerFromPath(path.join(kok, "public/yazi-tipi/LiberationSans-Regular.ttf"), "Duz");
-GlobalFonts.registerFromPath(path.join(kok, "public/yazi-tipi/LiberationSans-Bold.ttf"), "DuzKalin");
+GlobalFonts.registerFromPath(path.join(kok, "betikler/yazi-tipi/LiberationSans-Bold.ttf"), "DuzKalin");
 GlobalFonts.registerFromPath(path.join(kok, "betikler/yazi-tipi/LiberationSerif-Regular.ttf"), "Serifli");
 GlobalFonts.registerFromPath(path.join(kok, "betikler/yazi-tipi/LiberationSerif-Bold.ttf"), "SerifliKalin");
 
