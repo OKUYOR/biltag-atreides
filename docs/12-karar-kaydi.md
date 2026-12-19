@@ -40,3 +40,5 @@ Sorulmadı, işi ilerletmek için seçildi. İtiraz olursa burada değişir.
 | V5 | Veritabanında ve ekranda "disleksi" yerine "okuma desteği" | Tanı saklamamak ve ekranda göstermemek için |
 | V6 | Ayar önerisi eşikleri ([Çözülmüş Kâğıttan Öneri](moduller/cozulmus-kagittan-oneri.md)) | Pedagojik dayanağı yok; bir özel eğitim öğretmenine sorulmalı |
 | V7 | Sayfada 3 sabit soru yuvası | İki kâğıt aynı görünür ve işlem kutularının yeri bilinir |
+| V8 | Aynı öğrenci için yeniden uyarlamada eski sonuç ve onay silinir; metin değişirse bütün uyarlamalar silinir | Onaylı kâğıt ile metin hiçbir zaman ayrı düşmez |
+| V9 | Tarayıcı arka uca web sunucusu üzerinden ulaşır | Telefondan ek ayar olmadan çalışır |

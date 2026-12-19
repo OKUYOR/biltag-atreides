@@ -71,10 +71,13 @@ Kaynaklar: [PP-OCRv5 dilleri](https://www.paddleocr.ai/v3.7.0/en/version3.x/algo
 
 Bilinen sınır: alt alta yazılmış kesir ve şekil güvenilir okunmaz. Bu yüzden öğretmenin metin onayı zorunludur (FR-13).
 
-## API (taslak) — `/api/v1`
+## API — `/api/v1`
+İstek ve yanıt biçimleri: [Örnek JSON Çıktısı](11-ornek-json.md), bölüm 7-13.
+
 | Yöntem | Yol | Açıklama |
 |---|---|---|
 | POST | /hesap/kayit, /hesap/giris, /hesap/cikis | Kimlik |
+| GET | /hesap/ben | Giriş yapan öğretmen |
 | GET/POST | /ogrenciler | Listele / ekle |
 | GET/PATCH/DELETE | /ogrenciler/{id} | Detay / düzenle / sil (FR-06) |
 | PUT | /ogrenciler/{id}/ayarlar | Uyarlama ayarları |
@@ -90,6 +93,7 @@ Bilinen sınır: alt alta yazılmış kesir ve şekil güvenilir okunmaz. Bu yü
 | GET | /uyarlanmis-kagitlar/{id}/baski | Baskı verisi; onaylanmamışsa 409 (FR-41) |
 | POST | /uyarlanmis-kagitlar/{id}/cozum | Çözülmüş kâğıt fotoğrafı; boş/dolu döner |
 | POST | /uyarlanmis-kagitlar/{id}/cozum/oneri | İşaretlerden ayar önerisi |
+| POST | /uyarlanmis-kagitlar/{id}/cozum/oneri/karar | Öneriyi kabul / reddet |
 | GET | /giden-veri | Dışarı giden veri paneli (FR-61) |
 
 ## Repo klasörleri
@@ -101,6 +105,9 @@ Bilinen sınır: alt alta yazılmış kesir ve şekil güvenilir okunmaz. Bu yü
 | `ortak/kagit-duzeni.json` | Soru yuvası, işlem kutusu ve köşe işareti ölçüleri (mm) | B |
 | `backend/app/` kökü, `girdi`, `ogrenci`, `cozum` | İskelet, veritabanı, şemalar, hesap, OCR, öğrenci kaydı, boş/dolu | C |
 | `backend/app/routers/` | Her dosya tek kolun; `main.py` klasörü kendisi tarar | A ve C |
+
+## Tarayıcı arka uca nasıl ulaşır
+Tarayıcı yalnızca web sunucusunun `/api/v1` yoluna gider; web sunucusu isteği `BACKEND_ADRES` değişkenindeki arka uca iletir (yerelde `http://localhost:8000`, Docker'da `http://backend:8000`). Böylece telefon, laptopun adresini açtığında başka ayar gerekmez, CORS ve çerez sorunu çıkmaz.
 
 ## Kurulum yeri
 - **Yarışma:** laptopta Docker Compose. Telefon aynı ağdan bağlanır; salon ağı cihazları ayırıyorsa laptop veya telefon erişim noktası açılır.

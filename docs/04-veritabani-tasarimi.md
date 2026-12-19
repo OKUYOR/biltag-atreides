@@ -19,7 +19,7 @@
 **ogrenci_ayarlari**: ogrenci_id PK/FK · profil (`okuma_destegi`) · max_kelime (varsayılan 10) · yazi_tipi (`arial|verdana`) · punto (14) · satir_araligi (1.5) · renkli_hece (0) · opendyslexic (0) · guncelleme
 **bep_belgeleri**: id PK · ogrenci_id FK UNIQUE · dosya_adi · sifreli_yol · boyut · yukleme
 
-**kagitlar**: id PK · ogretmen_id FK · baslik · sinif · ders (`matematik`) · kaynak (`fotograf|docx|pdf`) · durum (`metin_onayi|uyarlaniyor|hazir`) · olusturma. Fotoğraf yolu tutulmaz, çünkü fotoğraf saklanmaz.
+**kagitlar**: id PK · ogretmen_id FK · baslik · sinif · ders (`matematik`) · kaynak (`fotograf|docx|pdf`) · durum (`metin_onayi|metin_onaylandi|uyarlaniyor|hazir`) · olusturma. Fotoğraf yolu tutulmaz, çünkü fotoğraf saklanmaz.
 **sorular**: id PK · kagit_id FK · sira · asil_metin (onaylı) · siklar json NULL · asil_islem · asil_cevap · UNIQUE(kagit_id, sira)
 **uyarlanmis_kagitlar**: id PK · kagit_id FK · ogrenci_id FK · isaret_no (□ yanındaki numara) · ayarlar json (üretim anındaki kopya) · durum (`onaya_hazir|durduruldu|onaylandi`) · onay_zamani · UNIQUE(kagit_id, ogrenci_id)
 **uyarlanmis_sorular**: id PK · uyarlanmis_kagit_id FK · soru_id FK · metin · islem · cevap · denetim json · uyari_notu NULL · deneme · durum (`gecti|durduruldu`) · elle_duzeltildi · asli_kullanildi
