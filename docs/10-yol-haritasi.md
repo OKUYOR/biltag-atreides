@@ -15,11 +15,11 @@ Tur bir kapı değildir: beklediğin issue'lar bittiyse, diğerleri geride olsa 
 ## Sıra
 | Tur | Plan | A: selimdmrc0 | B: Mustafayildiiz | C: 10sinan |
 |---|---|---|---|---|
-| Tur 1: Temel | S+0 → S+3 | [#1](https://github.com/OKUYOR/biltag-atreides/issues/1) Denetim fonksiyonları ve soru seti (bekler: yok) | [#2](https://github.com/OKUYOR/biltag-atreides/issues/2) Web iskeleti ve aynı görünümlü iki kâğıt (PDF) (bekler: yok) | [#3](https://github.com/OKUYOR/biltag-atreides/issues/3) Arka uç iskeleti, veritabanı ve giriş (bekler: yok) |
-| Tur 2: Parçalar | S+3 → S+7 | [#4](https://github.com/OKUYOR/biltag-atreides/issues/4) LLM arayüzü, cümle bölme ve işlem çıkarma (bekler: #1, #3) | [#5](https://github.com/OKUYOR/biltag-atreides/issues/5) Karşılaştırma ve okunan metin ekranları (bekler: #2) | [#6](https://github.com/OKUYOR/biltag-atreides/issues/6) OCR, Word ve PDF'ten soru okuma (bekler: #3) |
+| Tur 1: Temel | S+0 → S+3 | [#1](https://github.com/OKUYOR/biltag-atreides/issues/1) Denetim fonksiyonları ve soru seti (bekler: yok) | [#2](https://github.com/OKUYOR/biltag-atreides/issues/2) Web iskeleti ve özgün kâğıt üzerinde düzenleme (PDF) (bekler: yok) | [#3](https://github.com/OKUYOR/biltag-atreides/issues/3) Arka uç iskeleti, veritabanı ve giriş (bekler: yok) |
+| Tur 2: Parçalar | S+3 → S+7 | [#4](https://github.com/OKUYOR/biltag-atreides/issues/4) LLM arayüzü, cümle bölme ve işlem çıkarma (bekler: #1, #3) | [#5](https://github.com/OKUYOR/biltag-atreides/issues/5) Karşılaştırma ve okunan metin ekranları (bekler: #2) | [#6](https://github.com/OKUYOR/biltag-atreides/issues/6) Fotoğraf ve PDF'ten soru ve sayfa parçaları çıkarma (bekler: #3) |
 | Tur 3: Hat | S+7 → S+12 | [#7](https://github.com/OKUYOR/biltag-atreides/issues/7) Uyarlama hattı ve uçları (çoklu öğrenci) (bekler: #4) | [#8](https://github.com/OKUYOR/biltag-atreides/issues/8) Giriş, ana sayfa, öğrenci ve yazdırma ekranları (bekler: #5) | [#9](https://github.com/OKUYOR/biltag-atreides/issues/9) Öğrenci kaydı, ayarlar ve BEP belgesi (bekler: #6) |
 | Tur 4: Birleştirme | S+12 → S+20 | [#10](https://github.com/OKUYOR/biltag-atreides/issues/10) Bozma seti ölçümü, prompt iyileştirme ve demo kaydı (bekler: #7) | [#11](https://github.com/OKUYOR/biltag-atreides/issues/11) Gerçek API'ye bağlama ve uçtan uca ceviz sorusu (bekler: #7, #8, #9) | [#12](https://github.com/OKUYOR/biltag-atreides/issues/12) Gizlilik testleri ve tek komutla kurulum (bekler: #7, #9) |
-| Tur 5: Ek özellik | S+20 → S+30 | [#13](https://github.com/OKUYOR/biltag-atreides/issues/13) Ayar önerisi kuralları ve YZ uyarı notu (bekler: #10) | [#14](https://github.com/OKUYOR/biltag-atreides/issues/14) Çözülmüş kâğıt ekranı (bekler: #11) | [#15](https://github.com/OKUYOR/biltag-atreides/issues/15) Çözülmüş kâğıtta boş/dolu algılama (bekler: #2, #12) |
+| Tur 5: Ek özellik | S+20 → S+30 | [#13](https://github.com/OKUYOR/biltag-atreides/issues/13) Ayar önerisi kuralları ve YZ uyarı notu (bekler: #10) | [#14](https://github.com/OKUYOR/biltag-atreides/issues/14) Soru işaretleme ve ayar önerisi ekranı (bekler: #11) | [#15](https://github.com/OKUYOR/biltag-atreides/issues/15) Word dosyasını yerinde düzenleme (bekler: #12) |
 | Tur 6: Sunum | S+30 → S+36 | [#16](https://github.com/OKUYOR/biltag-atreides/issues/16) Son ölçüm ve jüri soruları (bekler: #10) | [#17](https://github.com/OKUYOR/biltag-atreides/issues/17) Arayüz cilası ve demo kâğıtları (bekler: #11) | [#18](https://github.com/OKUYOR/biltag-atreides/issues/18) README, demo provası ve yedek plan (bekler: #10, #12) |
 
 ## Kritik yol
@@ -39,14 +39,14 @@ Tur bir kapı değildir: beklediğin issue'lar bittiyse, diğerleri geride olsa 
 - Yarışma boyunca belgelerin geçerli sürümü repodaki `docs/` klasörüdür.
 
 ## Süre yetmezse kesme sırası
-1. Tur 5'in tamamı (#13, #14, #15: çözülmüş kâğıttan öneri ve YZ uyarı notu)
+1. Tur 5'in tamamı (#13 ve #14: ayar önerisi ve YZ uyarı notu; #15: Word). Word kesilirse öğretmen dosyayı PDF olarak kaydedip yükler
 2. Renkli hece ve OpenDyslexic (#8'in son maddesi)
 3. BEP belgesi ekleme (#9; form kalır)
 4. Taranmış PDF (#6)
 
 **Tur 5 kesilirse** #13, #14 ve #15'i GitHub'da "not planned" olarak kapatın. Açık kalırlarsa "en küçük numaralı açık issue" kuralı herkesi onlara götürür. Kapatınca sıradaki iş Tur 6'dır (#16, #17, #18); bu issue'lar Tur 5'i beklemez.
 
-**Kesilmez:** fotoğraftan okuma, denetim, yan yana onay, aynı görünümlü iki kâğıt.
+**Kesilmez:** fotoğraftan okuma, denetim, yan yana onay, öğretmenin kâğıdının korunması.
 
 ## Yarışmadan sonra
 - [ ] Özel eğitim öğretmeniyle kâğıt ve ayar eşiklerini gözden geçir

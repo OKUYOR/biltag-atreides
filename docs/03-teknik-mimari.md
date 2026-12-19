@@ -10,26 +10,27 @@
 ```
 | Bileşen | Sorumluluk |
 |---|---|
-| Tarayıcı | Fotoğraf seçme, metin onayı, yan yana karşılaştırma, yazdırma. Denetim kararı **vermez** |
+| Tarayıcı | Fotoğraf seçme, metin onayı, yan yana karşılaştırma, sayfa parçalarından PDF kurma. Denetim kararı **vermez** |
 | FastAPI | Hesap, öğrenci kaydı, uyarlama hattı, denetim, LLM çağrısı |
-| PaddleOCR | Fotoğraf → metin, sunucunun içinde |
+| PaddleOCR | Fotoğraf → metin ve metnin sayfadaki yeri, sunucunun içinde |
 | SQLite + dosya klasörü | Kayıtların tek doğruluk kaynağı; BEP belgeleri şifreli dosya olarak |
 | Dış LLM API | Cümle bölme, işlem çıkarma, uyarı notu. Cevap hesaplamaz, karar vermez |
 
 ## Temel tasarım kararları
 1. **LLM dışarıda, OCR ve kayıtlar sunucuda.** Dış API'ye giden istekte öğrenci kimliği yoktur.
 2. **LLM tek bir arayüzün arkasında.** `LLM_SAGLAYICI`, `LLM_TABAN_ADRES`, `LLM_MODEL` ve `LLM_ANAHTAR` ortam değişkenidir.
-3. **Kararı kod verir.** Model yalnızca metin ve işlem ifadesi üretir; cevabı ve karşılaştırmayı kod yapar.
-4. **Asıl ve uyarlanmış metin ayrı çağrılarda çözümlenir.** Aynı çağrıda verilirse model ikisini birbirine benzetebilir.
-5. **Öğrenci başına ayrı üretim.** Asıl metnin işlemi ise soru başına bir kez çıkarılır, öğrenciden bağımsızdır.
+3. **Öğretmenin kâğıdı korunur.** Yalnızca soru olarak tanınan metin değişir. Tanınmayan her şey özgün görüntü olarak kalır, böylece yanlış tanıma kâğıdı bozmaz.
+4. **Kararı kod verir.** Model yalnızca metin ve işlem ifadesi üretir; cevabı ve karşılaştırmayı kod yapar.
+5. **Asıl ve uyarlanmış metin ayrı çağrılarda çözümlenir.** Aynı çağrıda verilirse model ikisini birbirine benzetebilir.
+6. **Öğrenci başına ayrı üretim.** Asıl metnin işlemi ise soru başına bir kez çıkarılır, öğrenciden bağımsızdır.
 
 ## Uyarlama hattı
 ```
-fotoğraf/Word/PDF → metin → öğretmen onayı
+fotoğraf/PDF → temizlenmiş sayfa + parçalar (soru metni / korunacak) → öğretmen onayı
    → [soru başına 1 kez]        asıl metnin işlemini çıkar
    → [öğrenci × soru]           uyarla → işlemini çıkar → kod denetimi → (gerekirse en çok 2 yeniden üretim)
    → [öğrenci × soru, isteğe bağlı] YZ uyarı notu
-   → yan yana onay → PDF
+   → yan yana onay → özgün sayfa parçaları + yeni metinler → PDF
 ```
 LLM çağrısı sayısı (yeniden üretim hariç): `soru + öğrenci × soru × 3`. Örnek: 5 soru, 2 öğrenci → 5 + 2×5×3 = **35 çağrı**. Uyarı notu kapalıysa 25. Çağrılar paralel gönderilir; sağlayıcının hız sınırı seçimde önemlidir.
 
@@ -39,10 +40,10 @@ LLM çağrısı sayısı (yeniden üretim hariç): `soru + öğrenci × soru × 
 | Arayüz | Next.js (React), Tailwind CSS | Telefonda fotoğraf `<input type="file" capture>` ile alınır; canlı kamera erişimi HTTPS isterdi |
 | Arka uç | Python 3.12, FastAPI, Pydantic | JSON şemaları Pydantic modeli |
 | OCR | PaddleOCR 3.x, `latin_PP-OCRv5_mobile_rec` | Aşağıdaki karşılaştırma |
-| Dosya okuma | python-docx, pypdf | Metin içermeyen PDF sayfası OCR'a gider |
-| Boş/dolu algılama | OpenCV | [Çözülmüş Kâğıttan Öneri](moduller/cozulmus-kagittan-oneri.md) |
+| Dosya okuma | pypdfium2 (PDF: görüntü, metin ve yeri), python-docx (Word) | Metin içermeyen PDF sayfası OCR'a gider |
+| Görüntü işleme | OpenCV | Düzleştirme, gölge temizleme, sayfayı parçalara ayırma |
 | Veritabanı | SQLite | Tek sunucu, az kullanıcı; kurulum istemez |
-| PDF | react-pdf, gömülü yazı tipi | Türkçe harfler için yazı tipi gömülmelidir |
+| PDF | react-pdf, gömülü Liberation Sans | Özgün parçalar görüntü, yeni soru metni gerçek yazı olarak basılır |
 | Çalıştırma | Docker Compose | |
 
 ## LLM seçimi (açık)
@@ -85,13 +86,14 @@ Bilinen sınır: alt alta yazılmış kesir ve şekil güvenilir okunmaz. Bu yü
 | GET | /kagitlar | Öğretmenin kâğıt listesi |
 | POST | /kagitlar | Dosya yükle; okunan sorular döner |
 | PUT | /kagitlar/{id}/sorular | Düzeltilmiş metni onayla (FR-13) |
+| GET | /kagitlar/{id}/sayfalar/{no} | Temizlenmiş özgün sayfa görüntüsü |
 | POST | /kagitlar/{id}/uyarla | `ogrenci_idleri` ile uyarlamayı başlat |
 | GET | /kagitlar/{id} | Durum ve sonuç ([Örnek JSON Çıktısı](11-ornek-json.md)) |
 | PATCH | /uyarlanmis-sorular/{id} | Elle düzelt; yeniden denetlenir |
 | POST | /uyarlanmis-sorular/{id}/yeniden-uret, /asli-kullan | Durdurulan soru için |
 | POST | /uyarlanmis-kagitlar/{id}/onay | Öğretmen onayı |
 | GET | /uyarlanmis-kagitlar/{id}/baski | Baskı verisi; onaylanmamışsa 409 (FR-41) |
-| POST | /uyarlanmis-kagitlar/{id}/cozum | Çözülmüş kâğıt fotoğrafı; boş/dolu döner |
+| GET | /uyarlanmis-kagitlar/{id}/word | Word çıktısı (yalnızca Word kaynaklı kâğıtta) |
 | POST | /uyarlanmis-kagitlar/{id}/cozum/oneri | İşaretlerden ayar önerisi |
 | POST | /uyarlanmis-kagitlar/{id}/cozum/oneri/karar | Öneriyi kabul / reddet |
 | GET | /giden-veri | Dışarı giden veri paneli (FR-61) |
@@ -101,9 +103,8 @@ Bilinen sınır: alt alta yazılmış kesir ve şekil güvenilir okunmaz. Bu yü
 |---|---|---|
 | `backend/app/denetim`, `llm`, `uyarlama`, `oneri` | Denetim, LLM arayüzü, uyarlama hattı, ayar önerisi | A |
 | `deneme/` | Soru seti, bozma seti, ölçüm betikleri | A |
-| `web/` | Next.js arayüzü, PDF | B |
-| `ortak/kagit-duzeni.json` | Soru yuvası, işlem kutusu ve köşe işareti ölçüleri (mm) | B |
-| `backend/app/` kökü, `girdi`, `ogrenci`, `cozum` | İskelet, veritabanı, şemalar, hesap, OCR, öğrenci kaydı, boş/dolu | C |
+| `web/` | Next.js arayüzü, özgün parçalardan PDF kurma | B |
+| `backend/app/` kökü, `girdi`, `ogrenci`, `word` | İskelet, veritabanı, şemalar, hesap, OCR ve sayfa parçaları, öğrenci kaydı, Word düzenleme | C |
 | `backend/app/routers/` | Her dosya tek kolun; `main.py` klasörü kendisi tarar | A ve C |
 
 ## Tarayıcı arka uca nasıl ulaşır

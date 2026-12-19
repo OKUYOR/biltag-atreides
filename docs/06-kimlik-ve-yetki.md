@@ -17,12 +17,12 @@ Tek rol: **öğretmen**. Yönetici rolü yoktur.
 | Öğrenci adı, sınıfı | Saklanır | **Gitmez** |
 | BEP belgesi | Şifreli saklanır | **Gitmez** |
 | Tanı | Sorulmaz | **Gitmez** |
-| Boş kâğıt fotoğrafı | İşlem bitince silinir | **Gitmez** |
-| Çözülmüş kâğıt fotoğrafı | Boş/dolu algılanınca silinir | **Gitmez** |
+| Boş kâğıt (fotoğraf, PDF, Word) | En çok 24 saat, sonra kendiliğinden silinir | **Gitmez** |
+| Çözülmüş kâğıt | İstenmez, yüklenmez | **Gitmez** |
 | Onaylı soru metni | Saklanır | Gider |
 | En fazla kelime sayısı | Saklanır | Gider |
 
-Okunan metinde okul, öğretmen veya öğrenci adı kalmış olabilir. "Ad Soyad", "Okul", "Sınıf", "No" satırları otomatik ayıklanır, kalanı öğretmen metin onayında görür.
+Okunan metinde okul, öğretmen veya öğrenci adı kalmış olabilir. "Ad Soyad", "Okul", "Sınıf", "No" satırları soru metnine alınmaz ve dışarı gitmez (kâğıtta görüntü olarak kalır), kalanı öğretmen metin onayında görür.
 
 ## KVKK notları
 - BEP belgesi sağlık bilgisi içerebilir; KVKK'da özel nitelikli kişisel veridir. Gerçek okulda kullanmadan önce hukuki dayanak (ör. veli açık rızası), aydınlatma metni ve saklama süresi okulla birlikte netleştirilmelidir.

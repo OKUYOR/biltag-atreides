@@ -15,12 +15,14 @@
 ## Girdi
 | ID | Gereksinim | Ö |
 |---|---|---|
-| FR-10 | Boş kâğıdın fotoğrafı (.jpg, .png) sunucudaki OCR ile metne çevrilir | M |
-| FR-11 | .docx ve metin içeren .pdf dosyasından metin doğrudan okunur | M |
+| FR-10 | Boş kâğıdın fotoğrafı (.jpg, .png) düzleştirilir, gölgesi temizlenir ve sunucudaki OCR ile okunur; metinle birlikte yeri de alınır | M |
+| FR-11 | Metin içeren PDF'te metin ve yeri doğrudan dosyadan alınır | M |
 | FR-12 | Taranmış (metin içermeyen) PDF, OCR hattına yönlendirilir | S |
 | FR-13 | Metin sorulara bölünür; öğretmen okunan metni düzeltip onaylar. Onaydan önce dış API'ye hiçbir şey gitmez | M |
-| FR-14 | Yüklenen fotoğraf işlem bitince silinir | M |
+| FR-14 | Özgün dosya ve sayfa görüntüleri yalnızca sunucuda durur, en geç 24 saatte kendiliğinden silinir | M |
 | FR-15 | Dosya olmadan sınıf + ders + kazanımdan kâğıt üretilir | C |
+| FR-16 | .docx dosyasında yalnızca soru metinleri değişir, gerisi aynı kalır; çıktı yine .docx olur | S |
+| FR-17 | Öğretmen bir soruyu "değiştirme" diye işaretleyebilir; o soru dış API'ye gitmez ve özgün hâliyle kalır | M |
 
 ## Uyarlama
 | ID | Gereksinim | Ö |
@@ -48,17 +50,18 @@
 |---|---|---|
 | FR-40 | Öğretmen eski ve yeni hâli yan yana görür, düzeltebilir, onaylar; düzeltilen metin yeniden denetlenir | M |
 | FR-41 | Onaysız veya durdurulmuş soru içeren kâğıt yazdırılamaz | M |
-| FR-42 | Sınıf kâğıdı (○) ve seçilen her öğrencinin kâğıdı (□) aynı görünümde A4 PDF olarak çıkar | M |
+| FR-42 | Öğrencinin kâğıdı öğretmenin kendi kâğıdıdır: yalnızca soru metinleri değişir; başlık, logo, resim, tablo ve şıklar özgün görüntü olarak kalır. Fotoğraf ve PDF'te çıktı PDF'tir | M |
 | FR-43 | Renkli hece ve OpenDyslexic öğrenci ayarından açılabilir; varsayılan kapalıdır ve açılınca "kâğıt farklı görünür" uyarısı çıkar | S |
 | FR-44 | Uyarlanmış metnin sesli okuma dosyası (MP3) üretilir | C |
+| FR-45 | Yeni metin uzunsa altındaki içerik aşağı kayar, gerekirse sayfa eklenir; hiçbir içerik kırpılmaz veya üst üste binmez | M |
 
 ## Çözülmüş kâğıttan öneri
 | ID | Gereksinim | Ö |
 |---|---|---|
-| FR-50 | Çözülmüş kâğıdın fotoğrafında her işlem kutusunun boş mu dolu mu olduğu sunucuda algılanır | S |
-| FR-51 | Öğretmen boş/doluyu düzeltir, doğru/yanlışı işaretler | S |
+| FR-50 | Öğretmen, uyarlanmış kâğıttaki her soruyu doğru, yanlış veya boş diye işaretler; çözülmüş kâğıdın fotoğrafı **yüklenmez** | S |
+| FR-51 | İşaretlenmemiş soru varken öneri istenemez | S |
 | FR-52 | Sistem kurallarla ayar önerir; öneri öğretmen kabul etmeden uygulanmaz | S |
-| FR-53 | Fotoğraf hemen, işaretler öneri sonuçlanınca silinir; geçmiş tutulmaz | S |
+| FR-53 | İşaretler öneri sonuçlanınca silinir; geçmiş tutulmaz | S |
 
 ## Gizlilik
 | ID | Gereksinim | Ö |
