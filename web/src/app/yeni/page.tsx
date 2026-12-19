@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { gecici } from "@/api/hata";
 import { apiAl } from "@/api/istemci";
 import { OgrenciSecimi } from "@/arayuz/OgrenciSecimi";
 import { ALAN, Adimlar, Dugme, Hata, SINIFLAR, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
@@ -16,6 +17,8 @@ export default function YeniKagit() {
   const [sinif, setSinif] = useState<number | null>(null);
   const [secili, setSecili] = useState<string[]>([]);
   const [uyari, setUyari] = useState<string | null>(null);
+  const [tekrarlanabilir, setTekrarlanabilir] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const [gidiyor, setGidiyor] = useState(false);
 
   // Sınıf seçilmediyse işaretlenen ilk öğrencinin sınıfı gelir.
@@ -23,6 +26,7 @@ export default function YeniKagit() {
 
   const gonder = async (olay: FormEvent) => {
     olay.preventDefault();
+    setTekrarlanabilir(false);
     if (!dosya) return setUyari("Önce kâğıdın fotoğrafını çekin veya dosyasını seçin.");
     if (secili.length === 0) return setUyari("En az bir öğrenci işaretleyin.");
     if (!baslik.trim() || !sinifDegeri) return setUyari("Kâğıdın adını yazın ve sınıfını seçin.");
@@ -33,6 +37,7 @@ export default function YeniKagit() {
       yonlendir.push(metinYolu(kagit.id, secili));
     } catch (h) {
       setUyari(hataMetni(h));
+      setTekrarlanabilir(gecici(h));
       setGidiyor(false);
     }
   };
@@ -41,7 +46,7 @@ export default function YeniKagit() {
     <main className="mx-auto max-w-xl px-4 py-6">
       <Adimlar simdiki={1} />
       <h1 className="mt-6 text-3xl font-bold">Yeni kâğıt</h1>
-      <form onSubmit={(o) => void gonder(o)} className="mt-6 space-y-8" noValidate>
+      <form ref={form} onSubmit={(o) => void gonder(o)} className="mt-6 space-y-8" noValidate>
         <section aria-label="Kâğıt dosyası">
           <div className="grid gap-3 sm:grid-cols-2">
             <DosyaSecici etiket="Fotoğraf çek" kabul="image/jpeg,image/png" kamera sec={setDosya} />
@@ -70,7 +75,7 @@ export default function YeniKagit() {
           </label>
         </div>
 
-        {uyari && <Hata mesaj={uyari} />}
+        {uyari && <Hata mesaj={uyari} yeniden={tekrarlanabilir ? () => form.current?.requestSubmit() : undefined} />}
         {gidiyor && <p role="status">Kâğıt okunuyor. Bu ekranı kapatmayın.</p>}
         <Dugme type="submit" disabled={gidiyor} className="w-full">{gidiyor ? "Okunuyor…" : "Kâğıdı yükle"}</Dugme>
       </form>

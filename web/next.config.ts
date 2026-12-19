@@ -12,6 +12,7 @@ const ayar: NextConfig = {
   poweredByHeader: false,
   // Kurallar kökteki AGENTS.md'de; `next dev` web/ altına ikinci bir dosya yazmasın.
   agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default ayar;
