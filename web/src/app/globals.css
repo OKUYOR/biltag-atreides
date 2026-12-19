@@ -139,6 +139,50 @@
   line-height: inherit;
 }
 
+/* İlerleme çizgisi: yalnızca kullanıcının başlattığı istek sürerken görünür. */
+.ilerliyor {
+  position: relative;
+  overflow: hidden;
+}
+.ilerliyor::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  height: 3px;
+  background: currentColor;
+  animation: ilerle 1s linear infinite;
+}
+@keyframes ilerle {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+.arama-acilir {
+  animation: genisle 300ms ease-out;
+}
+@keyframes genisle {
+  from { width: 2.75rem; }
+}
+/* İskeletten içeriğe geçiş. */
+.belirir {
+  animation: belir 200ms ease-out;
+}
+@keyframes belir {
+  from { opacity: 0; }
+}
+/* Hareket azaltılınca basılı tutma dolumu yerine yalnızca saniye yazar. */
+:root[data-hareket="az"] .dolum,
+:root[data-hareket="az"] .ilerliyor::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dolum,
+  .ilerliyor::after {
+    display: none;
+  }
+}
+
 @layer base {
   /* Klavyeyle gezerken odak, alttaki yapışkan onay çubuğunun altında kalmasın. */
   html {

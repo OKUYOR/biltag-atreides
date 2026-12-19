@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiHatasi } from "../src/api/hata";
@@ -39,6 +39,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
+
+/** Fareyle basılı tutar; 1,5 sn sonra işlem olur. */
+async function basiliTut(k: ReturnType<typeof userEvent.setup>, dugme: Element, sonra: () => void) {
+  await k.pointer({ keys: "[MouseLeft>]", target: dugme });
+  await waitFor(sonra, { timeout: 3000 });
+}
 
 const uyari = async () => (await screen.findByRole("alert")).textContent;
 
@@ -125,23 +131,33 @@ test("BEP belgesi eklenir, indirilir, onayla silinir; içeriği okunmaz", async 
   for (const o of okuma) expect(o).not.toHaveBeenCalled();
   await k.click(screen.getByRole("button", { name: "İndir" }));
   await waitFor(() => expect(dosyaIndir).toHaveBeenCalledWith(expect.any(Blob), "bep.pdf"));
-  await k.click(screen.getByRole("button", { name: "Belgeyi sil" }));
+  // Kısa basış silmez; 1,5 sn basılı tutmak siler.
+  await k.click(screen.getByRole("button", { name: /Belgeyi sil/ }));
+  expect(screen.getByText("bep.pdf")).toBeTruthy();
   expect((await sahteApi.ogrenci("ogr-b")).bep).not.toBeNull();
-  await k.click(screen.getByRole("button", { name: "Evet, belgeyi sil" }));
-  await waitFor(() => expect(screen.queryByText("bep.pdf")).toBeNull());
+  await basiliTut(k, screen.getByRole("button", { name: /Belgeyi sil/ }), () => expect(screen.queryByText("bep.pdf")).toBeNull());
   expect((await sahteApi.ogrenci("ogr-b")).bep).toBeNull();
 });
 
-test("öğrenci ancak onaydan sonra silinir, kâğıtları da gider", async () => {
+test("öğrenci ancak basılı tutulunca silinir, kâğıtları da gider", async () => {
   const k = userEvent.setup();
   render(<OgrenciDetayi ogrenciId="ogr-a" />);
-  await k.click(await screen.findByRole("button", { name: "Öğrenciyi sil" }));
-  await k.click(screen.getByRole("button", { name: "Vazgeç" }));
+  const dugme = await screen.findByRole("button", { name: /Öğrenciyi sil/ });
+  expect(screen.getByText(/BEP belgesi ve uyarlanmış kâğıtları da silinir/)).toBeTruthy();
+  // Erken bırakmak vazgeçmektir.
+  dugme.focus();
+  await k.keyboard("{Enter>}");
+  await new Promise((r) => setTimeout(r, 400));
+  await k.keyboard("{/Enter}");
+  await new Promise((r) => setTimeout(r, 1500));
   expect((await sahteApi.ogrenciler()).ogrenciler).toHaveLength(2);
-  await k.click(screen.getByRole("button", { name: "Öğrenciyi sil" }));
-  expect(screen.getByRole("group", { name: "Silme onayı" }).textContent).toMatch(/BEP belgesi ve uyarlanmış kâğıtları da silinir/);
-  await k.click(screen.getByRole("button", { name: "Evet, öğrenciyi sil" }));
-  await waitFor(() => expect(git.replace).toHaveBeenLastCalledWith("/ogrenciler"));
+  // Ekran okuyucunun "click"i silmez, onay sorar.
+  const sor = vi.spyOn(window, "confirm").mockReturnValue(false);
+  fireEvent.click(dugme);
+  expect(sor).toHaveBeenCalledOnce();
+  expect((await sahteApi.ogrenciler()).ogrenciler).toHaveLength(2);
+  await k.keyboard("[Space>]");
+  await waitFor(() => expect(git.replace).toHaveBeenLastCalledWith("/ogrenciler"), { timeout: 3000 });
   expect((await sahteApi.kagit("kagit-001")).uyarlanmis_kagitlar.map((u) => u.ogrenci_id)).toEqual(["ogr-b"]);
 });
 
@@ -157,7 +173,8 @@ test("yazdır: numaranın sahibi ekranda yazar, yalnızca seçilenler tek PDF'e 
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["□ 2: Öğrenci B"]);
   // Öğrenci B'nin ayarı 16 punto.
   expect(screen.getByText(/Bu kâğıt sınıfınkinden farklı görünecek/)).toBeTruthy();
-  await k.click(screen.getByRole("button", { name: "PDF indir" }));
+  // Önceki indirme düğmede 2 sn "Tamam" yazar.
+  await k.click(await screen.findByRole("button", { name: "PDF indir" }, { timeout: 3000 }));
   await waitFor(() => expect(dosyaIndir).toHaveBeenLastCalledWith(expect.any(Blob), "kagit-2.pdf"));
   expect(vi.mocked(pdfYap)).toHaveBeenCalledTimes(2);
   expect(vi.mocked(kagitlariHazirla)).toHaveBeenCalledOnce();

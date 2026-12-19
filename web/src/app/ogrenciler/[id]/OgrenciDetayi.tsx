@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiAl, type Api } from "@/api/istemci";
 import type { AyarIstegi, Ogrenci } from "@/api/tipler";
+import { BasiliTut } from "@/arayuz/BasiliTut";
 import { OgrenciAlanlari, ogrenciOku } from "@/arayuz/OgrenciAlanlari";
 import { dosyaIndir } from "@/arayuz/dosyaIndir";
 import { Dugme, Hata, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
@@ -78,11 +79,11 @@ function Ayarlar({ ogrenci, yenile }: Bolum) {
       <AyarFormu ayar={ayar} degistir={(yeni) => { setAyar({ ...ayar, ...yeni }); temizle(); }} />
       {sonuc}
       <Dugme
-        disabled={mesgul}
+        mesgul={mesgul && "Kaydediliyor…"}
         className="mt-4 w-full sm:w-auto"
         onClick={() => void yap((api) => api.ayarKaydet(ogrenci.id, ayar), "Ayarlar kaydedildi.").then((oldu) => void (oldu && yenile()))}
       >
-        {mesgul ? "Kaydediliyor…" : "Ayarları kaydet"}
+        Ayarları kaydet
       </Dugme>
     </section>
   );
@@ -96,7 +97,6 @@ const boyutYaz = (bayt: number) =>
 /** Belge yalnızca saklanır ve geri verilir; içeriği açılmaz. */
 function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
   const { mesgul, yap, sonuc } = useIslem();
-  const [soruluyor, setSoruluyor] = useState(false);
   return (
     <section aria-labelledby="bep-baslik">
       <h2 id="bep-baslik" className="text-xl font-bold">BEP belgesi</h2>
@@ -125,20 +125,16 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
             }}
           />
         </label>
-        {bep && !soruluyor && <Dugme tur="yan" disabled={mesgul} onClick={() => setSoruluyor(true)}>Belgeyi sil</Dugme>}
+        {bep && (
+          <BasiliTut
+            etiket="Belgeyi sil"
+            uyari="Belge sunucudan silinir, geri alınamaz."
+            kapali={mesgul}
+            onayla={() => void yap((api) => api.bepSil(id), "Belge silindi.").then((oldu) => void (oldu && yenile()))}
+          />
+        )}
       </div>
-      {bep && soruluyor && (
-        <Onay
-          metin="Belge sunucudan silinir, geri alınamaz."
-          evet="Evet, belgeyi sil"
-          mesgul={mesgul}
-          vazgec={() => setSoruluyor(false)}
-          onayla={() => void yap((api) => api.bepSil(id), "Belge silindi.").then((oldu) => {
-            setSoruluyor(false);
-            if (oldu) void yenile();
-          })}
-        />
-      )}
+      {bep && <p className="mt-2 text-base">Silinen belge geri alınamaz.</p>}
     </section>
   );
 }
@@ -168,38 +164,18 @@ function Bilgiler({ ogrenci, yenile }: Bolum) {
 function Silme({ ogrenci }: { ogrenci: Ogrenci }) {
   const yonlendir = useRouter();
   const { mesgul, yap, sonuc } = useIslem();
-  const [soruluyor, setSoruluyor] = useState(false);
+  const uyari = `${ogrenci.ad} silinsin mi? Ayarları, BEP belgesi ve uyarlanmış kâğıtları da silinir, geri alınamaz.`;
   return (
     <section aria-labelledby="sil-baslik" className="border-t border-cizgi pt-6">
       <h2 id="sil-baslik" className="text-xl font-bold">Öğrenciyi sil</h2>
+      <p className="mt-1 mb-3 wrap-anywhere">Öğrencinin ayarları, BEP belgesi ve uyarlanmış kâğıtları da silinir, geri alınamaz.</p>
       {sonuc}
-      {soruluyor ? (
-        <Onay
-          metin={`${ogrenci.ad} silinsin mi? Ayarları, BEP belgesi ve uyarlanmış kâğıtları da silinir, geri alınamaz.`}
-          evet="Evet, öğrenciyi sil"
-          mesgul={mesgul}
-          vazgec={() => setSoruluyor(false)}
-          onayla={() => void yap((api) => api.ogrenciSil(ogrenci.id)).then((oldu) => void (oldu && yonlendir.replace("/ogrenciler")))}
-        />
-      ) : <Dugme tur="yan" className="mt-3" onClick={() => setSoruluyor(true)}>Öğrenciyi sil</Dugme>}
+      <BasiliTut
+        etiket="Öğrenciyi sil"
+        uyari={uyari}
+        kapali={mesgul}
+        onayla={() => void yap((api) => api.ogrenciSil(ogrenci.id)).then((oldu) => void (oldu && yonlendir.replace("/ogrenciler")))}
+      />
     </section>
-  );
-}
-
-function Onay({ metin, evet, mesgul, onayla, vazgec }: {
-  metin: string;
-  evet: string;
-  mesgul: boolean;
-  onayla: () => void;
-  vazgec: () => void;
-}) {
-  return (
-    <div role="group" aria-label="Silme onayı" className="mt-4 border-l-8 border-kirmizi bg-kirmizi-zemin px-4 py-3">
-      <p className="wrap-anywhere">{metin}</p>
-      <div className="mt-3 flex flex-wrap gap-3">
-        <Dugme autoFocus tur="yan" disabled={mesgul} onClick={vazgec}>Vazgeç</Dugme>
-        <Dugme disabled={mesgul} onClick={onayla} className="bg-kirmizi!">{evet}</Dugme>
-      </div>
-    </div>
   );
 }

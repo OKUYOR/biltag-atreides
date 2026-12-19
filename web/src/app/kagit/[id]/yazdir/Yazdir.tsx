@@ -8,7 +8,7 @@ import type { KagitSonucu, Kaynak, Ogrenci, Sayfa, UyarlanmisKagit } from "@/api
 import { KagitOnizleme } from "@/arayuz/KagitOnizleme";
 import { OzgunSayfa } from "@/arayuz/OzgunSayfa";
 import { dosyaIndir } from "@/arayuz/dosyaIndir";
-import { Dugme, Hata, KayittanNotu, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
+import { Dugme, Hata, KayittanNotu, Yukleniyor, dugmeSinifi, hataMetni, useTamam } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
 import { isaretleYolu, karsilastirYolu } from "@/arayuz/yollar";
 import { farkliGorunur } from "@/kagit/yaziTipi";
@@ -116,8 +116,8 @@ function WordIndir({ kagitlar, silindi }: { kagitlar: UyarlanmisKagit[]; silindi
       {hata && <Hata mesaj={hata} />}
       <div className="mt-4 flex flex-wrap gap-3">
         {kagitlar.map((u) => (
-          <Dugme key={u.id} disabled={inen !== null} onClick={() => void indir(u)}>
-            {inen === u.id ? "Hazırlanıyor…" : `${u.isaret} ${u.isaret_no} için .docx indir`}
+          <Dugme key={u.id} disabled={inen !== null} mesgul={inen === u.id && "Hazırlanıyor…"} onClick={() => void indir(u)}>
+            {`${u.isaret} ${u.isaret_no} için .docx indir`}
           </Dugme>
         ))}
       </div>
@@ -146,6 +146,7 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
     }
   }, kagitId);
   const [iniyor, setIniyor] = useState(false);
+  const [indi, setIndi] = useTamam();
   const [inmeHatasi, setInmeHatasi] = useState<string | null>(null);
 
   if (hata) return <Hata mesaj={hata} yeniden={() => void yenile()} />;
@@ -159,6 +160,7 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
       const { pdfYap } = await import("@/kagit/indir");
       const { blob, ad: dosyaAdi } = await pdfYap(secilenHazir);
       dosyaIndir(blob, dosyaAdi);
+      setIndi(true);
     } catch (h) {
       setInmeHatasi(hataMetni(h));
     } finally {
@@ -168,8 +170,8 @@ function PdfIndir({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silindi }
 
   return (
     <>
-      <Dugme onClick={() => void indir()} disabled={iniyor} className="mt-6 w-full sm:w-auto">
-        {iniyor ? "Hazırlanıyor…" : secilenHazir.length > 1 ? `${secilenHazir.length} kâğıdı tek PDF olarak indir` : "PDF indir"}
+      <Dugme onClick={() => void indir()} mesgul={iniyor && "Hazırlanıyor…"} tamam={indi} className="mt-6 w-full sm:w-auto">
+        {secilenHazir.length > 1 ? `${secilenHazir.length} kâğıdı tek PDF olarak indir` : "PDF indir"}
       </Dugme>
       <p className="mt-2 text-base">Yazdırırken ölçeği %100 (gerçek boyut) seçin.</p>
       {inmeHatasi && <Hata mesaj={inmeHatasi} />}

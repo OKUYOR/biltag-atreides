@@ -77,7 +77,7 @@ export default function YeniKagit() {
 
         {uyari && <Hata mesaj={uyari} yeniden={tekrarlanabilir ? () => form.current?.requestSubmit() : undefined} />}
         {gidiyor && <p role="status">Kâğıt okunuyor. Bu ekranı kapatmayın.</p>}
-        <Dugme type="submit" disabled={gidiyor} className="w-full">{gidiyor ? "Okunuyor…" : "Kâğıdı yükle"}</Dugme>
+        <Dugme type="submit" mesgul={gidiyor && "Okunuyor…"} className="w-full">Kâğıdı yükle</Dugme>
       </form>
     </main>
   );

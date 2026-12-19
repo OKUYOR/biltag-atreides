@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { Api } from "@/api/istemci";
 import type { Karsilastirma, Soru, UyarlanmisSoru } from "@/api/tipler";
-import { Dugme, SayiliAlan, SayiliMetin, islemYaz } from "@/arayuz/parcalar";
+import { Dugme, SayiliAlan, SayiliMetin, islemYaz, useTamam } from "@/arayuz/parcalar";
 
 export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
   asil: Soru;
@@ -15,6 +15,8 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
 }) {
   const form = useRef<HTMLFormElement>(null);
   const [taslak, setTaslak] = useState<string | null>(null);
+  const [uretiliyor, setUretiliyor] = useState(false);
+  const [uretildi, setUretildi] = useTamam();
   const durdu = yeni.durum === "durduruldu";
   const cumleler = (taslak ?? "").split("\n").map((c) => c.trim()).filter(Boolean);
   const alanId = `duzelt-${yeni.id}`;
@@ -47,7 +49,7 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
               <label htmlFor={alanId} className="text-base">Her satıra bir cümle yazın.</label>
               <SayiliAlan id={alanId} deger={taslak} degistir={setTaslak} />
               <div className="mt-3 flex flex-wrap gap-3">
-                <Dugme type="submit" disabled={mesgul || cumleler.length === 0}>{mesgul ? "Denetleniyor…" : "Kaydet ve denetle"}</Dugme>
+                <Dugme type="submit" disabled={cumleler.length === 0} mesgul={mesgul && "Denetleniyor…"}>Kaydet ve denetle</Dugme>
                 <Dugme tur="yan" onClick={() => { setTaslak(null); vazgec(); }} disabled={mesgul}>Vazgeç</Dugme>
               </div>
             </form>
@@ -72,7 +74,21 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec }: {
       {taslak === null && (
         <div className="mt-4 flex flex-wrap gap-3">
           <Dugme tur={durdu ? "asil" : "yan"} disabled={mesgul} onClick={() => setTaslak(yeni.cumleler.join("\n"))}>Düzelt</Dugme>
-          <Dugme tur="yan" disabled={mesgul} onClick={() => void yap((api) => api.soruYenidenUret(yeni.id))}>Yeniden üret</Dugme>
+          <Dugme
+            tur="yan"
+            disabled={mesgul}
+            mesgul={uretiliyor && "Üretiliyor…"}
+            tamam={uretildi}
+            onClick={() => {
+              setUretiliyor(true);
+              void yap((api) => api.soruYenidenUret(yeni.id)).then((oldu) => {
+                setUretiliyor(false);
+                setUretildi(oldu);
+              });
+            }}
+          >
+            Yeniden üret
+          </Dugme>
           {!yeni.asli_kullanildi && (
             <Dugme tur="yan" disabled={mesgul} onClick={() => void yap((api) => api.soruAsliKullan(yeni.id))}>Asıl soruyu kullan</Dugme>
           )}

@@ -6,6 +6,7 @@ import { gecici } from "@/api/hata";
 import { apiAl, type Api } from "@/api/istemci";
 import type { KagitSonucu, Ogrenci, UyarlanmisKagit } from "@/api/tipler";
 import { Adimlar, Dugme, Hata, KayittanNotu, SayiliMetin, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
+import { HAP, useHap } from "@/arayuz/hap";
 import { useVeri } from "@/arayuz/useVeri";
 import { metinYolu, yazdirYolu } from "@/arayuz/yollar";
 import { SoruKarsilastirma } from "./SoruKarsilastirma";
@@ -64,7 +65,7 @@ function Kagitlar({ sonuc, ogrenciler, yenile }: { sonuc: KagitSonucu; ogrencile
   const kagitlar = sonuc.uyarlanmis_kagitlar;
   const [seciliId, setSeciliId] = useState(kagitlar[0]!.id);
   const secili = kagitlar.find((u) => u.id === seciliId) ?? kagitlar[0]!;
-  const sekmeler = useRef<HTMLDivElement>(null);
+  const [sekmeler, hap] = useHap<HTMLDivElement>("[aria-selected=true]", secili.id);
   const ad = (u: UyarlanmisKagit) => ogrenciler.find((o) => o.id === u.ogrenci_id)?.ad ?? "Öğrenci";
 
   const okTusu = (o: KeyboardEvent) => {
@@ -78,7 +79,8 @@ function Kagitlar({ sonuc, ogrenciler, yenile }: { sonuc: KagitSonucu; ogrencile
 
   return (
     <>
-      <div ref={sekmeler} role="tablist" aria-label="Öğrenciler" onKeyDown={okTusu} className="mt-6 flex flex-wrap gap-x-2 border-b-2 border-murekkep">
+      <div ref={sekmeler} role="tablist" aria-label="Öğrenciler" onKeyDown={okTusu} className="relative mt-6 flex flex-wrap gap-2 border-b-2 border-murekkep pb-2">
+        <span aria-hidden className={HAP} style={hap} />
         {kagitlar.map((u) => {
           const [simge, yazi] = DURUM[u.durum];
           const acik = u === secili;
@@ -92,10 +94,10 @@ function Kagitlar({ sonuc, ogrenciler, yenile }: { sonuc: KagitSonucu; ogrencile
               aria-controls="ogrenci-kagidi"
               tabIndex={acik ? 0 : -1}
               onClick={() => setSeciliId(u.id)}
-              className={`max-w-full rounded-t-md px-4 py-2 text-left ${acik ? "bg-birincil text-birincil-ustu" : "hover:bg-birincil-zemin"}`}
+              className={`relative max-w-full cursor-pointer rounded-md px-4 py-2 text-left ${acik ? "" : "hover:underline"}`}
             >
               <span className="block font-bold wrap-anywhere">{u.isaret} {u.isaret_no}: {ad(u)}</span>
-              <span className={`block text-base ${!acik && u.durum === "durduruldu" ? "text-kirmizi" : ""}`}>{simge} {yazi}</span>
+              <span className={`block text-base ${u.durum === "durduruldu" ? "text-kirmizi" : ""}`}>{simge} {yazi}</span>
             </button>
           );
         })}

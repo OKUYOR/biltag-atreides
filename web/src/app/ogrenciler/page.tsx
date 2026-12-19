@@ -53,7 +53,7 @@ export default function Ogrenciler() {
         <h2 id="ekle-baslik" className="mb-3 text-xl font-bold">Öğrenci ekle</h2>
         <OgrenciAlanlari />
         {uyari && <Hata mesaj={uyari} />}
-        <Dugme type="submit" disabled={gidiyor} className="mt-5 w-full sm:w-auto">{gidiyor ? "Ekleniyor…" : "Öğrenciyi ekle"}</Dugme>
+        <Dugme type="submit" mesgul={gidiyor && "Ekleniyor…"} className="mt-5 w-full sm:w-auto">Öğrenciyi ekle</Dugme>
       </form>
     </main>
   );

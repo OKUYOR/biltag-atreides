@@ -129,8 +129,8 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
               <p className="mt-3"><strong>Dikkat:</strong> Bu kâğıdın uyarlamaları var. Yeniden onaylarsanız silinir ve baştan üretilir.</p>
             )}
             {hata && <Hata mesaj={hata} yeniden={tekrarlanabilir ? () => void onayla() : undefined} />}
-            <Dugme onClick={() => void onayla()} disabled={gidiyor} className="mt-4 w-full sm:w-auto">
-              {gidiyor ? "Gönderiliyor…" : "Metni onayla ve uyarla"}
+            <Dugme onClick={() => void onayla()} mesgul={gidiyor && "Gönderiliyor…"} className="mt-4 w-full sm:w-auto">
+              Metni onayla ve uyarla
             </Dugme>
           </div>
         </section>

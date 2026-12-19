@@ -1,6 +1,7 @@
 "use client";
 
 import type { AyarIstegi } from "@/api/tipler";
+import { Segment } from "@/arayuz/Segment";
 import { heceParcalari } from "@/kagit/hece";
 import { YAZI_TIPLERI, farkliGorunur, yaziTipiSec } from "@/kagit/yaziTipi";
 
@@ -11,17 +12,20 @@ const ORNEK = ["Ali'nin 48 cevizi var.", "15 cevizi kardeşine verdi.", "Kaç ce
 export function AyarFormu({ ayar, degistir }: { ayar: AyarIstegi; degistir: (yeni: Partial<AyarIstegi>) => void }) {
   return (
     <div className="space-y-5">
-      <Secim soru="Bir cümle en fazla kaç kelime olsun?" deger={ayar.max_kelime} secenekler={[[6, "6"], [8, "8"], [10, "10"]]} sec={(max_kelime) => degistir({ max_kelime })} />
-      <Secim
-        soru="Yazı tipi"
-        deger={ayar.yazi_tipi}
-        secenekler={[["arial", "Arial"], ["verdana", "Verdana"]]}
-        sec={(yazi_tipi) => degistir({ yazi_tipi })}
-        not={ayar.opendyslexic ? "OpenDyslexic açıkken bu seçim kullanılmaz." : undefined}
-      />
-      <Secim soru="Punto" deger={ayar.punto} secenekler={[[14, "14"], [16, "16"]]} sec={(punto) => degistir({ punto })} />
-      <Secim soru="Renkli hece" deger={ayar.renkli_hece} secenekler={ACIK_KAPALI} sec={(renkli_hece) => degistir({ renkli_hece })} />
-      <Secim soru="OpenDyslexic" deger={ayar.opendyslexic} secenekler={ACIK_KAPALI} sec={(opendyslexic) => degistir({ opendyslexic })} />
+      <Segment soru="Bir cümle en fazla kaç kelime olsun?" ad="Bir cümle en fazla kaç kelime olsun?" deger={ayar.max_kelime} secenekler={[[6, "6"], [8, "8"], [10, "10"]]} sec={(max_kelime) => degistir({ max_kelime })} />
+      <div>
+        <Segment
+          soru="Yazı tipi"
+          ad="Yazı tipi"
+          deger={ayar.yazi_tipi}
+          secenekler={[["arial", "Arial"], ["verdana", "Verdana"]]}
+          sec={(yazi_tipi) => degistir({ yazi_tipi })}
+        />
+        {ayar.opendyslexic && <p className="text-base">OpenDyslexic açıkken bu seçim kullanılmaz.</p>}
+      </div>
+      <Segment soru="Punto" ad="Punto" deger={ayar.punto} secenekler={[[14, "14"], [16, "16"]]} sec={(punto) => degistir({ punto })} />
+      <Segment soru="Renkli hece" ad="Renkli hece" deger={ayar.renkli_hece} secenekler={ACIK_KAPALI} sec={(renkli_hece) => degistir({ renkli_hece })} />
+      <Segment soru="OpenDyslexic" ad="OpenDyslexic" deger={ayar.opendyslexic} secenekler={ACIK_KAPALI} sec={(opendyslexic) => degistir({ opendyslexic })} />
 
       <div role="status">
         {farkliGorunur(ayar) && (
@@ -43,28 +47,5 @@ export function AyarFormu({ ayar, degistir }: { ayar: AyarIstegi; degistir: (yen
         </div>
       </figure>
     </div>
-  );
-}
-
-function Secim<T extends string | number | boolean>({ soru, deger, secenekler, sec, not }: {
-  soru: string;
-  deger: T;
-  secenekler: readonly (readonly [T, string])[];
-  sec: (yeni: T) => void;
-  not?: string;
-}) {
-  return (
-    <fieldset>
-      <legend className="font-bold">{soru}</legend>
-      <div className="mt-1 flex flex-wrap gap-x-8">
-        {secenekler.map(([secenek, ad]) => (
-          <label key={ad} className="flex cursor-pointer items-center gap-3 py-1.5">
-            <input type="radio" name={soru} checked={deger === secenek} onChange={() => sec(secenek)} className="size-5 accent-birincil" />
-            {ad}
-          </label>
-        ))}
-      </div>
-      {not && <p className="text-base">{not}</p>}
-    </fieldset>
   );
 }

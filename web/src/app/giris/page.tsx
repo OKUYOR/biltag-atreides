@@ -51,7 +51,7 @@ export default function Giris() {
           <input name="parola" type="password" autoComplete={yeni ? "new-password" : "current-password"} maxLength={256} className={ALAN} />
         </label>
         {hata && <Hata mesaj={hata} />}
-        <Dugme type="submit" disabled={gidiyor} className="w-full">{gidiyor ? "Bekleyin…" : yeni ? "Kayıt ol" : "Giriş yap"}</Dugme>
+        <Dugme type="submit" mesgul={gidiyor && "Bekleyin…"} className="w-full">{yeni ? "Kayıt ol" : "Giriş yap"}</Dugme>
       </form>
       <p className="mt-6">
         {yeni ? "Hesabınız var mı?" : "Hesabınız yok mu?"}{" "}

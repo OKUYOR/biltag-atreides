@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ApiHatasi, gecici } from "@/api/hata";
 import { apiAl, type Api } from "@/api/istemci";
 import type { KagitSonucu, KararYaniti, Ogrenci, OneriYaniti, Sonuc, UyarlanmisKagit } from "@/api/tipler";
+import { Segment } from "@/arayuz/Segment";
 import { ALAN, Dugme, Hata, SayiliMetin, Yukleniyor, hataMetni } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
 import { ogrenciYolu, yazdirYolu } from "@/arayuz/yollar";
@@ -93,31 +94,22 @@ function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
       <ol className="mt-6 divide-y divide-cizgi border-y border-cizgi">
         {sorular.map(({ asil, cumleler }) => (
           <li key={asil.id} className="py-5">
-            <fieldset disabled={mesgul || karar !== null}>
-              <legend className="font-bold">{asil.etiket || `${asil.sira}.`} soru</legend>
-              <ul className="mt-1 text-xl leading-relaxed">
+            <Segment
+              soru={`${asil.etiket || `${asil.sira}.`} soru`}
+              deger={isaretler[asil.id]}
+              secenekler={SECENEKLER}
+              kapali={mesgul || karar !== null}
+              sec={(deger) => {
+                setIsaretler({ ...isaretler, [asil.id]: deger });
+                // İşaret değişince eski öneri geçersizdir.
+                setOneri(null);
+                setHata(null);
+              }}
+            >
+              <ul className="mt-1 mb-2 text-xl leading-relaxed">
                 {cumleler.map((c, i) => <li key={i}><SayiliMetin metin={c} /></li>)}
               </ul>
-              <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
-                {SECENEKLER.map(([deger, ad]) => (
-                  <label key={deger} className="flex cursor-pointer items-center gap-3">
-                    <input
-                      type="radio"
-                      name={`${uk.id}-${asil.id}`}
-                      className="size-5 accent-birincil"
-                      checked={isaretler[asil.id] === deger}
-                      onChange={() => {
-                        setIsaretler({ ...isaretler, [asil.id]: deger });
-                        // İşaret değişince eski öneri geçersizdir.
-                        setOneri(null);
-                        setHata(null);
-                      }}
-                    />
-                    {ad}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            </Segment>
           </li>
         ))}
       </ol>
@@ -126,7 +118,7 @@ function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
 
       {!oneri && !karar && (
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
-          <Dugme onClick={() => void oneriAl()} disabled={eksik > 0 || mesgul}>{mesgul ? "Bakılıyor…" : "Öneri al"}</Dugme>
+          <Dugme onClick={() => void oneriAl()} disabled={eksik > 0} mesgul={mesgul && "Bakılıyor…"}>Öneri al</Dugme>
           {eksik > 0 && <p>İşaretlenmemiş {eksik} soru var.</p>}
         </div>
       )}

@@ -1,16 +1,39 @@
 "use client";
 
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 const TUR = {
   asil: "border-2 border-transparent bg-birincil text-birincil-ustu hover:bg-birincil-koyu disabled:border-cizgi-guclu disabled:bg-birincil-zemin disabled:text-ikincil",
   yan: "border-2 border-birincil bg-yuzey text-birincil hover:bg-birincil-zemin disabled:border-cizgi-guclu disabled:text-ikincil",
 };
 export const dugmeSinifi = (tur: keyof typeof TUR = "asil") =>
-  `rounded-md px-5 py-2.5 font-bold disabled:cursor-not-allowed ${TUR[tur]}`;
+  `min-h-11 rounded-md px-5 py-2.5 font-bold disabled:cursor-not-allowed ${TUR[tur]}`;
 
-export function Dugme({ tur = "asil", className = "", ...ozellik }: { tur?: keyof typeof TUR } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...ozellik} className={`${dugmeSinifi(tur)} ${className}`} />;
+type DugmeOzelligi = ButtonHTMLAttributes<HTMLButtonElement> & {
+  tur?: keyof typeof TUR;
+  /** İstek sürerken gösterilen yazı; düğme kapanır ve altında ilerleme çizgisi döner. */
+  mesgul?: string | false;
+  /** İstek bitince kısa süre "Tamam" yazar (useTamam). */
+  tamam?: boolean;
+};
+
+export function Dugme({ tur = "asil", className = "", mesgul, tamam, disabled, children, ...ozellik }: DugmeOzelligi) {
+  return (
+    <button type="button" {...ozellik} disabled={disabled || !!mesgul} aria-busy={mesgul ? true : undefined} className={`${dugmeSinifi(tur)} ${mesgul ? "ilerliyor" : ""} ${className}`}>
+      {mesgul || (tamam ? "✓ Tamam" : children)}
+    </button>
+  );
+}
+
+/** Biten işi düğmede 2 sn gösterir; bir şeyi bekletmez. */
+export function useTamam() {
+  const [tamam, setTamam] = useState(false);
+  useEffect(() => {
+    if (!tamam) return;
+    const zaman = setTimeout(() => setTamam(false), 2000);
+    return () => clearTimeout(zaman);
+  }, [tamam]);
+  return [tamam, setTamam] as const;
 }
 
 export function Yukleniyor({ children = "Yükleniyor…" }: { children?: ReactNode }) {
