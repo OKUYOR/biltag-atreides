@@ -1,0 +1,279 @@
+"""Yerlesim: parcalar, okuma sirasi, sutunlar, bolunen soru (PDF metin katmaniyla; OCR gerekmez)."""
+
+from __future__ import annotations
+
+import cv2
+import numpy as np
+import pytest
+
+from app.girdi.pdf import pdf_sayfalari
+from app.girdi.tipler import HamSayfa, Kutu, MetinSatiri, OkumaSonucu
+from app.girdi.yerlesim import sayfalari_coz
+from app.semalar import Sayfa
+
+from .denetimler import her_iz_bir_parcada, ustuste_binmez
+from .ornek_kagit import (
+    AYIRICI_X_MM,
+    CEVIZ_SORUSU,
+    RESIM_KUTUSU_MM,
+    SayfaTasarimi,
+    Yazi,
+    ceviz_sayfasi,
+    iki_sutunlu_sayfa,
+    metinli_pdf,
+    sayfa_bolunen_sayfalar,
+    yan_resimli_sayfa,
+)
+
+
+def _coz(tasarimlar: list[SayfaTasarimi]) -> tuple[OkumaSonucu, list[HamSayfa]]:
+    sayfalar = [
+        HamSayfa(s.no, s.goruntu, s.dpi, s.satirlar or [], "pdf_metin")
+        for s in pdf_sayfalari(metinli_pdf(tasarimlar))
+    ]
+    return sayfalari_coz(sayfalar), sayfalar
+
+
+def _soru_parcalari(sonuc: OkumaSonucu):
+    return [p for s in sonuc.sayfalar for p in s.parcalar if p.tur == "soru"]
+
+
+def _ortak_denetimler(sonuc: OkumaSonucu, sayfalar: list[HamSayfa]) -> None:
+    for sayfa, ham in zip(sonuc.sayfalar, sayfalar, strict=True):
+        ustuste_binmez(sayfa)
+        her_iz_bir_parcada(sayfa, ham.goruntu, ham.dpi)
+        for p in sayfa.parcalar:
+            assert 0 <= p.x_mm and p.x_mm + p.genislik_mm <= sayfa.genislik_mm + 0.01
+            assert 0 <= p.y_mm and p.y_mm + p.yukseklik_mm <= sayfa.yukseklik_mm + 0.01
+            if p.tur == "soru":
+                assert p.ozgun_punto and p.ozgun_punto > 0 and p.soru_sira is not None
+                assert not p.sabit
+            else:
+                assert p.soru_sira is None and p.ozgun_punto is None
+
+
+# --- Tek soru -----------------------------------------------------------------------------
+
+
+def test_ceviz_sorusu_metni_etiketi_ve_parcalari():
+    sonuc, sayfalar = _coz([ceviz_sayfasi()])
+    _ortak_denetimler(sonuc, sayfalar)
+    assert len(sonuc.sorular) == 1
+    soru = sonuc.sorular[0]
+    assert soru.etiket == "1."
+    assert soru.asil_metin == CEVIZ_SORUSU.removeprefix("1. ")
+    assert soru.siklar is None and soru.elle_kontrol is False
+
+    sorular = _soru_parcalari(sonuc)
+    assert len(sorular) == 1
+    # Iki satirlik soru metni tek parca; ad satiri soru degil (koru).
+    assert 10 < sorular[0].yukseklik_mm < 13
+    assert sorular[0].y_mm > 35
+    assert sorular[0].ozgun_punto == pytest.approx(12, abs=1)
+    ad_satiri = [p for p in sonuc.sayfalar[0].parcalar if p.y_mm < 25]
+    assert ad_satiri and all(p.tur == "koru" for p in ad_satiri)
+
+
+def test_ad_soyad_satiri_soru_metnine_girmez():
+    tasarim = SayfaTasarimi(
+        yazilar=[
+            Yazi(20, 15, "Ad Soyad: ...................", 11),
+            Yazi(20, 22, "Okul: ....................", 11),
+            Yazi(20, 40, "1. Ali'nin 5 elması vardı.", 12),
+            Yazi(25.5, 46.5, "Sınıf: 3", 12),
+            Yazi(20, 70, "2. 7 ile 8'in toplamı kaçtır?", 12),
+        ]
+    )
+    sonuc, sayfalar = _coz([tasarim])
+    _ortak_denetimler(sonuc, sayfalar)
+    assert [s.asil_metin for s in sonuc.sorular] == ["Ali'nin 5 elması vardı.", "7 ile 8'in toplamı kaçtır?"]
+
+
+def test_siklar_ayri_alinir_ve_koru_kalir():
+    tasarim = SayfaTasarimi(
+        yazilar=[
+            Yazi(20, 40, "1. 12 ile 15'in toplamı kaçtır?", 12),
+            Yazi(25.5, 50, "A) 25", 12),
+            Yazi(60, 50, "B) 27", 12),
+            Yazi(95, 50, "C) 30", 12),
+        ]
+    )
+    sonuc, sayfalar = _coz([tasarim])
+    _ortak_denetimler(sonuc, sayfalar)
+    soru = sonuc.sorular[0]
+    assert soru.asil_metin == "12 ile 15'in toplamı kaçtır?"
+    assert soru.siklar == ["A) 25", "B) 27", "C) 30"]
+    sik_parcalari = [p for p in sonuc.sayfalar[0].parcalar if p.y_mm > 48]
+    assert sik_parcalari and all(p.tur == "koru" for p in sik_parcalari)
+
+
+def test_kesirli_soru_elle_kontrole_duser():
+    tasarim = SayfaTasarimi(yazilar=[Yazi(20, 40, "1. 3/4 ile 1/4'ün toplamı kaçtır?", 12)])
+    sonuc, _ = _coz([tasarim])
+    assert sonuc.sorular[0].elle_kontrol is True
+
+
+def test_soru_bulunamazsa_bos_liste():
+    tasarim = SayfaTasarimi(yazilar=[Yazi(20, 40, "Aşağıdaki işlemleri yapınız", 12)])
+    sonuc, sayfalar = _coz([tasarim])
+    _ortak_denetimler(sonuc, sayfalar)
+    assert sonuc.sorular == []
+    assert all(p.tur == "koru" for p in sonuc.sayfalar[0].parcalar)
+
+
+# --- Yan resim ----------------------------------------------------------------------------
+
+
+def test_yaninda_resim_olan_soruda_resim_koru_kalir():
+    sonuc, sayfalar = _coz([yan_resimli_sayfa()])
+    _ortak_denetimler(sonuc, sayfalar)
+    assert [s.etiket for s in sonuc.sorular] == ["1.", "2."]
+    assert sonuc.sorular[0].asil_metin == "Yandaki şekilde kaç tane üçgen vardır?"
+
+    rx, ry, rg, rh = RESIM_KUTUSU_MM
+    parcalar = sonuc.sayfalar[0].parcalar
+    # Resmin ortasini iceren parca koru ve resmin tamamini kapsar.
+    resim = [p for p in parcalar if p.x_mm <= rx + rg / 2 <= p.x_mm + p.genislik_mm and p.y_mm <= ry + rh / 2 <= p.y_mm + p.yukseklik_mm]
+    assert len(resim) == 1 and resim[0].tur == "koru"
+    assert resim[0].x_mm <= rx + 0.2 and resim[0].x_mm + resim[0].genislik_mm >= rx + rg - 0.2
+
+    soru1 = [p for p in parcalar if p.tur == "soru" and p.soru_sira == 1]
+    assert len(soru1) == 1
+    sag = soru1[0].x_mm + soru1[0].genislik_mm
+    # Soru parcasi metnin sonundan resme dogru genisler ama resme girmez.
+    metin_sonu = max(
+        s.kutu.x1 for s in sayfalar[0].satirlar if 38 * 300 / 25.4 < s.kutu.y0 < 55 * 300 / 25.4
+    ) * 25.4 / 300
+    assert metin_sonu + 1 < sag <= rx
+
+
+# --- Iki sutun ----------------------------------------------------------------------------
+
+
+def test_iki_sutunlu_sayfada_sorular_ve_parcalar_dogru_sirada():
+    sonuc, sayfalar = _coz([iki_sutunlu_sayfa()])
+    _ortak_denetimler(sonuc, sayfalar)
+    sayfa = sonuc.sayfalar[0]
+
+    assert [s.etiket for s in sonuc.sorular] == ["1.", "2.", "3.", "4."]
+    assert sonuc.sorular[0].asil_metin == "Bir sınıfta 12 kız ve 15 erkek öğrenci vardır. Sınıfta toplam kaç öğrenci vardır?"
+    assert sonuc.sorular[0].siklar == ["A) 25", "B) 27", "C) 30"]
+    assert sonuc.sorular[3].asil_metin == "Elif'in 20 lirası vardı. 7 lira harcadı. Kaç lirası kaldı?"
+
+    # Uzun ayirma cizgisi atildi; hicbir parcaya girmez.
+    assert len(sayfa.atilan_cizgiler) == 1
+    cizgi = sayfa.atilan_cizgiler[0]
+    assert cizgi.x0 <= AYIRICI_X_MM <= cizgi.x1 and cizgi.y1 - cizgi.y0 > 200
+
+    # Okuma sirasi: sutun bolgesinde once sol sutunun butun parcalari, sonra sagin.
+    sutunlar = [p for p in sayfa.parcalar if 35 < p.y_mm < 270]
+    taraflar = ["sol" if p.x_mm + p.genislik_mm <= AYIRICI_X_MM else "sag" for p in sutunlar]
+    assert all(p.x_mm >= AYIRICI_X_MM for p, t in zip(sutunlar, taraflar) if t == "sag")
+    ilk_sag = taraflar.index("sag")
+    assert "sol" not in taraflar[ilk_sag:]
+    for tarafa_ait in ("sol", "sag"):
+        ys = [p.y_mm for p, t in zip(sutunlar, taraflar) if t == tarafa_ait]
+        assert ys == sorted(ys)
+    # Ust bilgi once, sabit sayfa numarasi en sonda.
+    assert sayfa.parcalar[0].y_mm < 15
+    assert sayfa.parcalar[-1].sabit and sayfa.parcalar[-1].y_mm > 280
+    assert [p.sabit for p in sayfa.parcalar].count(True) == 1
+
+    assert [p.soru_sira for p in sayfa.parcalar if p.tur == "soru"] == [1, 2, 2, 3, 4]
+
+
+def test_sutun_degisiminde_bolunen_soru_ayni_soruya_iki_parca_verir():
+    sonuc, sayfalar = _coz([iki_sutunlu_sayfa()])
+    _ortak_denetimler(sonuc, sayfalar)
+    soru2 = next(s for s in sonuc.sorular if s.etiket == "2.")
+    assert soru2.asil_metin == "Ayşe 36 sayfalık kitabının 14 sayfasını okudu. Geriye okuyacağı sayfa sayısı kaçtır?"
+    assert soru2.elle_kontrol is False
+    parcalar = [p for p in sonuc.sayfalar[0].parcalar if p.tur == "soru" and p.soru_sira == soru2.sira]
+    assert len(parcalar) == 2
+    ilk, ikinci = parcalar
+    # Listede ilk gelen sol sutunun dibindeki parcadir (yeni metin oraya yazilir).
+    assert ilk.x_mm + ilk.genislik_mm <= AYIRICI_X_MM and ilk.y_mm > 240
+    assert ikinci.x_mm >= AYIRICI_X_MM and ikinci.y_mm < 45
+    assert ilk.ozgun_punto == ikinci.ozgun_punto
+
+
+def test_sayfa_degisiminde_bolunen_soru_ayni_soruya_iki_parca_verir():
+    sonuc, sayfalar = _coz(sayfa_bolunen_sayfalar())
+    _ortak_denetimler(sonuc, sayfalar)
+    assert [s.etiket for s in sonuc.sorular] == ["1.", "2."]
+    assert sonuc.sorular[0].asil_metin == (
+        "Bir manav sabah 48 kilogram elma getirdi. Öğlene kadar 15 kilogramını sattığına göre "
+        "geriye kaç kilogram elma kalmıştır?"
+    )
+    bir = [p for p in sonuc.sayfalar[0].parcalar if p.tur == "soru"]
+    iki = [p for p in sonuc.sayfalar[1].parcalar if p.tur == "soru"]
+    assert [p.soru_sira for p in bir] == [1]
+    assert [p.soru_sira for p in iki] == [1, 2]
+    # Sayfa numaralari sabit ve soru metnine girmez.
+    for sayfa in sonuc.sayfalar:
+        assert sayfa.parcalar[-1].sabit
+
+
+def test_cumle_biterse_sonraki_sutuna_tasinmaz():
+    """Sol sutun "?" ile bitiyorsa sagin ilk satiri o soruya eklenmez (emin degiliz: koru)."""
+    tasarim = iki_sutunlu_sayfa()
+    tasarim.yazilar[9] = Yazi(19.5, 250.5, "sayfasını okudu. Kaç sayfa kaldı?", 11)
+    sonuc, sayfalar = _coz([tasarim])
+    _ortak_denetimler(sonuc, sayfalar)
+    soru2 = next(s for s in sonuc.sorular if s.etiket == "2.")
+    assert soru2.asil_metin.endswith("Kaç sayfa kaldı?")
+    parcalar = [p for p in sonuc.sayfalar[0].parcalar if p.tur == "soru" and p.soru_sira == soru2.sira]
+    assert len(parcalar) == 1
+
+
+def test_parcalar_sozlesmeye_uyar():
+    sonuc, _ = _coz([iki_sutunlu_sayfa()])
+    for s in sonuc.sayfalar:
+        parcalar = []
+        for i, p in enumerate(s.parcalar, start=1):
+            d = {"id": f"p{i}", "tur": p.tur, "x_mm": p.x_mm, "y_mm": p.y_mm, "genislik_mm": p.genislik_mm,
+                 "yukseklik_mm": p.yukseklik_mm, "sabit": p.sabit}
+            if p.tur == "soru":
+                d.update(soru_id=f"s{p.soru_sira}", ozgun_punto=p.ozgun_punto)
+            parcalar.append(d)
+        Sayfa.model_validate(
+            {"no": s.no, "genislik_mm": s.genislik_mm, "yukseklik_mm": s.yukseklik_mm, "gorsel": "/x", "parcalar": parcalar}
+        )
+
+
+# --- Yazi tipi gerektirmeyen yedek test (CI'da yazi tipi yoksa da kosar) --------------------
+
+
+def test_cizilmis_sayfada_parcalar_ustuste_binmez_ve_izleri_kapsar():
+    """OpenCV'nin kendi yazi tipiyle cizilen sayfa; metin yerleri elle verilir."""
+    dpi = 300
+    goruntu = np.full((3508, 2480), 255, np.uint8)
+    satirlar: list[MetinSatiri] = []
+
+    def yaz(metin: str, x: int, y: int) -> None:
+        (g, h), taban = cv2.getTextSize(metin, cv2.FONT_HERSHEY_SIMPLEX, 1.6, 3)
+        cv2.putText(goruntu, metin, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 1.6, 0, 3, cv2.LINE_AA)
+        satirlar.append(MetinSatiri(metin, Kutu(x, y - h - 4, x + g, y + taban + 2)))
+
+    yaz("Ad Soyad: ..........", 200, 200)
+    yaz("1. Ali has 48 nuts and gives 15", 200, 500)
+    yaz("to his brother. How many are left?", 260, 570)
+    cv2.rectangle(goruntu, (1700, 430), (2250, 800), 60, -1)  # yan resim
+    yaz("2. What is 7 plus 8?", 200, 1100)
+    yaz("A) 13", 260, 1200)
+    yaz("B) 15", 700, 1200)
+    sonuc = sayfalari_coz([HamSayfa(1, goruntu, dpi, satirlar, "ocr")])
+    sayfa = sonuc.sayfalar[0]
+    ustuste_binmez(sayfa)
+    her_iz_bir_parcada(sayfa, goruntu, dpi)
+    assert [s.asil_metin for s in sonuc.sorular] == [
+        "Ali has 48 nuts and gives 15 to his brother. How many are left?",
+        "What is 7 plus 8?",
+    ]
+    assert sonuc.sorular[1].siklar == ["A) 13", "B) 15"]
+    px = dpi / 25.4
+    resim = [p for p in sayfa.parcalar if p.x_mm * px <= 1975 <= (p.x_mm + p.genislik_mm) * px and p.y_mm * px <= 615 <= (p.y_mm + p.yukseklik_mm) * px]
+    assert len(resim) == 1 and resim[0].tur == "koru"
+    assert resim[0].x_mm * px <= 1700.5 and (resim[0].x_mm + resim[0].genislik_mm) * px >= 2250.5
+    soru1 = [p for p in sayfa.parcalar if p.soru_sira == 1]
+    assert len(soru1) == 1 and (soru1[0].x_mm + soru1[0].genislik_mm) * dpi / 25.4 <= 1700
