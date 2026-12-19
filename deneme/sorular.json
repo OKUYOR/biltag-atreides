@@ -1,0 +1,162 @@
+[
+  {
+    "id": "s01",
+    "sinif": 3,
+    "metin": "Bir manavda 64 kilogram elma vardı. Gün içinde 27 kilogramı satıldığına göre manavda kaç kilogram elma kalmıştır?",
+    "siklar": null,
+    "islem": "64 - 27",
+    "cevap": "37"
+  },
+  {
+    "id": "s02",
+    "sinif": 3,
+    "metin": "Zeynep'in kumbarasında 125 lira vardı. Annesi kumbaraya 48 lira daha attığına göre kumbarada kaç lira olmuştur?",
+    "siklar": null,
+    "islem": "125 + 48",
+    "cevap": "173"
+  },
+  {
+    "id": "s03",
+    "sinif": 3,
+    "metin": "Elif her gün en az 12 sayfa kitap okuyor. Elif 7 günde en az kaç sayfa kitap okur?",
+    "siklar": null,
+    "islem": "12 * 7",
+    "cevap": "84"
+  },
+  {
+    "id": "s04",
+    "sinif": 3,
+    "metin": "Bir çiftlikte 156 tavuk ve tavuklardan 38 fazla ördek vardır. Çiftlikte kaç ördek vardır?",
+    "siklar": null,
+    "islem": "156 + 38",
+    "cevap": "194"
+  },
+  {
+    "id": "s05",
+    "sinif": 3,
+    "metin": "Bir otobüste 42 yolcu vardı. İlk durakta 13 yolcu indiğine göre otobüste kaç yolcu kalmıştır?",
+    "siklar": null,
+    "islem": "42 - 13",
+    "cevap": "29"
+  },
+  {
+    "id": "s06",
+    "sinif": 3,
+    "metin": "Bir kutuda 24 kalem vardır. Öğretmen 6 kutu kalem aldığına göre toplam kaç kalem almıştır?",
+    "siklar": null,
+    "islem": "24 * 6",
+    "cevap": "144"
+  },
+  {
+    "id": "s07",
+    "sinif": 3,
+    "metin": "Sınıfta 28 öğrenci vardır. Can hariç bütün öğrenciler şiir okumuştur. Kaç öğrenci şiir okumuştur?",
+    "siklar": null,
+    "islem": "28 - 1",
+    "cevap": "27"
+  },
+  {
+    "id": "s08",
+    "sinif": 3,
+    "metin": "Bir fırıncı 96 simidi 8 tepsiye eşit olarak dizmiştir. Her tepside kaç simit vardır?",
+    "siklar": null,
+    "islem": "96 / 8",
+    "cevap": "12"
+  },
+  {
+    "id": "s09",
+    "sinif": 3,
+    "metin": "Can'ın 50 bilyesi vardı. Ahmet'e 12, Mert'e 9 bilye verdiğine göre Can'ın kaç bilyesi kalmıştır?",
+    "siklar": null,
+    "islem": "50 - (12 + 9)",
+    "cevap": "29"
+  },
+  {
+    "id": "s10",
+    "sinif": 4,
+    "metin": "Bir defter 7,5 liradır. Selin 4 defter aldığına göre kaç lira ödemiştir?",
+    "siklar": null,
+    "islem": "7,5 * 4",
+    "cevap": "30"
+  },
+  {
+    "id": "s11",
+    "sinif": 3,
+    "metin": "Bir asansöre en fazla 8 kişi binebilir. 3 asansöre aynı anda en fazla kaç kişi binebilir?",
+    "siklar": null,
+    "islem": "8 * 3",
+    "cevap": "24"
+  },
+  {
+    "id": "s12",
+    "sinif": 3,
+    "metin": "Bir kitap 240 sayfadır. Deniz kitabın 95 sayfasını okuduğuna göre okuması gereken kaç sayfa kalmıştır?",
+    "siklar": null,
+    "islem": "240 - 95",
+    "cevap": "145"
+  },
+  {
+    "id": "s13",
+    "sinif": 3,
+    "metin": "Bir havuzda 85 litre su vardı. Havuza 35 litre su eklendiğine göre havuzda kaç litre su olmuştur?",
+    "siklar": null,
+    "islem": "85 + 35",
+    "cevap": "120"
+  },
+  {
+    "id": "s14",
+    "sinif": 3,
+    "metin": "Bir bahçede 7 sıra ağaç vardır. Her sırada 9 ağaç olduğuna göre bahçede kaç ağaç vardır?",
+    "siklar": ["16", "54", "63", "72"],
+    "islem": "7 * 9",
+    "cevap": "63"
+  },
+  {
+    "id": "s15",
+    "sinif": 3,
+    "metin": "Bir sepetteki 45 yumurtanın 9 tanesi kırık değildir. Sepette kaç kırık yumurta vardır?",
+    "siklar": null,
+    "islem": "45 - 9",
+    "cevap": "36"
+  },
+  {
+    "id": "s16",
+    "sinif": 4,
+    "metin": "Bir sınıftaki 32 öğrencinin yalnızca 5'i gözlük takmaktadır. Sınıfta gözlük takmayan kaç öğrenci vardır?",
+    "siklar": ["25", "27", "29", "37"],
+    "islem": "32 - 5",
+    "cevap": "27"
+  },
+  {
+    "id": "s17",
+    "sinif": 3,
+    "metin": "Bir çiçekçide 18 gül ve 27 papatya vardır. Çiçekçide toplam kaç çiçek vardır?",
+    "siklar": ["9", "35", "45", "55"],
+    "islem": "18 + 27",
+    "cevap": "45"
+  },
+  {
+    "id": "s18",
+    "sinif": 4,
+    "metin": "Bir kırtasiyeci her birinde 12 kalem olan 15 paket kalem aldı. Bu kalemlerin 60 tanesini sattığına göre kırtasiyecide kaç kalem kalmıştır?",
+    "siklar": null,
+    "islem": "15 * 12 - 60",
+    "cevap": "120"
+  },
+  {
+    "id": "s19",
+    "sinif": 4,
+    "metin": "Bir tiyatro salonunda 18 sıra ve her sırada 14 koltuk vardır. Salonda kaç koltuk vardır?",
+    "siklar": null,
+    "islem": "18 * 14",
+    "cevap": "252"
+  },
+  {
+    "id": "s20",
+    "sinif": 3,
+    "metin": "Bir kütüphanede 230 kitap vardı. Kütüphaneye 45 yeni kitap bağışlandığına göre kütüphanede kaç kitap olmuştur?",
+    "siklar": null,
+    "islem": "230 + 45",
+    "cevap": "275"
+  }
+]
