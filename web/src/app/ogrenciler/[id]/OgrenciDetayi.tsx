@@ -133,30 +133,32 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
             <p className="min-w-0 text-[13px] wrap-anywhere">
               <span>{bep.dosya_adi}</span> · {boyutYaz(bep.boyut)} · <span className="text-ikincil">{TARIH.format(new Date(bep.yukleme))}</span>
             </p>
-            {/\.pdf$/i.test(bep.dosya_adi) && (
-              <button
-                type="button"
-                disabled={mesgul}
-                onClick={() => {
-                  // Sekme tıklama anında açılır; istek bittikten sonra açılsaydı açılır pencere engellenirdi.
-                  const sekme = window.open("", "_blank");
-                  void yap(async (api) => {
-                    if (!sekme) throw new Error("Yeni sekme açılamadı. Belgeyi indirerek açabilirsiniz.");
-                    sekme.opener = null;
-                    try {
-                      pdfGoster(sekme, await api.bepIndir(id));
-                    } catch (h) {
-                      sekme.close();
-                      throw h;
-                    }
-                  });
-                }}
-                className={BAGLANTI}
-              >
-                Görüntüle
-              </button>
-            )}
-            <button type="button" disabled={mesgul} onClick={() => void yap(async (api) => dosyaIndir(await api.bepIndir(id), bep.dosya_adi))} className={BAGLANTI}>İndir</button>
+            <span className="flex gap-3">
+              {/\.pdf$/i.test(bep.dosya_adi) && (
+                <button
+                  type="button"
+                  disabled={mesgul}
+                  onClick={() => {
+                    // Sekme tıklama anında açılır; istek bittikten sonra açılsaydı açılır pencere engellenirdi.
+                    const sekme = window.open("", "_blank");
+                    void yap(async (api) => {
+                      if (!sekme) throw new Error("Yeni sekme açılamadı. Belgeyi indirerek açabilirsiniz.");
+                      sekme.opener = null;
+                      try {
+                        pdfGoster(sekme, await api.bepIndir(id));
+                      } catch (h) {
+                        sekme.close();
+                        throw h;
+                      }
+                    });
+                  }}
+                  className={BAGLANTI}
+                >
+                  Görüntüle
+                </button>
+              )}
+              <button type="button" disabled={mesgul} onClick={() => void yap(async (api) => dosyaIndir(await api.bepIndir(id), bep.dosya_adi))} className={BAGLANTI}>İndir</button>
+            </span>
           </>
         )}
         <label className={`${dugmeSinifi("yan", "kucuk")} has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil`}>
