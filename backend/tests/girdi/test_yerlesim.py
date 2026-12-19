@@ -277,3 +277,24 @@ def test_cizilmis_sayfada_parcalar_ustuste_binmez_ve_izleri_kapsar():
     assert resim[0].x_mm * px <= 1700.5 and (resim[0].x_mm + resim[0].genislik_mm) * px >= 2250.5
     soru1 = [p for p in sayfa.parcalar if p.soru_sira == 1]
     assert len(soru1) == 1 and (soru1[0].x_mm + soru1[0].genislik_mm) * dpi / 25.4 <= 1700
+
+
+def test_onculler_soru_metninde_sirasiyla_kalir():
+    tasarim = SayfaTasarimi(
+        yazilar=[
+            Yazi(20, 40, "1. Ali'nin yaşı ile ilgili:", 12),
+            Yazi(25.5, 46.5, "I. 8'den büyüktür.", 12),
+            Yazi(25.5, 53, "II. Çift sayıdır.", 12),
+            Yazi(25.5, 59.5, "III. 10'dan küçüktür.", 12),
+            Yazi(25.5, 66, "ifadelerinden hangileri doğrudur?", 12),
+            Yazi(25.5, 76, "A) Yalnız I", 12),
+            Yazi(70, 76, "B) I ve II", 12),
+        ]
+    )
+    sonuc, _ = _coz([tasarim])
+    soru = sonuc.sorular[0]
+    assert soru.asil_metin == (
+        "Ali'nin yaşı ile ilgili: I. 8'den büyüktür. II. Çift sayıdır. III. 10'dan küçüktür. "
+        "ifadelerinden hangileri doğrudur?"
+    )
+    assert soru.siklar == ["A) Yalnız I", "B) I ve II"]

@@ -172,3 +172,35 @@ def test_otomatik_numara_etiketleri_sirayla():
     numaralama = belge.Numaralama(d)
     etiketler = [numaralama.etiket(p) for p in belge.paragraflar(d)]
     assert [e for e in etiketler if e] == ["1.", "2.", "3."]
+
+
+# --- Cevabı hesaplanamayan soru --------------------------------------------------------------
+
+
+def test_onculler_soruya_sirasiyla_katilir_ve_cevap_hesaplanamaz(ogretmen_istemci):
+    d = kagidi_kur()
+    for metin in ("5. Ali'nin yaşı ile ilgili:", "I. 8'den büyüktür.", "II. Çift sayıdır.",
+                  "III. 10'dan küçüktür.", "ifadelerinden hangileri doğrudur?", "A) Yalnız I  B) I ve II"):
+        d.add_paragraph(metin)
+    govde = yukle(ogretmen_istemci, bayta(d)).json()
+    son = govde["sorular"][-1]
+    assert son["asil_metin"] == (
+        "Ali'nin yaşı ile ilgili: I. 8'den büyüktür. II. Çift sayıdır. III. 10'dan küçüktür. "
+        "ifadelerinden hangileri doğrudur?"
+    )
+    assert son["siklar"] == ["A) Yalnız I", "B) I ve II"]
+    assert son["cevap_hesaplanamaz"] is True
+    assert son["atla"] is False
+    assert not any(s["cevap_hesaplanamaz"] for s in govde["sorular"][:-1])
+
+
+def test_grafikli_soru_cevap_hesaplanamaz_ve_metin_duzelince_guncellenir(ogretmen_istemci):
+    d = kagidi_kur()
+    d.add_paragraph("5. Grafiğe göre en çok satılan ay hangisidir?")
+    govde = yukle(ogretmen_istemci, bayta(d)).json()
+    assert govde["sorular"][-1]["cevap_hesaplanamaz"] is True
+    istek = {"sorular": [{"id": s["id"], "asil_metin": s["asil_metin"], "atla": s["atla"]} for s in govde["sorular"]]}
+    istek["sorular"][-1]["asil_metin"] = "Ocakta 125, şubatta 200 simit satıldı. Toplam kaç simit satıldı?"
+    yanit = ogretmen_istemci.put(f"/api/v1/kagitlar/{govde['kagit']['id']}/sorular", json=istek)
+    assert yanit.status_code == 200, yanit.text
+    assert yanit.json()["sorular"][-1]["cevap_hesaplanamaz"] is False
