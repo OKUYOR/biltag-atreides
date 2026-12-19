@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import inspect, text
@@ -76,7 +76,7 @@ def _tam_kurulum(db: Session) -> dict[str, object]:
     kagit = Kagit(ogretmen_id=ogretmen.id, baslik="Çıkarma Problemleri", sinif=3, kaynak="fotograf")
     db.add_all([bep, kagit])
     db.flush()
-    soru = Soru(kagit_id=kagit.id, sira=1, asil_metin="48 cevizden 15'i verildi. Kaç kaldı?")
+    soru = Soru(kagit_id=kagit.id, sira=1, etiket="1.", asil_metin="48 cevizden 15'i verildi. Kaç kaldı?")
     db.add(soru)
     db.flush()
     uk = UyarlanmisKagit(kagit_id=kagit.id, ogrenci_id=ogrenci.id, isaret_no=1, ayarlar=AYARLAR_KOPYASI)
@@ -85,7 +85,7 @@ def _tam_kurulum(db: Session) -> dict[str, object]:
     us = UyarlanmisSoru(uyarlanmis_kagit_id=uk.id, soru_id=soru.id, metin="Kaç cevizi kaldı?", durum="gecti")
     db.add(us)
     db.flush()
-    isaret = CozumIsareti(uyarlanmis_soru_id=us.id, kutu="dolu", sonuc="dogru")
+    isaret = CozumIsareti(uyarlanmis_soru_id=us.id, sonuc="dogru")
     oturum = Oturum(
         ogretmen_id=ogretmen.id,
         jeton_ozeti="a" * 64,
@@ -183,12 +183,12 @@ def test_jeton_ozeti_benzersiz(db):
 
 def test_soru_sirasi_kagit_icinde_benzersiz(db):
     kurulum = _tam_kurulum(db)
-    db.add(Soru(kagit_id=kurulum["kagit"].id, sira=1, asil_metin="Aynı sıra"))
+    db.add(Soru(kagit_id=kurulum["kagit"].id, sira=1, etiket="1.", asil_metin="Aynı sıra"))
     with pytest.raises(IntegrityError):
         db.commit()
     db.rollback()
     # Başka sıra numarası sorunsuz eklenir.
-    db.add(Soru(kagit_id=kurulum["kagit"].id, sira=2, asil_metin="İkinci soru"))
+    db.add(Soru(kagit_id=kurulum["kagit"].id, sira=2, etiket="2.", asil_metin="İkinci soru"))
     db.commit()
 
 
@@ -213,7 +213,7 @@ def test_ogrenci_basina_tek_bep_belgesi(db):
 def test_uyarlanmis_soru_basina_tek_cozum_isareti(db):
     _tam_kurulum(db)
     us_id = db.execute(text("SELECT id FROM uyarlanmis_sorular")).scalar_one()
-    db.add(CozumIsareti(uyarlanmis_soru_id=us_id, kutu="bos"))
+    db.add(CozumIsareti(uyarlanmis_soru_id=us_id, sonuc="bos"))
     with pytest.raises(IntegrityError):
         db.commit()
 
@@ -228,7 +228,6 @@ def test_uyarlanmis_soru_basina_tek_cozum_isareti(db):
         ("ogrenci_ayarlari", "profil", "disleksi"),
         ("uyarlanmis_kagitlar", "durum", "bitti"),
         ("uyarlanmis_sorular", "durum", "belirsiz"),
-        ("cozum_isaretleri", "kutu", "yari"),
         ("cozum_isaretleri", "sonuc", "belki"),
         ("api_kayitlari", "amac", "sohbet"),
     ],
@@ -239,10 +238,76 @@ def test_secenek_disi_deger_reddedilir(db, tablo, alan, deger):
         db.execute(text(f"UPDATE {tablo} SET {alan} = :d"), {"d": deger})
 
 
-def test_cozum_isareti_sonucu_bos_olabilir(db):
+def test_cozum_isaretinde_kutu_yok_sonuc_zorunlu(motor, db):
+    # K16 ile boş/dolu algılama kalktı; yalnızca öğretmenin işareti tutulur.
+    sutunlar = {s["name"]: s for s in inspect(motor).get_columns("cozum_isaretleri")}
+    assert set(sutunlar) == {"id", "uyarlanmis_soru_id", "sonuc"}
+    assert sutunlar["sonuc"]["nullable"] is False
     _tam_kurulum(db)
-    db.execute(text("UPDATE cozum_isaretleri SET sonuc = NULL"))
+    with pytest.raises(IntegrityError):
+        db.execute(text("UPDATE cozum_isaretleri SET sonuc = NULL"))
+
+
+@pytest.mark.parametrize("sonuc", ["dogru", "yanlis", "bos"])
+def test_cozum_isareti_sonuc_secenekleri(db, sonuc):
+    _tam_kurulum(db)
+    db.execute(text("UPDATE cozum_isaretleri SET sonuc = :s"), {"s": sonuc})
     db.commit()
+
+
+def test_kagit_ozgun_alanlari(motor, db):
+    sutunlar = {s["name"]: s for s in inspect(motor).get_columns("kagitlar")}
+    for ad in ("sayfalar", "ozgun_yol", "ozgun_silinme"):
+        assert sutunlar[ad]["nullable"] is True, ad
+    # Varsayılan: Word kaynaklı veya özgünü silinmiş kâğıt gibi boş.
+    kurulum = _tam_kurulum(db)
+    db.expire_all()
+    kagit = db.get(Kagit, kurulum["kagit"].id)
+    assert kagit.sayfalar is None and kagit.ozgun_yol is None and kagit.ozgun_silinme is None
+
+    sayfalar = [{"no": 1, "parcalar": [{"id": "p1", "tur": "koru", "x_mm": 0, "y_mm": 0}]}]
+    silinme = datetime(2026, 12, 20, 13, 5, tzinfo=timezone(timedelta(hours=3)))
+    kagit.sayfalar = sayfalar
+    kagit.ozgun_yol = "ozgun/kagit.enc"
+    kagit.ozgun_silinme = silinme
+    db.commit()
+    db.expire_all()
+    okunan = db.get(Kagit, kagit.id)
+    assert okunan.sayfalar == sayfalar
+    assert okunan.ozgun_yol == "ozgun/kagit.enc"
+    assert okunan.ozgun_silinme == silinme
+    assert okunan.ozgun_silinme.utcoffset() == timedelta(0)
+
+
+def test_soru_etiket_atla_ve_bos_islem(motor, db):
+    sutunlar = {s["name"]: s for s in inspect(motor).get_columns("sorular")}
+    assert sutunlar["etiket"]["nullable"] is False
+    assert sutunlar["atla"]["nullable"] is False
+    assert sutunlar["asil_islem"]["nullable"] is True
+    assert sutunlar["asil_cevap"]["nullable"] is True
+
+    kurulum = _tam_kurulum(db)
+    db.execute(
+        text("INSERT INTO sorular (id, kagit_id, sira, etiket, asil_metin) VALUES (:i, :k, 2, '2.', 'Şekil')"),
+        {"i": "soru-2", "k": kurulum["kagit"].id},
+    )
+    satir = db.execute(text("SELECT etiket, atla, asil_islem, asil_cevap FROM sorular WHERE id = 'soru-2'")).one()
+    assert tuple(satir) == ("2.", 0, None, None)
+
+    db.expire_all()
+    soru = db.get(Soru, kurulum["soru"].id)
+    assert soru.etiket == "1." and soru.atla is False
+    soru.atla = True
+    db.commit()
+    db.expire_all()
+    assert db.get(Soru, kurulum["soru"].id).atla is True
+
+
+def test_soru_etiketi_zorunlu(db):
+    kurulum = _tam_kurulum(db)
+    db.add(Soru(kagit_id=kurulum["kagit"].id, sira=3, asil_metin="Etiketsiz"))
+    with pytest.raises(IntegrityError):
+        db.commit()
 
 
 OGRENCIYE_BAGLI = ("ogrenci_ayarlari", "bep_belgeleri", "uyarlanmis_kagitlar", "uyarlanmis_sorular", "cozum_isaretleri")

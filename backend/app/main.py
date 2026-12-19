@@ -34,6 +34,7 @@ _HTTP_HATALARI: dict[int, tuple[str, str]] = {
     404: ("BULUNAMADI", "Aradığınız kayıt bulunamadı."),
     405: ("YONTEM_GECERSIZ", "Bu adres bu yöntemle kullanılamaz."),
     409: ("CAKISMA", "Bu işlem şu anda yapılamaz."),
+    410: ("OZGUN_SILINDI", "Özgün dosyanın saklama süresi dolduğu için silindi. Kâğıdı yeniden yükleyin."),
     413: ("DOSYA_BUYUK", "Dosya çok büyük."),
     415: ("DOSYA_TURU", "Dosya türü desteklenmiyor."),
     422: ("GECERSIZ_ALAN", "Gönderilen bilgilerde geçersiz alan var."),

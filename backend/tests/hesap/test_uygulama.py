@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 import app.main as ana_modul
 import app.routers as router_paketi
+from app.ayarlar import Ayarlar, ayarlari_oku
 from app.db import db_oturumu
 from app.main import uygulama_olustur
 from app.semalar import ApiHatasi
@@ -70,6 +71,10 @@ def _gecici_router() -> APIRouter:
     def api_hatasi() -> dict:
         raise ApiHatasi(409, "UYARLANIYOR", "Uyarlama sürüyor.")
 
+    @router.get("/silindi")
+    def silindi() -> dict:
+        raise HTTPException(status_code=410)
+
     @router.get("/beklenmeyen")
     def beklenmeyen() -> dict:
         raise RuntimeError("gizli-ayrinti-parola123")
@@ -104,6 +109,54 @@ def test_api_hatasi_ortak_bicimde(gecici_istemci):
     yanit = gecici_istemci.get("/api/v1/gecici/api-hatasi")
     _hata_bicimi(yanit, 409, "UYARLANIYOR")
     assert yanit.json()["hata"]["mesaj"] == "Uyarlama sürüyor."
+
+
+def test_http_410_ozgun_silindi_koduyla_doner(gecici_istemci):
+    # docs/11 bölüm 7: özgün dosya silindiyse 410 OZGUN_SILINDI.
+    yanit = gecici_istemci.get("/api/v1/gecici/silindi")
+    _hata_bicimi(yanit, 410, "OZGUN_SILINDI")
+
+
+def test_http_hata_kodlari_belgeyle_uyumlu():
+    beklenen = {
+        401: "GIRIS_GEREKLI",
+        404: "BULUNAMADI",
+        410: "OZGUN_SILINDI",
+        413: "DOSYA_BUYUK",
+        415: "DOSYA_TURU",
+        422: "GECERSIZ_ALAN",
+        429: "COK_SIK",
+    }
+    for durum, kod in beklenen.items():
+        assert ana_modul._HTTP_HATALARI[durum][0] == kod, durum
+
+
+def test_ozgun_saat_varsayilani_24(monkeypatch):
+    monkeypatch.delenv("OZGUN_SAAT", raising=False)
+    assert ayarlari_oku().OZGUN_SAAT == 24
+    monkeypatch.setenv("OZGUN_SAAT", "")
+    assert ayarlari_oku().OZGUN_SAAT == 24
+    assert Ayarlar().OZGUN_SAAT == 24
+    assert Ayarlar().ozgun_suresi.total_seconds() == 24 * 3600
+
+
+@pytest.mark.parametrize("deger", ["1", "12", "24", " 6 "])
+def test_ozgun_saat_ortamdan_okunur(monkeypatch, deger):
+    monkeypatch.setenv("OZGUN_SAAT", deger)
+    assert ayarlari_oku().OZGUN_SAAT == int(deger)
+
+
+@pytest.mark.parametrize("deger", ["0", "-1", "25", "48", "on iki", "1.5"])
+def test_ozgun_saat_1_24_disi_hata_verir(monkeypatch, deger):
+    monkeypatch.setenv("OZGUN_SAAT", deger)
+    with pytest.raises(ValueError, match="OZGUN_SAAT"):
+        ayarlari_oku()
+
+
+@pytest.mark.parametrize("deger", [0, 25, True])
+def test_ozgun_saat_dogrudan_verilince_de_denetlenir(deger):
+    with pytest.raises(ValueError, match="OZGUN_SAAT"):
+        Ayarlar(OZGUN_SAAT=deger)
 
 
 def test_beklenmeyen_hata_500_ayrinti_sizdirmaz(gecici_istemci):

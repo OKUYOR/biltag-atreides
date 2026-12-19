@@ -85,7 +85,6 @@ KAYNAKLAR = ("fotograf", "docx", "pdf")
 KAGIT_DURUMLARI = ("metin_onayi", "metin_onaylandi", "uyarlaniyor", "hazir")
 UYARLANMIS_KAGIT_DURUMLARI = ("onaya_hazir", "durduruldu", "onaylandi")
 UYARLANMIS_SORU_DURUMLARI = ("gecti", "durduruldu")
-KUTULAR = ("bos", "dolu", "belirsiz")
 SONUCLAR = ("dogru", "yanlis", "bos")
 AMACLAR = ("uyarlama", "islem_cikarma", "uyari")
 
@@ -222,7 +221,12 @@ class BepBelgesi(Taban):
 
 
 class Kagit(Taban):
-    """Fotoğraf yolu tutulmaz, çünkü fotoğraf saklanmaz."""
+    """Özgün dosya en çok ``OZGUN_SAAT`` saat tutulur (docs/04, bütünlük kuralı 6).
+
+    ``ozgun_silinme`` geçince özgün dosya ve sayfa görüntüleri silinir;
+    ``ozgun_yol`` ve ``sayfalar`` boşaltılır, metinler ve uyarlamalar kalır.
+    Word kaynaklı kâğıtta ``sayfalar`` boştur.
+    """
 
     __tablename__ = "kagitlar"
     __table_args__ = (
@@ -242,6 +246,10 @@ class Kagit(Taban):
     durum: Mapped[str] = mapped_column(
         String(30), nullable=False, default="metin_onayi", server_default="metin_onayi"
     )
+    # Sayfa parçaları (docs/11, bölüm 4)
+    sayfalar: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
+    ozgun_yol: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ozgun_silinme: Mapped[datetime | None] = mapped_column(UtcZaman, nullable=True)
     olusturma: Mapped[datetime] = mapped_column(UtcZaman, nullable=False, default=simdi_utc)
 
     ogretmen: Mapped[Ogretmen] = relationship(back_populates="kagitlar")
@@ -263,9 +271,16 @@ class Soru(Taban):
     id: Mapped[str] = _kimlik()
     kagit_id: Mapped[str] = _yabanci("kagitlar.id")
     sira: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Kâğıttaki soru etiketi ("1." gibi); yeni metnin başına aynen yazılır.
+    etiket: Mapped[str] = mapped_column(Text, nullable=False)
     asil_metin: Mapped[str] = mapped_column(Text, nullable=False)
     siklar: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
-    # İşlem ve cevap, metin onayından sonra hesaplanır; o ana kadar boştur.
+    # 1 ise soru değişmez, özgün görüntüsüyle basılır.
+    atla: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    # İşlem ve cevap, metin onayından sonra hesaplanır; o ana kadar ve
+    # atlanan soruda boştur.
     asil_islem: Mapped[str | None] = mapped_column(Text, nullable=True)
     asil_cevap: Mapped[str | None] = mapped_column(Text, nullable=True)
 
@@ -337,16 +352,14 @@ class UyarlanmisSoru(Taban):
 
 
 class CozumIsareti(Taban):
+    """Öğretmenin doğru/yanlış/boş işareti (K12). Öneri kararıyla silinir."""
+
     __tablename__ = "cozum_isaretleri"
-    __table_args__ = (
-        _secenekler("kutu", KUTULAR, "ck_cozum_isaretleri_kutu"),
-        _secenekler("sonuc", SONUCLAR, "ck_cozum_isaretleri_sonuc"),
-    )
+    __table_args__ = (_secenekler("sonuc", SONUCLAR, "ck_cozum_isaretleri_sonuc"),)
 
     id: Mapped[str] = _kimlik()
     uyarlanmis_soru_id: Mapped[str] = _yabanci("uyarlanmis_sorular.id", unique=True)
-    kutu: Mapped[str] = mapped_column(String(20), nullable=False)
-    sonuc: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    sonuc: Mapped[str] = mapped_column(String(20), nullable=False)
 
     uyarlanmis_soru: Mapped[UyarlanmisSoru] = relationship(back_populates="cozum_isareti")
 
