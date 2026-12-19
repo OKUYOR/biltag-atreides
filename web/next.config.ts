@@ -10,6 +10,8 @@ const ayar: NextConfig = {
   outputFileTracingRoot: kok,
   turbopack: { root: kok },
   poweredByHeader: false,
+  // Kurallar kökteki AGENTS.md'de; `next dev` web/ altına ikinci bir dosya yazmasın.
+  agentRules: false,
 };
 
 export default ayar;
