@@ -7,10 +7,12 @@ import { ApiHatasi } from "@/api/hata";
 import { OTURUM_BITTI, apiAl } from "@/api/istemci";
 import type { Ogretmen } from "@/api/tipler";
 import { AcilirPanel } from "./AcilirPanel";
+import { Adimlar } from "./Adimlar";
 import { GidenVeriPaneli } from "./GidenVeriPaneli";
 import { GorunumSecimleri } from "./GorunumSecimleri";
-import { TemaDugmesi } from "./TemaDugmesi";
-import { HAP, useHap } from "./hap";
+import { Simge } from "./Simge";
+import { TemaDugmesi, YUVARLAK } from "./TemaDugmesi";
+import { HAP_MENU, useHap } from "./hap";
 import { Hata, Yukleniyor, hataMetni } from "./parcalar";
 
 const GIRIS = "/giris";
@@ -18,19 +20,24 @@ const OturumAc = createContext<(ogretmen: Ogretmen) => void>(() => undefined);
 /** Giriş ekranı, açılan oturumu çerçeveye bununla bildirir. */
 export const useOturumAc = () => use(OturumAc);
 
-const MENU = [["/", "Kâğıtlar"], ["/ogrenciler", "Öğrenciler"], ["/ayarlar", "Ayarlar"]] as const;
+const MENU = [["/", "Kâğıtlar"], ["/ogrenciler", "Öğrenciler"]] as const;
+
+/** Akış ekranlarında menü yerine adım göstergesi durur. */
+const adim = (yol: string) =>
+  yol === "/yeni" ? 1 : yol.endsWith("/metin") ? 2 : yol.endsWith("/karsilastir") ? 3 : yol.endsWith("/yazdir") ? 4 : 0;
 
 function AnaMenu({ yol }: { yol: string }) {
-  const [kutu, yer] = useHap<HTMLElement>("[aria-current=page]", yol);
+  const bolum = yol.startsWith("/ogrenciler") ? "/ogrenciler" : yol === "/" || yol.startsWith("/kagit") ? "/" : "";
+  const [kutu, yer] = useHap<HTMLElement>("[aria-current=page]", bolum);
   return (
-    <nav ref={kutu} aria-label="Ana menü" className="relative flex flex-wrap gap-1">
-      <span aria-hidden className={HAP} style={yer} />
+    <nav ref={kutu} aria-label="Ana menü" className="relative flex flex-wrap gap-2">
+      <span aria-hidden className={HAP_MENU} style={yer} />
       {MENU.map(([adres, ad]) => (
         <Link
           key={adres}
           href={adres}
-          aria-current={yol === adres ? "page" : undefined}
-          className="relative flex min-h-11 items-center rounded-md px-3 aria-[current=page]:font-bold hover:underline"
+          aria-current={bolum === adres ? "page" : undefined}
+          className="relative flex min-h-10 items-center rounded-[10px] px-3.5 text-[13px] font-bold text-ikincil hover:underline aria-[current=page]:text-birincil"
         >
           {ad}
         </Link>
@@ -82,31 +89,41 @@ export function Cerceve({ children }: { children: ReactNode }) {
   const gorunur = ogretmen !== undefined && giriste === (ogretmen === null);
   return (
     <OturumAc value={setOgretmen}>
-      <header className="border-b border-cizgi bg-bar text-murekkep">
-        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
-          <Link href="/" className="mr-4 text-xl font-bold">BEP-Köprü</Link>
-          {ogretmen && <AnaMenu yol={yol} />}
-          <div className="ml-auto flex flex-wrap items-center gap-x-2">
-            {ogretmen && <GidenVeriPaneli />}
-            <AcilirPanel etiket="Görünüm" genislik="sm:w-80">
-              {(kapat) => (
-                <>
-                  <GorunumSecimleri />
-                  {ogretmen && <Link href="/ayarlar" onClick={kapat} className="mt-3 inline-block underline underline-offset-4">Bütün ayarlar</Link>}
-                </>
-              )}
-            </AcilirPanel>
-            <TemaDugmesi />
-          </div>
-          {ogretmen && (
-            <div className="flex min-w-0 items-center gap-4 text-base">
-              <p className="min-w-0 wrap-anywhere">{ogretmen.ad}</p>
-              <button type="button" onClick={() => void cik()} className="min-h-11 cursor-pointer underline underline-offset-4">Çıkış</button>
+      {ogretmen && !giriste && (
+        <header className="border-b border-cizgi bg-yuzey">
+          <div className="kap relative flex min-h-[75px] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+            <Link href="/" className="flex min-h-11 items-center gap-2.5 text-xl leading-[26px] font-bold">
+              <span className="grid size-[34px] place-items-center rounded-[9px] bg-birincil text-birincil-ustu"><Simge ad="kopru" /></span>
+              BEP-Köprü
+            </Link>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2 xl:gap-4">
+              {adim(yol) ? <Adimlar simdiki={adim(yol)} /> : <AnaMenu yol={yol} />}
+              <GidenVeriPaneli />
+              <div className="flex gap-2">
+                <TemaDugmesi />
+                <AcilirPanel
+                  etiket="Görünüm"
+                  dugmeIcerigi={<Simge ad="gorunum" />}
+                  dugmeSinifi={`${YUVARLAK} ${yol === "/ayarlar" ? "border-birincil bg-birincil-zemin" : ""}`}
+                  sinif="p-2.5 sm:w-[252px]"
+                >
+                  {(kapat) => (
+                    <>
+                      <GorunumSecimleri menu />
+                      <Link href="/ayarlar" onClick={kapat} className="flex min-h-11 items-center px-3.5 text-sm font-bold">Tüm ayarlar ›</Link>
+                      <div className="mt-1 flex items-center justify-between gap-3 border-t border-cizgi px-3.5 pt-2">
+                        <p className="min-w-0 text-[13px] text-ikincil wrap-anywhere">{ogretmen.ad}</p>
+                        <button type="button" onClick={() => void cik()} className="min-h-11 shrink-0 cursor-pointer text-sm font-bold">Çıkış</button>
+                      </div>
+                    </>
+                  )}
+                </AcilirPanel>
+              </div>
             </div>
-          )}
-        </div>
-      </header>
-      {hata && <div className="mx-auto max-w-3xl px-4"><Hata mesaj={hata} yeniden={ogretmen === undefined ? () => void sor() : undefined} /></div>}
+          </div>
+        </header>
+      )}
+      {hata && <div className="mx-auto w-full max-w-3xl px-4"><Hata mesaj={hata} yeniden={ogretmen === undefined ? () => void sor() : undefined} /></div>}
       {gorunur ? children : !hata && <div className="px-4"><Yukleniyor /></div>}
     </OturumAc>
   );

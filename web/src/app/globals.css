@@ -34,6 +34,8 @@
   --color-amber-zemin: #fff4d6;
   --color-kirmizi: #b42318;
   --color-kirmizi-zemin: #fdd5d1;
+  --color-kirmizi-kutu: #fdecea;
+  --color-cam: #ffffffe6;
 }
 
 /* data-tema, data-kontrast ve data-hareket'i sayfa çizilmeden önce arayuz/ilkGorunum.ts yazar. */
@@ -56,6 +58,8 @@
   --color-amber-zemin: #33290f;
   --color-kirmizi: #ff9a90;
   --color-kirmizi-zemin: #3a1d1c;
+  --color-kirmizi-kutu: #3a1d1c;
+  --color-cam: #1a1a1ae6;
 }
 
 :root[data-kontrast="yuksek"] {
@@ -76,6 +80,8 @@
   --color-amber-zemin: #ffffff;
   --color-kirmizi: #8a0f07;
   --color-kirmizi-zemin: #ffffff;
+  --color-kirmizi-kutu: #ffffff;
+  --color-cam: #ffffff;
 }
 
 :root[data-tema="koyu"][data-kontrast="yuksek"] {
@@ -96,11 +102,15 @@
   --color-amber-zemin: #000000;
   --color-kirmizi: #ff8a80;
   --color-kirmizi-zemin: #000000;
+  --color-kirmizi-kutu: #000000;
+  --color-cam: #000000;
 }
 
 /* Yüksek kontrast: çerçeveler 2 px, gölge yok. */
 :root[data-kontrast="yuksek"] {
-  & .border { border-width: 2px; }
+  & .border,
+  & .kart { border-width: 2px; }
+  & .hap { border: 2px solid var(--color-birincil); }
   & .border-t { border-top-width: 2px; }
   & .border-b { border-bottom-width: 2px; }
   & .border-y { border-block-width: 2px; }
@@ -137,6 +147,36 @@
 :root[data-aralik="genis"] body .kagit * {
   letter-spacing: normal;
   line-height: inherit;
+}
+
+/* Figma düzeni: 1440 px tuval, kenarlardan 72 px. */
+@utility kap {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @variant sm { padding-inline: 1.5rem; }
+  @variant lg { padding-inline: 72px; }
+}
+@utility kart {
+  border-radius: 15px;
+  border: 1px solid var(--color-cizgi);
+  background-color: var(--color-yuzey);
+}
+
+/* public/simge: Figma simgesi, yazı renginde. */
+.simge {
+  display: inline-block;
+  flex: none;
+  width: var(--boy);
+  height: var(--boy);
+  background-color: currentColor;
+  mask: var(--simge) center / contain no-repeat;
+}
+
+/* Seçili seçeneğin işareti. */
+label:has(:checked) > .secim-tiki::before {
+  content: "✓\00a0";
 }
 
 /* İlerleme çizgisi: yalnızca kullanıcının başlattığı istek sürerken görünür. */
@@ -192,7 +232,7 @@
 }
 @supports (backdrop-filter: blur(1px)) {
   :root:not([data-kontrast]) .acilir {
-    background: color-mix(in srgb, var(--color-yuzey) 78%, transparent);
+    background: var(--color-cam);
     backdrop-filter: blur(18px) saturate(1.4);
   }
 }

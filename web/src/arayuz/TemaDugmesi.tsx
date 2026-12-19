@@ -1,5 +1,6 @@
 "use client";
 
+import { Simge } from "./Simge";
 import { gorunumDegistir, useGorunum } from "./gorunum";
 
 /** Destek varsa ve hareket azaltılmamışsa yeni tema düğmeden daire olarak büyür. */
@@ -13,6 +14,9 @@ function degistir(dugme: HTMLElement, tema: "acik" | "koyu") {
   document.startViewTransition(() => gorunumDegistir({ tema }));
 }
 
+/** Üst çubuktaki yuvarlak simge düğmelerinin görünümü. */
+export const YUVARLAK = "grid size-11 shrink-0 place-items-center rounded-full border border-cizgi bg-yuzey hover:bg-birincil-zemin";
+
 export function TemaDugmesi() {
   const koyu = useGorunum().tema === "koyu";
   return (
@@ -20,16 +24,9 @@ export function TemaDugmesi() {
       type="button"
       aria-label={koyu ? "Açık temaya geç" : "Koyu temaya geç"}
       onClick={(o) => degistir(o.currentTarget, koyu ? "acik" : "koyu")}
-      className="grid size-11 cursor-pointer place-items-center rounded-md hover:bg-birincil-zemin"
+      className={`cursor-pointer ${YUVARLAK}`}
     >
-      <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-        {koyu ? (
-          <>
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19" />
-          </>
-        ) : <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />}
-      </svg>
+      <Simge ad="gunes" />
     </button>
   );
 }

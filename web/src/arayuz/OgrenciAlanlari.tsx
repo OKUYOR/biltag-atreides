@@ -1,19 +1,25 @@
+import { Simge } from "./Simge";
 import { ALAN, SINIFLAR } from "./parcalar";
+
+const ETIKET = "block min-w-0 text-[13px] text-ikincil";
 
 /** Öğrencinin adı ve sınıfı: ekleme ve düzenleme formlarında ortak. */
 export function OgrenciAlanlari({ ad, sinif }: { ad?: string; sinif?: number }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
-      <label className="block font-bold">
-        Öğrencinin adı
-        <input name="ad" defaultValue={ad} maxLength={100} autoComplete="off" className={ALAN} />
+    <div className="flex flex-col gap-4">
+      <label className={ETIKET}>
+        Ad
+        <input name="ad" defaultValue={ad} maxLength={100} autoComplete="off" placeholder="Öğrencinin adı" className={ALAN} />
       </label>
-      <label className="block font-bold">
+      <label className={ETIKET}>
         Sınıf
-        <select name="sinif" defaultValue={sinif ?? ""} className={ALAN}>
-          <option value="">Seçin</option>
-          {SINIFLAR.map((s) => <option key={s} value={s}>{s}. sınıf</option>)}
-        </select>
+        <span className="relative block">
+          <select name="sinif" defaultValue={sinif ?? ""} className={`${ALAN} appearance-none pr-9`}>
+            <option value="">Seçin</option>
+            {SINIFLAR.map((s) => <option key={s} value={s}>{s}. sınıf</option>)}
+          </select>
+          <Simge ad="asagi" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+        </span>
       </label>
     </div>
   );

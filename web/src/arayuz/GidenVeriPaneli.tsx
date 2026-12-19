@@ -2,11 +2,12 @@
 
 import type { GidenVeri } from "@/api/tipler";
 import { AcilirPanel } from "./AcilirPanel";
-import { Dugme, Hata, Yukleniyor } from "./parcalar";
+import { Simge } from "./Simge";
+import { Hata, Yukleniyor } from "./parcalar";
 import { useVeri } from "./useVeri";
 
 const AMAC: Record<GidenVeri["kayitlar"][number]["amac"], string> = {
-  uyarlama: "Cümlelere bölme",
+  uyarlama: "Uyarlama",
   islem_cikarma: "İşlem çıkarma",
   uyari: "Uyarı notu",
 };
@@ -15,44 +16,53 @@ const ZAMAN = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", 
 /** Üst çubuktaki "Dışarı giden veri" düğmesi ve açılan paneli (FR-61). */
 export function GidenVeriPaneli() {
   return (
-    <AcilirPanel etiket="Dışarı giden veri" genislik="sm:w-[40rem]">
+    <AcilirPanel
+      etiket="Dışarı giden veri"
+      dugmeSinifi="flex min-h-10 items-center gap-2 rounded-[11px] border border-cizgi bg-yuzey px-3 text-[13px] hover:bg-birincil-zemin"
+      dugmeIcerigi={<><Simge ad="kilit" className="text-ikincil" /><span aria-hidden className="max-sm:hidden">Dışarı giden veri</span></>}
+      sinif="p-6 sm:w-[420px]"
+    >
       {(kapat) => <Icerik kapat={kapat} />}
     </AcilirPanel>
   );
 }
 
+const Satir = ({ ad, deger, koyu }: { ad: string; deger: string; koyu?: boolean }) => (
+  <div className={`flex justify-between gap-4 py-3 ${koyu ? "" : "text-ikincil"}`}>
+    <dt className={koyu ? "text-ikincil" : ""}>{ad}</dt>
+    <dd className="text-right font-bold">{deger}</dd>
+  </div>
+);
+
 /** Her açılışta sunucudan yeniden alınır. */
 function Icerik({ kapat }: { kapat: () => void }) {
   const { veri, hata, yenile } = useVeri((api) => api.gidenVeri(), "giden-veri");
   return (
-    <>
-      <p className="max-w-prose">
-        <strong>Öğrenci adı gönderilmedi.</strong> Sınıfı, BEP belgesi ve kâğıdın fotoğrafı da gönderilmez.
-        Yapay zekâ hizmetine giden metin aşağıda aynen yazar.
-      </p>
+    <div className="flex flex-col gap-[18px]">
+      <div className="flex items-start justify-between gap-4">
+        <h2 className="text-xl font-bold">Dışarı giden veri</h2>
+        <button type="button" aria-label="Kapat" onClick={kapat} className="-my-2 -mr-3 size-11 shrink-0 cursor-pointer text-base text-ikincil">✕</button>
+      </div>
+      <p className="text-[13px] text-ikincil">Yapay zekâya gönderilen her metin burada görünür.</p>
+      <dl className="kart px-4 py-1 text-[13px]">
+        {veri && <Satir ad="Toplam" deger={`${veri.toplam_bayt.toLocaleString("tr-TR")} bayt`} koyu />}
+        <Satir ad="Öğrenci adı" deger="✓ Gönderilmedi" />
+        <Satir ad="Fotoğraf ve BEP belgesi" deger="✓ Gönderilmedi" />
+      </dl>
       {hata && <Hata mesaj={hata} yeniden={() => void yenile()} />}
       {!veri && !hata && <Yukleniyor />}
-      {veri && (veri.kayitlar.length === 0 ? <p className="mt-3">Henüz dışarıya bir şey gönderilmedi.</p> : (
-        <>
-          <p className="mt-3">
-            Toplam <strong>{veri.toplam_bayt.toLocaleString("tr-TR")} bayt</strong>. Aşağıda son {veri.kayitlar.length} gönderim var.
-          </p>
-          <ol className="mt-2 divide-y divide-cizgi border-y border-cizgi">
-            {veri.kayitlar.map((k, i) => (
-              <li key={i} className="py-2">
-                <p className="text-ikincil">
-                  {ZAMAN.format(new Date(k.zaman))} · {AMAC[k.amac] ?? k.amac} · {k.giden_bayt.toLocaleString("tr-TR")} bayt · model: {k.model}
-                </p>
-                <p className="whitespace-pre-wrap wrap-anywhere">{k.giden_metin}</p>
-              </li>
-            ))}
-          </ol>
-        </>
+      {veri && (veri.kayitlar.length === 0 ? <p className="text-[13px]">Henüz dışarıya bir şey gönderilmedi.</p> : (
+        <ol className="flex flex-col gap-[18px]">
+          {veri.kayitlar.map((k, i) => (
+            <li key={i}>
+              <p className="text-xs font-bold text-ikincil">
+                {ZAMAN.format(new Date(k.zaman))} · {AMAC[k.amac] ?? k.amac} · {k.giden_bayt.toLocaleString("tr-TR")} bayt · {k.model}
+              </p>
+              <p className="kart mt-2 p-5 text-sm whitespace-pre-wrap wrap-anywhere">{k.giden_metin}</p>
+            </li>
+          ))}
+        </ol>
       ))}
-      <div className="mt-3 flex flex-wrap gap-3">
-        <Dugme tur="yan" onClick={() => void yenile()}>Yenile</Dugme>
-        <Dugme tur="yan" onClick={kapat}>Kapat</Dugme>
-      </div>
-    </>
+    </div>
   );
 }

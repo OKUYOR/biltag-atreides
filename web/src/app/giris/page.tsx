@@ -6,6 +6,7 @@ import { useOturumAc } from "@/arayuz/Cerceve";
 import { ALAN, Dugme, Hata, hataMetni } from "@/arayuz/parcalar";
 
 const EN_KISA_PAROLA = 8;
+const ETIKET = "block text-[13px] text-ikincil";
 
 export default function Giris() {
   const oturumAc = useOturumAc();
@@ -32,39 +33,39 @@ export default function Giris() {
   };
 
   return (
-    <main className="mx-auto grid max-w-5xl gap-10 px-4 py-10 lg:grid-cols-2 lg:items-center">
-      <div className="rounded-lg border border-cizgi bg-yuzey p-6 lg:order-2">
-      <h1 className="text-3xl font-bold">{yeni ? "Kayıt ol" : "Giriş yap"}</h1>
-      <p className="mt-3">Kâğıdınız olduğu gibi kalır, yalnızca soru metinleri değişir.</p>
-      <form onSubmit={(o) => void gonder(o)} noValidate className="mt-6 space-y-5">
-        {yeni && (
-          <label className="block font-bold">
-            Adınız
-            <input name="ad" autoComplete="name" maxLength={100} className={ALAN} />
-          </label>
-        )}
-        <label className="block font-bold">
-          E-posta
-          <input name="eposta" type="email" autoComplete="username" maxLength={254} className={ALAN} />
-        </label>
-        <label className="block font-bold">
-          {yeni ? `Parola (en az ${EN_KISA_PAROLA} karakter)` : "Parola"}
-          <input name="parola" type="password" autoComplete={yeni ? "new-password" : "current-password"} maxLength={256} className={ALAN} />
-        </label>
-        {hata && <Hata mesaj={hata} />}
-        <Dugme type="submit" mesgul={gidiyor && "Bekleyin…"} className="w-full">{yeni ? "Kayıt ol" : "Giriş yap"}</Dugme>
-      </form>
-      <p className="mt-6">
-        {yeni ? "Hesabınız var mı?" : "Hesabınız yok mu?"}{" "}
-        <button type="button" onClick={() => { setYeni(!yeni); setHata(null); }} className="cursor-pointer font-bold text-birincil underline underline-offset-4">
-          {yeni ? "Giriş yapın" : "Kayıt olun"}
-        </button>
-      </p>
-      </div>
-      <section aria-label="Örnek" className="grid gap-4 sm:grid-cols-2 lg:order-1">
-        <Ornek baslik="Özgün kâğıt" satirlar={["48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?"]} />
-        <Ornek baslik="Uyarlanmış kâğıt" satirlar={["Ali'nin 48 cevizi var.", "15 cevizi kardeşine verdi.", "Kaç cevizi kaldı?"]} />
+    <main className="kap flex flex-1 flex-col items-center justify-center gap-10 py-10 lg:flex-row lg:gap-24">
+      <section aria-label="Örnek" className="w-full max-w-[560px] max-lg:order-2">
+        <p className="text-[28px] leading-tight font-bold lg:text-[34px]">Kâğıdınız olduğu gibi kalır, yalnızca soru metinleri değişir.</p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <Ornek baslik="Özgün" satirlar={["48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?"]} />
+          <Ornek baslik="Uyarlanmış" satirlar={["Ali'nin 48 cevizi var.", "15 cevizi kardeşine verdi.", "Ali'nin kaç cevizi kaldı?"]} />
+        </div>
       </section>
+      <div className="kart flex w-full max-w-[400px] flex-col gap-4 p-8">
+        <p className="text-xl font-bold">BEP-Köprü</p>
+        <h1 className="text-[26px] font-bold">{yeni ? "Kayıt ol" : "Giriş yap"}</h1>
+        <form onSubmit={(o) => void gonder(o)} noValidate className="flex flex-col gap-4">
+          {yeni && (
+            <label className={ETIKET}>
+              Adınız
+              <input name="ad" autoComplete="name" maxLength={100} className={ALAN} />
+            </label>
+          )}
+          <label className={ETIKET}>
+            E-posta
+            <input name="eposta" type="email" autoComplete="username" maxLength={254} placeholder="ornek@okul.test" className={ALAN} />
+          </label>
+          <label className={ETIKET}>
+            {yeni ? `Parola (en az ${EN_KISA_PAROLA} karakter)` : "Parola"}
+            <input name="parola" type="password" autoComplete={yeni ? "new-password" : "current-password"} maxLength={256} placeholder="••••••••" className={ALAN} />
+          </label>
+          {hata && <Hata mesaj={hata} />}
+          <Dugme type="submit" mesgul={gidiyor && "Bekleyin…"} className="w-full">{yeni ? "Kayıt ol" : "Giriş yap"}</Dugme>
+        </form>
+        <button type="button" onClick={() => { setYeni(!yeni); setHata(null); }} className="min-h-11 cursor-pointer self-start text-[13px] font-bold hover:underline">
+          {yeni ? "Giriş yapın" : "Yeni hesap oluştur"}
+        </button>
+      </div>
     </main>
   );
 }
@@ -72,11 +73,11 @@ export default function Giris() {
 /** Kâğıt her temada beyazdır. */
 function Ornek({ baslik, satirlar }: { baslik: string; satirlar: string[] }) {
   return (
-    <figure>
-      <figcaption className="text-base font-bold">{baslik}</figcaption>
-      <div className="kagit mt-1 h-full min-h-48 border border-cizgi bg-white p-4 text-base text-black">
-        <p className="font-bold">1.</p>
-        {satirlar.map((s) => <p key={s}>{s}</p>)}
+    <figure className="flex flex-col gap-2">
+      <figcaption className="text-[13px] font-bold text-ikincil">{baslik}</figcaption>
+      <div className="kagit flex min-h-[260px] flex-col gap-3 rounded-lg border border-[#e2e2e2] bg-white px-5 py-[22px] text-[#242424]">
+        <p className="text-base font-bold">Doğal Sayılar</p>
+        <div className="text-[13px] leading-[1.7]">{satirlar.map((s) => <p key={s}>{s}</p>)}</div>
       </div>
     </figure>
   );

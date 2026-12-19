@@ -1,46 +1,49 @@
 "use client";
 
 import { Anahtar } from "@/arayuz/Anahtar";
+import { EkranBasligi } from "@/arayuz/Ekran";
 import { GorunumSecimleri } from "@/arayuz/GorunumSecimleri";
 import { Segment } from "@/arayuz/Segment";
 import { gorunumDegistir, useGorunum } from "@/arayuz/gorunum";
-import { SayiliMetin } from "@/arayuz/parcalar";
+
+const BOLUM = "kart flex flex-col gap-4 p-[22px]";
 
 export default function Ayarlar() {
   const g = useGorunum();
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-3xl font-bold">Ayarlar</h1>
-      <p className="mt-2 max-w-prose">
-        Yalnızca bu cihazda saklanır ve yalnızca ekranı değiştirir. Kâğıdın yazı tipi öğrenci ayarından gelir.
-      </p>
-      <div className="mt-6 grid gap-6 md:grid-cols-2 md:items-start">
-        <div className="space-y-6">
-          <section aria-labelledby="gorunum-baslik" className="rounded-lg border border-cizgi bg-yuzey p-5">
-            <h2 id="gorunum-baslik" className="mb-3 text-xl font-bold">Görünüm</h2>
+    <main className="flex flex-1 flex-col pb-12">
+      <EkranBasligi
+        ust="BEP-Köprü"
+        baslik="Ayarlar"
+        aciklama="Görünüm ve okuma tercihleri bu cihazda saklanır."
+        durum="Tercihler kaydedildi"
+      />
+      <div className="kap grid items-start gap-6 lg:grid-cols-[minmax(0,720fr)_minmax(0,552fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <section aria-labelledby="gorunum-baslik" className={BOLUM}>
+            <h2 id="gorunum-baslik" className="text-lg font-bold">Görünüm</h2>
             <GorunumSecimleri />
           </section>
-          <section aria-labelledby="okuma-baslik" className="rounded-lg border border-cizgi bg-yuzey p-5">
-            <h2 id="okuma-baslik" className="mb-3 text-xl font-bold">Okuma</h2>
-            <div className="space-y-3">
-              <Segment
-                soru="Okuma desteği yazı tipi"
-                deger={g.yazi}
-                secenekler={[[false, "Standart"], [true, "OpenDyslexic"]]}
-                sec={(yazi) => gorunumDegistir({ yazi })}
-              />
-              <Anahtar etiket="Geniş harf ve satır aralığı" acik={g.aralik} degistir={(aralik) => gorunumDegistir({ aralik })} />
-            </div>
+          <section aria-labelledby="okuma-baslik" className={BOLUM}>
+            <h2 id="okuma-baslik" className="text-lg font-bold">Okuma desteği yazı tipi</h2>
+            <Segment
+              satir
+              soru="Arayüz yazı tipi"
+              deger={g.yazi}
+              secenekler={[[false, "Standart"], [true, "OpenDyslexic"]]}
+              sec={(yazi) => gorunumDegistir({ yazi })}
+            />
+            <Anahtar etiket="Geniş harf ve satır aralığı" acik={g.aralik} degistir={(aralik) => gorunumDegistir({ aralik })} />
           </section>
+          <p className="text-xs text-ikincil">Bu tercihler yalnızca ekranı değiştirir. Kâğıdın yazı tipi öğrenci ayarından gelir.</p>
         </div>
-        <section aria-labelledby="onizleme-baslik" className="rounded-lg border border-cizgi bg-yuzey p-5">
-          <h2 id="onizleme-baslik" className="text-xl font-bold">Önizleme</h2>
-          <p className="mt-3 text-xl"><SayiliMetin metin="Ali'nin 48 cevizi var. 15 cevizi kardeşine verdi. Kaç cevizi kaldı?" /></p>
-          <p className="mt-3">Ekran yazıları böyle görünecek. Ağaçtan ışıl ışıl yapraklar döküldü.</p>
-          <p className="mt-3 text-base text-ikincil">İkincil yazı: 3. sınıf, 5 soru.</p>
-          <p className="mt-3">
-            <span className="text-yesil">✓ Geçti</span> · <span className="text-amber">! Uyarı</span> · <span className="text-kirmizi">✗ Durduruldu</span>
-          </p>
+        <section aria-labelledby="onizleme-baslik" className="kart flex flex-col gap-3 p-[22px]">
+          <h2 id="onizleme-baslik" className="text-[13px] font-bold text-ikincil">Önizleme</h2>
+          <div className="text-[22px] leading-[1.8]">
+            <p>Ali&apos;nin 48 cevizi var.</p>
+            <p>15 cevizi kardeşine verdi.</p>
+            <p>Ali&apos;nin kaç cevizi kaldı?</p>
+          </div>
         </section>
       </div>
     </main>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Simge } from "./Simge";
 
 const SURE_MS = 1500;
 const BASMA = ["Enter", " "];
@@ -56,11 +57,12 @@ export function BasiliTut({ etiket, uyari, kapali, onayla }: {
       onContextMenu={(o) => o.preventDefault()}
       // Ekran okuyucu basılı tutamaz, yalnızca "click" gönderir (detail 0): tarayıcının onayı sorulur.
       onClick={(o) => o.detail === 0 && window.confirm(uyari) && onayla()}
-      className="relative min-h-11 cursor-pointer touch-none overflow-hidden rounded-md border-2 border-kirmizi bg-yuzey px-5 py-2.5 font-bold text-kirmizi select-none disabled:cursor-not-allowed disabled:border-cizgi-guclu disabled:text-ikincil"
+      className="relative flex min-h-[46px] cursor-pointer touch-none items-center justify-center gap-2 overflow-hidden rounded-[11px] border-[1.5px] border-kirmizi bg-yuzey px-5 py-2 text-sm font-bold text-kirmizi select-none disabled:cursor-not-allowed disabled:border-cizgi-guclu disabled:text-ikincil"
     >
       {gecen !== null && <span aria-hidden className="dolum absolute inset-y-0 left-0 bg-kirmizi-zemin" style={{ width: `${(gecen / SURE_MS) * 100}%` }} />}
+      <Simge ad="cop" className="relative" />
       <span className="relative">
-        {gecen === null ? `${etiket} (basılı tutun)` : `Basılı tutun: ${((SURE_MS - gecen) / 1000).toFixed(1).replace(".", ",")} sn`}
+        {gecen === null ? etiket : `Basılı tutun: ${((SURE_MS - gecen) / 1000).toFixed(1).replace(".", ",")} sn`}
       </span>
     </button>
   );

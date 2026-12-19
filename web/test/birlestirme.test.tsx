@@ -55,7 +55,7 @@ test("giden veri paneli metni ve bayt sayısını aynen gösterir, Escape ile ka
   const panel = await screen.findByRole("region", { name: "Dışarı giden veri" });
   const { kayitlar } = await sahteApi.gidenVeri();
   expect(await within(panel).findByText(kayitlar[0]!.giden_metin)).toBeTruthy();
-  expect(panel.textContent).toContain("Öğrenci adı gönderilmedi");
+  expect(panel.textContent).toMatch(/Öğrenci adı\s*✓ Gönderilmedi/);
   expect(panel.textContent).toContain("214 bayt");
   await k.keyboard("{Escape}");
   expect(screen.queryByRole("region")).toBeNull();
@@ -74,7 +74,7 @@ test("giden veri paneli: hiç gönderim yoksa ve istek düşerse bunu söyler", 
 test("sağlayıcı 'kayit' ise karşılaştırmada yazar, değilse yazmaz", async () => {
   const id = await uyarlanmis();
   const { unmount } = render(<Karsilastir kagitId={id} />);
-  await screen.findByRole("button", { name: "Bu kâğıdı onayla" }, BEKLE);
+  await screen.findByRole("button", { name: "Kâğıdı onayla" }, BEKLE);
   expect(screen.queryByText(/Kayıttan oynatılıyor/)).toBeNull();
   unmount();
 
@@ -92,7 +92,7 @@ test("yükleme bağlantı hatasında yeniden denenir", async () => {
   render(<YeniKagit />);
   await k.upload(screen.getByLabelText("Fotoğraf çek"), new File(["x"], "k.jpg", { type: "image/jpeg" }));
   await k.click(await screen.findByRole("checkbox", { name: /Öğrenci A/ }));
-  await k.click(screen.getByRole("button", { name: "Kâğıdı yükle" }));
+  await k.click(screen.getByRole("button", { name: "Metni oku" }));
   await k.click(await screen.findByRole("button", YENIDEN));
   await vi.waitFor(() => expect(push).toHaveBeenCalledOnce(), BEKLE);
 });
@@ -102,7 +102,7 @@ test("metin onayında model hatası yeniden denenir", async () => {
   const { id } = await yukle();
   vi.spyOn(sahteApi, "uyarla").mockRejectedValueOnce(llmYok());
   render(<MetinOnayi kagitId={id} ogrenciIdleri={["ogr-a"]} />);
-  await k.click(await screen.findByRole("button", { name: "Metni onayla ve uyarla" }, BEKLE));
+  await k.click(await screen.findByRole("button", { name: "Metni onayla" }, BEKLE));
   await k.click(await screen.findByRole("button", YENIDEN, BEKLE));
   await vi.waitFor(() => expect(push).toHaveBeenCalledOnce(), BEKLE);
 });
@@ -133,7 +133,7 @@ test("kural hatasında (409) yeniden dene düğmesi çıkmaz", async () => {
     if (s.durum === "durduruldu") await sahteApi.soruAsliKullan(s.id);
   vi.spyOn(sahteApi, "onayla").mockRejectedValueOnce(new ApiHatasi(409, "DURDURULMUS_SORU_VAR", "Durdurulan 1 soru var."));
   render(<Karsilastir kagitId={id} />);
-  await k.click(await screen.findByRole("button", { name: "Bu kâğıdı onayla" }, BEKLE));
+  await k.click(await screen.findByRole("button", { name: "Kâğıdı onayla" }, BEKLE));
   expect((await screen.findByRole("alert")).textContent).toContain("Durdurulan 1 soru var.");
   expect(screen.queryByRole("button", YENIDEN)).toBeNull();
 });

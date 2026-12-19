@@ -23,4 +23,6 @@ export function useHap<T extends HTMLElement>(secici: string, anahtar: unknown) 
   return [kutu, yer] as const;
 }
 
-export const HAP = "pointer-events-none absolute rounded-md border-2 border-birincil bg-birincil-zemin transition-all duration-250";
+const HAP = "hap pointer-events-none absolute transition-all duration-250";
+export const HAP_MENU = `${HAP} rounded-[10px] bg-birincil-zemin`;
+export const HAP_SEGMENT = `${HAP} rounded-[9px] bg-yuzey`;

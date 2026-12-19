@@ -17,7 +17,7 @@ export default function KokDuzen({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: ILK_GORUNUM }} />
       </head>
-      <body className="min-h-screen bg-zemin text-lg text-murekkep antialiased">
+      <body className="flex min-h-screen flex-col bg-zemin text-[15px] leading-normal text-murekkep antialiased">
         <Cerceve>{children}</Cerceve>
       </body>
     </html>

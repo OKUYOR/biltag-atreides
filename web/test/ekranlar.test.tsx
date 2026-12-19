@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 const BEKLE = { timeout: 8000 };
-const onayDugmesi = () => screen.findByRole<HTMLButtonElement>("button", { name: "Bu kâğıdı onayla" }, BEKLE);
+const onayDugmesi = () => screen.findByRole<HTMLButtonElement>("button", { name: "Kâğıdı onayla" }, BEKLE);
 
 async function uyarlanmisKagit() {
   const { kagit, sorular } = await sahteApi.kagitYukle({ dosya: new File(["x"], "k.png"), baslik: "Deneme", sinif: 3 });
@@ -42,7 +42,7 @@ async function uyarlanmisKagit() {
 test("yükle, metni onayla, karşılaştır, onayla akışı tıklanarak biter", async () => {
   const k = userEvent.setup();
   render(<YeniKagit />);
-  await k.click(await screen.findByRole("button", { name: "Kâğıdı yükle" }));
+  await k.click(await screen.findByRole("button", { name: "Metni oku" }));
   expect(screen.getByRole("alert").textContent).toContain("fotoğrafını çekin");
 
   const kamera = screen.getByLabelText<HTMLInputElement>("Fotoğraf çek");
@@ -51,7 +51,7 @@ test("yükle, metni onayla, karşılaştır, onayla akışı tıklanarak biter",
   await k.click(await screen.findByRole("checkbox", { name: /Öğrenci A/ }));
   await k.click(screen.getByRole("checkbox", { name: /Öğrenci B/ }));
   expect(screen.getByLabelText<HTMLSelectElement>("Sınıf").value).toBe("3");
-  await k.click(screen.getByRole("button", { name: "Kâğıdı yükle" }));
+  await k.click(screen.getByRole("button", { name: "Metni oku" }));
   await waitFor(() => expect(push).toHaveBeenCalledOnce());
   const metinAdresi = new URL(push.mock.calls[0]![0], "http://ornek.test");
   expect(metinAdresi.search).toBe("?ogrenci=ogr-a&ogrenci=ogr-b");
@@ -61,14 +61,14 @@ test("yükle, metni onayla, karşılaştır, onayla akışı tıklanarak biter",
   const onayla = vi.spyOn(sahteApi, "sorulariOnayla");
   render(<MetinOnayi kagitId={kagitId} ogrenciIdleri={metinAdresi.searchParams.getAll("ogrenci")} />);
   await screen.findByText(/5 soru bulundu, gerisi olduğu gibi kalacak/);
-  expect(screen.getByText("Dışarıya yalnızca bu metin gidecek.")).toBeTruthy();
+  expect(screen.getByText("Dışarıya yalnızca bu metin gidecek")).toBeTruthy();
   expect(screen.queryByText("Hangi öğrenciler için?")).toBeNull();
   expect(await screen.findByRole("button", { name: /^1\. soruya git/ })).toBeTruthy();
-  const ilk = screen.getByLabelText<HTMLTextAreaElement>("1. soru");
+  const ilk = screen.getByLabelText<HTMLTextAreaElement>("Soru 1");
   expect([...ilk.parentElement!.querySelectorAll("mark")].map((m) => m.textContent)).toEqual(["48", "15"]);
   await k.type(ilk, " Ek.");
-  await k.click(screen.getAllByRole("checkbox", { name: "Bu soruyu değiştirme" })[1]!);
-  await k.click(screen.getByRole("button", { name: "Metni onayla ve uyarla" }));
+  await k.click(screen.getAllByRole("switch", { name: "Bu soruyu değiştirme" })[1]!);
+  await k.click(screen.getByRole("button", { name: "Metni onayla" }));
   await waitFor(() => expect(push).toHaveBeenLastCalledWith(`/kagit/${kagitId}/karsilastir`));
   const gonderilen = onayla.mock.calls[0]![1].sorular;
   expect(gonderilen[0]!.asil_metin).toMatch(/48.*15.* Ek\.$/);
@@ -130,7 +130,7 @@ test("Word kâğıdında yalnızca metin vardır, öğrenci seçilmediyse sorulu
   render(<MetinOnayi kagitId={kagit.id} ogrenciIdleri={[]} />);
   await screen.findByText("Hangi öğrenciler için?");
   expect(screen.queryByRole("region", { name: "Özgün kâğıt" })).toBeNull();
-  await k.click(screen.getByRole("button", { name: "Metni onayla ve uyarla" }));
+  await k.click(screen.getByRole("button", { name: "Metni onayla" }));
   expect(screen.getByRole("alert").textContent).toContain("En az bir öğrenci");
   expect(push).not.toHaveBeenCalled();
 });
@@ -141,7 +141,7 @@ test("sunucu hatası ekranda yazar ve yeniden denenir", async () => {
   render(<Karsilastir kagitId="kagit-001" />);
   expect((await screen.findByRole("alert")).textContent).toContain("Sunucuya ulaşılamadı.");
   await k.click(screen.getByRole("button", { name: "Yeniden dene" }));
-  expect(await screen.findByRole("heading", { name: "Karışık Problemler" })).toBeTruthy();
+  expect(await screen.findByText(/^Karışık Problemler · /)).toBeTruthy();
 });
 
 test("arayüz kaynaklarında tanı adı geçmez", () => {
