@@ -24,14 +24,20 @@ Sunumda yalnızca ölçülen sayı söylenir.
 
 ## Gizlilik testleri
 - Sahte LLM sağlayıcısına giden gövdede test öğrencisinin adı, sınıfı ve BEP metni **aranır, bulunmamalı**.
-- Fotoğraf işlem sonrası diskte kalmıyor.
+- 24 saati dolan özgün dosya ve sayfa görüntüleri diskten siliniyor; metinler kalıyor.
 - Başka öğretmenin öğrencisi, kâğıdı ve BEP dosyası → 404.
 - Öğrenci silinince BEP dosyası diskten de siliniyor.
 
+## Kâğıdı koruma testleri
+- Özgün sayfadaki her koyu iz bir parçanın içinde kalıyor; hiçbir içerik kaybolmuyor.
+- Değişmeyen parçalar çıktıda özgünle aynı görüntü.
+- Yeni metin uzayınca alttaki parçalar kayıyor, yandaki resim yerinde kalıyor, hiçbir parça üst üste binmiyor.
+- İki sütunlu kâğıtta bir sütun uzayınca diğeri kıpırdamıyor.
+
 ## OCR denemesi
-10 gerçek kâğıt fotoğrafı (düz, eğik, gölgeli, eski fotokopi). Ölçülen: sayı hatası, ş/ğ/İ hatası, sayfa süresi. PP-OCRv5 ve v6 aynı setle karşılaştırılır.
+10 gerçek ve birbirinden farklı kâğıt (tek ve iki sütunlu, resimli, tablolu; düz, eğik, gölgeli, eski fotokopi). Ölçülen: sayı hatası, ş/ğ/İ hatası, sayfa süresi. PP-OCRv5 ve v6 aynı setle karşılaştırılır.
 
 ## Elle
-- Yazdırılmış ○ ve □ kâğıtları 2 metreden ayırt edilebiliyor mu?
+- Özgün kâğıt ile uyarlanmış kâğıt 2 metreden ayırt edilebiliyor mu?
 - Bir öğretmen aynı kâğıdı elle ve sistemle hazırlar; süre yazılır (25 dk > 3 dk tahmininin sınanması).
 - Demo senaryosu ([UI-UX Rehberi](05-ui-ux-rehberi.md)) en az 3 kez baştan sona çalıştırılır.

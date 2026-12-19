@@ -16,11 +16,11 @@
 | 2 | Ana sayfa | "Yeni kâğıt" düğmesi, son kâğıtlar |
 | 3 | Öğrenciler | Liste, ekle |
 | 4 | Öğrenci detayı | Ad, sınıf, ayar formu, BEP belgesi, sil |
-| 5 | Kâğıt yükle | Fotoğraf çek / dosya seç, öğrencileri işaretle |
-| 6 | Okunan metin | Fotoğraf ve sorular yan yana; düzelt, onayla. "Dışarıya yalnızca bu metin gidecek" notu |
+| 5 | Kâğıt yükle | Fotoğraf çek / PDF veya Word seç, öğrencileri işaretle |
+| 6 | Okunan metin | Özgün sayfa ve sorular yan yana; metni düzelt, istemediğin soruyu "değiştirme" diye işaretle, onayla. "Dışarıya yalnızca bu metin gidecek" ve "N soru bulundu, gerisi olduğu gibi kalacak" notları |
 | 7 | Karşılaştır ve onayla | Öğrenci sekmeleri; solda asıl, sağda yeni hâl, altında denetim satırı. Durdurulan soruda 3 seçenek: düzelt, yeniden üret, asıl soruyu kullan |
-| 8 | Yazdır | Sınıf kâğıdı ve öğrenci kâğıtları önizleme, PDF |
-| 9 | Çözülmüş kâğıt | Fotoğraf, boş/dolu düzeltme, doğru/yanlış, ayar önerisi |
+| 8 | Yazdır | Her öğrencinin kâğıdını özgün kâğıtla yan yana önizleme, PDF (Word kaynaklıysa .docx). Özgün dosyanın ne zaman silineceği yazar |
+| 9 | Soru işaretleme | Her soru için doğru / yanlış / boş, ardından ayar önerisi |
 
 "Dışarı giden veri" üst çubukta açılır paneldir: gönderilen metin, bayt sayısı, "öğrenci adı gönderilmedi".
 
@@ -39,8 +39,8 @@ Kelime sınırı dışındaki ayarlar varsayılandan saparsa "Bu kâğıt sını
 Kurallar: [Kâğıt Çıktısı](moduller/kagit-ciktisi.md).
 
 ## Demo senaryosu (3 dakika)
-1. Ceviz sorusu bulunan boş kâğıdın fotoğrafı telefonla çekilir.
+1. Ceviz sorusu, okul başlığı ve bir resim bulunan boş kâğıdın fotoğrafı telefonla çekilir.
 2. Okunan metin onaylanır; "dışarı giden veri" paneli gösterilir.
 3. İki öğrenci seçilir, iki ayrı uyarlama yan yana gelir.
 4. Yeni metin elle "15 cevizi kardeşinden aldı. Kaç cevizi oldu?" yapılır ("kaldı" bırakılırsa metin belirsizleşir, deneme güvenilmez olur); sistem kâğıdı durdurur ve 33 ile 63'ü gösterir.
-5. Düzeltilip onaylanır. Yazdırılmış ○ ve □ kâğıtları jüriye uzaktan gösterilir: "Hangisi farklı?"
+5. Düzeltilip onaylanır. Öğretmenin özgün kâğıdı ile uyarlanmış kâğıt yan yana uzaktan gösterilir: "Hangisi farklı?"

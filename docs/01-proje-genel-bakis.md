@@ -14,13 +14,13 @@ Disleksili çocuk matematiği bilebilir ama uzun soruyu okuyamaz, boş bırakır
 Çocuğun, sınıfıyla **aynı soruyu aynı zorlukta** çözebilmesi. Öğretmene zaman kazandırmak amaç değil, araç.
 
 ## Çözüm
-1. Öğretmen boş kâğıdın fotoğrafını çeker ya da Word/PDF dosyasını yükler.
+1. Öğretmen elindeki **herhangi bir** boş soru kâğıdının fotoğrafını çeker ya da PDF/Word dosyasını yükler. Soruları biz üretmeyiz.
 2. Sunucudaki OCR metni okur, öğretmen okunan metni onaylar.
 3. Öğretmen kâğıdın hazırlanacağı öğrencileri seçer. Her öğrencinin kâğıdı kendi ayarlarına göre ayrı üretilir.
 4. Uzun cümleler kısa cümlelere bölünür.
 5. Denetim: iki hâlin sayıları, işlemi ve cevabı karşılaştırılır. Farklıysa kâğıt durdurulur.
 6. Öğretmen eski ve yeni hâli yan yana görüp onaylar.
-7. Aynı görünümde kâğıtlar çıkar: sınıfınki (○), uyarlanmış (□).
+7. Öğretmenin **kendi kâğıdı** çıkar: yalnızca soru metinleri değişmiştir. Başlık, logo, resim, tablo ve şıklar yerinde durur. Sınıf özgün kâğıdı kullanır.
 
 ## Örnek
 - **Önce:** "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?"
@@ -29,7 +29,7 @@ Disleksili çocuk matematiği bilebilir ama uzun soruyu okuyamaz, boş bırakır
 
 ## Öne çıkan özellikler
 - **Hata yakalama:** asıl fark ([Denetim](moduller/denetim.md))
-- **Kimse fark etmesin:** iki kâğıt uzaktan aynı görünür, çocuk damgalanmaz ([Kâğıt Çıktısı](moduller/kagit-ciktisi.md))
+- **Kimse fark etmesin:** uyarlanmış kâğıt, sınıfın kâğıdının kendisidir; uzaktan aynı görünür, çocuk damgalanmaz ([Kâğıt Çıktısı](moduller/kagit-ciktisi.md))
 
 ## Mevcut çözümlerden farkı
 | Çözüm | Ne yapar | Öğretmene kalan |
@@ -43,7 +43,7 @@ Disleksili çocuk matematiği bilebilir ama uzun soruyu okuyamaz, boş bırakır
 - **Yararlanan:** disleksili kaynaştırma öğrencisi.
 
 ## Kapsam
-**İlk sürüm (36 saat):** 3-4. sınıf matematik problemleri · disleksi · web sitesi · fotoğraf, Word ve PDF girişi · öğretmen hesabı ve öğrenci kaydı · öğrenci başına ayrı kâğıt · denetim · çözülmüş kâğıttan ayar önerisi.
+**İlk sürüm (36 saat):** 3-4. sınıf matematik problemleri · disleksi · web sitesi · fotoğraf, Word ve PDF girişi · öğretmen hesabı ve öğrenci kaydı · öğrenci başına ayrı kâğıt · denetim · öğretmenin işaretlerinden ayar önerisi.
 **Sonra:** otizm ve hafif zihinsel yetersizlik profilleri · fen ve sosyal bilgiler · sesli okuma (MP3) · kazanımdan soru üretme · sunucuda çalışan yerel model.
 **Kapsam dışı:** teşhis, RAM raporu değerlendirme, öğrenci takibi (gelişim grafiği, geçmiş, not), sohbet botu, e-Okul/MEBBİS aktarımı, çoklu okul yönetimi.
 

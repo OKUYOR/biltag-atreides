@@ -46,14 +46,31 @@ Asıl ve uyarlanmış metin için **ayrı ayrı** istenir. Model diğer metni g�
     "sinif": 3,
     "ders": "matematik",
     "kaynak": "fotograf",
-    "durum": "hazir"
+    "durum": "hazir",
+    "ozgun_silinme": "2026-12-20T10:05:00Z"
   },
+  "sayfalar": [
+    {
+      "no": 1,
+      "genislik_mm": 210,
+      "yukseklik_mm": 297,
+      "gorsel": "/api/v1/kagitlar/kagit-001/sayfalar/1",
+      "parcalar": [
+        { "id": "p1", "tur": "koru", "x_mm": 10, "y_mm": 10, "genislik_mm": 190, "yukseklik_mm": 32, "sabit": false },
+        { "id": "p2", "tur": "soru", "soru_id": "soru-1", "x_mm": 15, "y_mm": 50, "genislik_mm": 120, "yukseklik_mm": 12, "ozgun_punto": 12, "sabit": false },
+        { "id": "p3", "tur": "koru", "x_mm": 140, "y_mm": 46, "genislik_mm": 55, "yukseklik_mm": 34, "sabit": false },
+        { "id": "p4", "tur": "koru", "x_mm": 95, "y_mm": 284, "genislik_mm": 20, "yukseklik_mm": 5, "sabit": true }
+      ]
+    }
+  ],
   "sorular": [
     {
       "id": "soru-1",
       "sira": 1,
       "asil_metin": "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?",
       "siklar": null,
+      "etiket": "1.",
+      "atla": false,
       "asil_islem": "48 - 15",
       "asil_cevap": "33"
     }
@@ -151,6 +168,12 @@ Asıl ve uyarlanmış metin için **ayrı ayrı** istenir. Model diğer metni g�
 }
 ```
 
+Sayfa ve parçalar:
+- Ölçüler milimetredir, başlangıç sol üst köşedir. Örnekteki `p1` başlık, `p3` sorunun yanındaki resim, `p4` sayfa numarasıdır.
+- `koru` parçası `gorsel` içinden kesilip aynen basılır. `soru` parçasının yerine `etiket` ve yeni cümleler yazılır. Kayma kuralı: [Kâğıt Çıktısı](moduller/kagit-ciktisi.md).
+- `atla` `true` olan soru değişmez: `asil_islem` ve `asil_cevap` `null` olur, öğrencilerin `sorular` listesinde yer almaz.
+- Word kaynaklı kâğıtta veya özgün dosya silindikten sonra `sayfalar` `null` olur.
+
 ## 5. Durdurulan soru ("verdi" yerine "aldı")
 Sayı kontrolü bu hatayı **yakalamaz**, çünkü 48 ve 15 iki metinde de vardır. Yakalayan, işlem ve cevap kontrolüdür.
 ```json
@@ -181,14 +204,14 @@ Sayı kontrolü bu hatayı **yakalamaz**, çünkü 48 ve 15 iki metinde de vard�
 }
 ```
 
-## 6. Çözülmüş kâğıttan ayar önerisi
+## 6. İşaretlerden ayar önerisi
 ```json
 {
   "uyarlanmis_kagit_id": "uk-1",
   "isaretler": [
-    { "soru_id": "soru-1", "kutu": "dolu", "sonuc": "dogru", "en_uzun_cumle": 4 },
-    { "soru_id": "soru-2", "kutu": "bos", "sonuc": "bos", "en_uzun_cumle": 10 },
-    { "soru_id": "soru-3", "kutu": "bos", "sonuc": "bos", "en_uzun_cumle": 9 }
+    { "soru_id": "soru-1", "sonuc": "dogru", "en_uzun_cumle": 4 },
+    { "soru_id": "soru-2", "sonuc": "bos", "en_uzun_cumle": 10 },
+    { "soru_id": "soru-3", "sonuc": "bos", "en_uzun_cumle": 9 }
   ],
   "oneri": {
     "ayar": "max_kelime",
@@ -196,6 +219,7 @@ Sayı kontrolü bu hatayı **yakalamaz**, çünkü 48 ve 15 iki metinde de vard�
     "onerilen": 8,
     "gerekce": "Boş kalan 2 sorunun ikisinde de 9 veya daha çok kelimelik cümle var."
   },
+  "mesaj": null,
   "durum": "ogretmen_onayi_bekliyor"
 }
 ```
@@ -218,11 +242,12 @@ Bütün hatalar (422 dahil) aynı biçimdedir. `mesaj` öğretmene gösterilebil
 |---|---|---|
 | 401 | Giriş yok veya parola yanlış | `GIRIS_GEREKLI`, `GIRIS_HATALI` |
 | 404 | Kayıt yok **veya başkasının** | `BULUNAMADI` |
-| 409 | Sıra dışı işlem | `METIN_ONAYSIZ`, `UYARLANIYOR`, `DURDURULMUS_SORU_VAR`, `KAGIT_ONAYSIZ`, `EPOSTA_KAYITLI` |
+| 409 | Sıra dışı işlem | `METIN_ONAYSIZ`, `UYARLANIYOR`, `DURDURULMUS_SORU_VAR`, `KAGIT_ONAYSIZ`, `WORD_DEGIL`, `EPOSTA_KAYITLI` |
+| 410 | Özgün dosya 24 saat dolduğu için silindi | `OZGUN_SILINDI` |
 | 413 / 415 | Dosya büyük / türü yanlış | `DOSYA_BUYUK`, `DOSYA_TURU` |
-| 422 | Geçersiz alan veya okunamayan dosya | `GECERSIZ_ALAN`, `OKUNAMADI`, `KOSE_BULUNAMADI` |
+| 422 | Geçersiz alan veya okunamayan dosya | `GECERSIZ_ALAN`, `OKUNAMADI`, `SORU_BULUNAMADI` |
 | 429 | Çok sık deneme | `COK_SIK` |
-| 502 | LLM API'ye ulaşılamadı | `LLM_ULASILAMADI` |
+| 502 | LLM API'ye veya web sunucusundan arka uca ulaşılamadı | `LLM_ULASILAMADI`, `SUNUCU_ULASILAMADI` |
 
 ## 8. Hesap
 `POST /hesap/kayit` → 201 ve oturum açılır
@@ -277,21 +302,24 @@ Kâğıdın `durum` sırası: `metin_onayi` → `metin_onaylandi` → `uyarlaniy
   ]
 }
 ```
-`POST /kagitlar` (`dosya`, `baslik`, `sinif`) → 201. `elle_kontrol`, şekil veya kesir gibi güvenilir okunamayan soruda `true` olur; yalnızca bu yanıtta gelir, kaydedilmez.
+`POST /kagitlar` (`dosya`, `baslik`, `sinif`) → 201. `sayfalar` 4. bölümdeki biçimdedir. `elle_kontrol`, kesir gibi güvenilir okunamayan soruda `true` olur; yalnızca bu yanıtta gelir, kaydedilmez. Böyle soruda `atla` da `true` başlar.
 ```json
 {
-  "kagit": { "id": "kagit-001", "baslik": "Çıkarma Problemleri", "sinif": 3, "ders": "matematik", "kaynak": "fotograf", "durum": "metin_onayi" },
+  "kagit": { "id": "kagit-001", "baslik": "Çıkarma Problemleri", "sinif": 3, "ders": "matematik", "kaynak": "fotograf", "durum": "metin_onayi", "ozgun_silinme": "2026-12-20T10:05:00Z" },
+  "sayfalar": [],
   "sorular": [
-    { "id": "soru-1", "sira": 1, "asil_metin": "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?", "siklar": null, "elle_kontrol": false }
+    { "id": "soru-1", "sira": 1, "etiket": "1.", "asil_metin": "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?", "siklar": null, "atla": false, "elle_kontrol": false }
   ]
 }
 ```
-`PUT /kagitlar/{id}/sorular` onaylanan metnin tamamını alır. Sıra, listedeki sıradır; yeni sorunun `id` alanı `null`, listede olmayan soru silinir. Yanıt `POST /kagitlar` ile aynı biçimdedir, `durum` `metin_onaylandi` olur.
+(Örnekte `sayfalar` kısaltıldı.) `GET /kagitlar/{id}/sayfalar/{no}` → temizlenmiş sayfa, PNG, 300 dpi. Silindiyse 410.
+
+`PUT /kagitlar/{id}/sorular` bütün soruları alır; yalnızca `asil_metin` ve `atla` değişebilir. Soru eklenip çıkarılamaz, eksik veya fazla `id` 422 döner. Yanıt `POST /kagitlar` ile aynı biçimdedir, `durum` `metin_onaylandi` olur.
 ```json
 {
   "sorular": [
-    { "id": "soru-1", "asil_metin": "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?", "siklar": null },
-    { "id": null, "asil_metin": "Bir kutuda kaç kalem vardır?", "siklar": ["3", "4", "5", "6"] }
+    { "id": "soru-1", "asil_metin": "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?", "atla": false },
+    { "id": "soru-2", "asil_metin": "Aşağıdaki şekilde kaç üçgen vardır?", "atla": true }
   ]
 }
 ```
@@ -323,7 +351,7 @@ Uyarlanmış kâğıdın metni sonradan değiştirilirse **bütün uyarlamaları
 ```json
 { "id": "uk-1", "durum": "onaylandi", "onay_zamani": "2026-12-19T10:12:00Z" }
 ```
-`GET /uyarlanmis-kagitlar/{id}/baski` → 200; onaysızsa 409 `KAGIT_ONAYSIZ`. Öğrenci adı bulunmaz.
+`GET /uyarlanmis-kagitlar/{id}/baski` → 200; onaysızsa 409 `KAGIT_ONAYSIZ`. Öğrenci adı bulunmaz. Parçalar `GET /kagitlar/{id}` yanıtından alınır. Kâğıttaki bütün sorular listelenir; `degisti` `false` ise (`atla` veya asıl soru kullanıldı) soru özgün görüntüsüyle basılır.
 ```json
 {
   "kagit": { "id": "kagit-001", "baslik": "Çıkarma Problemleri", "sinif": 3 },
@@ -331,20 +359,19 @@ Uyarlanmış kâğıdın metni sonradan değiştirilirse **bütün uyarlamaları
   "isaret_no": 1,
   "ayarlar": { "profil": "okuma_destegi", "max_kelime": 10, "yazi_tipi": "arial", "punto": 14, "satir_araligi": 1.5, "renkli_hece": false, "opendyslexic": false },
   "sorular": [
-    { "sira": 1, "cumleler": ["Ali'nin 48 cevizi var.", "15 cevizi kardeşine verdi.", "Kaç cevizi kaldı?"], "siklar": null }
+    { "soru_id": "soru-1", "sira": 1, "etiket": "1.", "degisti": true, "cumleler": ["Ali'nin 48 cevizi var.", "15 cevizi kardeşine verdi.", "Kaç cevizi kaldı?"] },
+    { "soru_id": "soru-2", "sira": 2, "etiket": "2.", "degisti": false, "cumleler": null }
   ]
 }
 ```
-Sınıf kâğıdı (○), `GET /kagitlar/{id}` içindeki `asil_metin` alanlarından basılır; ayrı ucu yoktur.
+`GET /uyarlanmis-kagitlar/{id}/word` → özgün `.docx` dosyasının soru metinleri değişmiş hâli. Onaysızsa 409 `KAGIT_ONAYSIZ`, kâğıt Word'den gelmediyse 409 `WORD_DEGIL`, özgün silindiyse 410.
 
-## 12. Çözülmüş kâğıt
-`POST /uyarlanmis-kagitlar/{id}/cozum` (`dosya`, `sayfa`) → 200
+Sınıf öğretmenin özgün kâğıdını kullanır; sınıf için çıktı üretilmez.
+
+## 12. İşaretler ve ayar önerisi
+`POST /uyarlanmis-kagitlar/{id}/cozum/oneri` öğretmenin işaretlerini alır, 6. bölümdeki biçimde döner. Her uyarlanmış soru işaretlenmiş olmalıdır, yoksa 422. Öneri yoksa `oneri` `null` olur ve `mesaj` nedenini yazar.
 ```json
-{ "uyarlanmis_kagit_id": "uk-1", "sayfa": 1, "isaretler": [{ "soru_id": "soru-1", "kutu": "dolu" }, { "soru_id": "soru-2", "kutu": "bos" }, { "soru_id": "soru-3", "kutu": "belirsiz" }] }
-```
-`POST /uyarlanmis-kagitlar/{id}/cozum/oneri` öğretmenin düzelttiği işaretleri alır, 6. bölümdeki biçimde döner. Öneri yoksa `oneri` `null` olur ve `mesaj` nedenini yazar.
-```json
-{ "isaretler": [{ "soru_id": "soru-1", "kutu": "dolu", "sonuc": "dogru" }, { "soru_id": "soru-2", "kutu": "bos", "sonuc": "bos" }, { "soru_id": "soru-3", "kutu": "bos", "sonuc": "bos" }] }
+{ "isaretler": [{ "soru_id": "soru-1", "sonuc": "dogru" }, { "soru_id": "soru-2", "sonuc": "bos" }, { "soru_id": "soru-3", "sonuc": "bos" }] }
 ```
 `POST /uyarlanmis-kagitlar/{id}/cozum/oneri/karar` gövdesi:
 ```json
