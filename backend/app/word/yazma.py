@@ -156,21 +156,39 @@ def _kutuya_sigar_mi(kutu, eski_paragraflar: list, metin: str, punto: float, yaz
     return yeni <= eski
 
 
+_HARF = re.compile(r"[^\W\d_]")
+
+
+def _ornek_rpr(p):
+    """Yeni run'ın biçimi: harf içeren ilk run (numara etiketi ayrı renkteyse onu almaz)."""
+    runlar = p.xpath("./w:r")
+    for run in runlar:
+        if _HARF.search("".join(t.text or "" for t in run.findall(qn("w:t")))):
+            return run.find(qn("w:rPr"))
+    return runlar[0].find(qn("w:rPr")) if runlar else None
+
+
 def _soruyu_yaz(kagit, paragraflar: list, kayit: dict, cumleler: list[str], ayarlar: dict) -> None:
     """Gövdede: büyük punto, 1,5 satır aralığı. Metin kutusunda: özgün punto ve aralık; yeni
-    metin kutuya sığmıyorsa soru özgün kalır (kutu büyürse altındaki şeklin üstüne biner)."""
-    ilk = paragraflar[kayit["paragraflar"][0]["i"]]
+    metin kutuya sığmıyorsa soru özgün kalır (kutu büyürse altındaki şeklin üstüne biner).
+
+    Numara kendi paragrafındaysa (``ciplak``) numara paragrafı olduğu gibi kalır; yeni metin
+    etiketsiz olarak ilk metin paragrafına yazılır.
+    """
     soru_paragraflari = [paragraflar[a["i"]] for a in kayit["paragraflar"]]
-    ozgun_yarim = belge.ozgun_yarim_punto(kagit, ilk)
+    ciplak = kayit.get("ciplak", False)
+    if ciplak:
+        soru_paragraflari = soru_paragraflari[1:]
+    hedef = soru_paragraflari[0]
+    ozgun_yarim = belge.ozgun_yarim_punto(kagit, hedef)
     yazi_tipi = YAZI_TIPLERI.get(ayarlar.get("yazi_tipi", "arial"), "Arial")
-    ilk_run = next(iter(ilk.xpath("./w:r")), None)
-    rpr_ornegi = ilk_run.find(qn("w:rPr")) if ilk_run is not None else None
+    rpr_ornegi = _ornek_rpr(hedef)
 
     metin = "\n".join(cumleler)
-    if not kayit["otomatik"]:
+    if not kayit["otomatik"] and not ciplak:
         metin = f"{kayit['etiket']}{kayit['ayirici']}{metin}"
 
-    kutu = belge.kutusu(ilk)
+    kutu = belge.kutusu(hedef)
     if kutu is None:
         yarim_punto = max(float(ayarlar["punto"]) * 2, ozgun_yarim)
     else:
@@ -178,10 +196,10 @@ def _soruyu_yaz(kagit, paragraflar: list, kayit: dict, cumleler: list[str], ayar
         if not _kutuya_sigar_mi(kutu, soru_paragraflari, metin, yarim_punto / 2, yazi_tipi):
             return
 
-    _paragrafi_bosalt(ilk)
+    _paragrafi_bosalt(hedef)
     if kutu is None:
-        Paragraph(ilk, None).paragraph_format.line_spacing = 1.5
-    _run_ekle(ilk, metin, rpr_ornegi, yazi_tipi, yarim_punto)
+        Paragraph(hedef, None).paragraph_format.line_spacing = 1.5
+    _run_ekle(hedef, metin, rpr_ornegi, yazi_tipi, yarim_punto)
 
     # Birden çok paragrafa yayılan soruda yeni metnin tamamı ilk paragrafa yazılır, kalanlar
     # boşaltılır (PDF kuralıyla aynı). Boş paragraf numara göstermesin diye numPr kaldırılır.
