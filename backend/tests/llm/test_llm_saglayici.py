@@ -11,7 +11,9 @@ import httpx
 import pytest
 
 from app.ayarlar import Ayarlar
+from app.uyarlama.kayit import KayitliSaglayici
 from app.llm import (
+    KayitSaglayici,
     LlmGecersizYanit,
     LlmIstegi,
     LlmUlasilamadi,
@@ -36,9 +38,9 @@ def _openai_yaniti(icerik: str) -> dict:
     return {"choices": [{"message": {"role": "assistant", "content": icerik}}]}
 
 
-def _saglayici(isleyici, anahtar: str = SAHTE_ANAHTAR) -> OpenAiUyumluSaglayici:
+def _saglayici(isleyici, anahtar: str = SAHTE_ANAHTAR, bekle=lambda sn: None) -> OpenAiUyumluSaglayici:
     return OpenAiUyumluSaglayici(
-        "ornek", TABAN, "ornek-model", anahtar, transport=httpx.MockTransport(isleyici)
+        "ornek", TABAN, "ornek-model", anahtar, transport=httpx.MockTransport(isleyici), bekle=bekle
     )
 
 
@@ -241,3 +243,99 @@ def test_400_hatasi_anahtari_da_denetletir():
 
     with pytest.raises(LlmUlasilamadi, match="anahtar"):
         saglayici.tamamla(_istek())
+
+
+# --- Hız sınırı: bekleyip yeniden deneme -------------------------------------
+
+
+def _sirayla(*yanitlar):
+    """Sırayla verilen yanıtları döndüren işleyici ve gelen istek sayacı."""
+    kalan, gelen = list(yanitlar), []
+
+    def isleyici(istek: httpx.Request) -> httpx.Response:
+        gelen.append(istek)
+        return kalan.pop(0) if len(kalan) > 1 else kalan[0]
+
+    return isleyici, gelen
+
+
+def _tamam() -> httpx.Response:
+    return httpx.Response(200, json=_openai_yaniti('{"a": 1}'))
+
+
+@pytest.mark.parametrize("durum", [429, 503])
+def test_hiz_siniri_veya_yogunlukta_bekleyip_yeniden_dener(durum):
+    isleyici, gelen = _sirayla(httpx.Response(durum), httpx.Response(durum), _tamam())
+    beklemeler = []
+    saglayici = _saglayici(isleyici, bekle=beklemeler.append)
+
+    assert saglayici.tamamla(_istek()) == '{"a": 1}'
+    assert len(gelen) == 3
+    assert beklemeler == [2.0, 4.0]
+    assert saglayici.beklenen_sure == 6.0
+
+
+@pytest.mark.parametrize(
+    "yanit",
+    [
+        httpx.Response(429, headers={"Retry-After": "7"}),
+        # Gemini süreyi gövdede verir
+        httpx.Response(429, json=[{"error": {"details": [{"retryDelay": "7s"}]}}]),
+    ],
+)
+def test_saglayicinin_soyledigi_sure_kadar_bekler(yanit):
+    isleyici, _ = _sirayla(yanit, _tamam())
+    beklemeler = []
+
+    _saglayici(isleyici, bekle=beklemeler.append).tamamla(_istek())
+
+    assert beklemeler == [7.0]
+
+
+def test_sinir_hic_acilmazsa_toplam_bekleme_sinirli_kalir():
+    isleyici, gelen = _sirayla(httpx.Response(429))
+    beklemeler = []
+
+    with pytest.raises(LlmGecersizYanit, match="429"):
+        _saglayici(isleyici, bekle=beklemeler.append).tamamla(_istek())
+
+    assert 3 <= len(gelen) <= 8
+    assert sum(beklemeler) <= 75
+
+
+@pytest.mark.parametrize(
+    "yanit",
+    [
+        httpx.Response(429, text="quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier"),
+        httpx.Response(429, headers={"Retry-After": "3600"}),
+        httpx.Response(500),
+    ],
+)
+def test_beklemenin_ise_yaramayacagi_durumda_hemen_vazgecer(yanit):
+    isleyici, gelen = _sirayla(yanit)
+    beklemeler = []
+
+    with pytest.raises(LlmGecersizYanit):
+        _saglayici(isleyici, bekle=beklemeler.append).tamamla(_istek())
+
+    assert (len(gelen), beklemeler) == (1, [])
+
+
+
+@pytest.mark.parametrize("kaydeden", [False, True])
+def test_her_yeniden_gonderim_giden_veriye_ayri_yazilir(tmp_path, kaydeden):
+    """Panel dışarı gideni aynen gösterir (FR-61): 429 sonrası gövde yeniden gitmiştir."""
+    isleyici, gelen = _sirayla(httpx.Response(429), httpx.Response(429), _tamam(), _tamam())
+    saglayici = _saglayici(isleyici)
+    if kaydeden:
+        saglayici = KayitSaglayici(tmp_path / "kayit.json", ic=saglayici)
+    kayitli = KayitliSaglayici(saglayici)
+
+    kayitli.tamamla(_istek(kullanici="ilk"))
+    ilk = kayitli.kayitlari_al()
+    kayitli.tamamla(_istek(kullanici="ikinci"))
+    ikinci = kayitli.kayitlari_al()
+
+    assert len(gelen) == 4
+    assert [k.giden_metin for k in ilk] == ["ilk"] * 3
+    assert [k.giden_metin for k in ikinci] == ["ikinci"]
