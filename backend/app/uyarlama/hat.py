@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.denetim import GecersizIfade, cevap_yaz, denetle, hesapla
 from app.llm import LlmGecersizYanit, LlmSaglayici, LlmUlasilamadi, LlmZamanAsimi, saglayici_olustur
+from app.llm.kayit import KAYIT_SAGLAYICI_ADI
 from app.modeller import (
     ApiKaydi,
     Kagit,
@@ -134,6 +135,13 @@ def uretim_bilgisi(durum) -> dict[str, str]:
     if hazir is not None:
         return {"saglayici": hazir.ad, "model": hazir.model}
     ayarlar = durum.ayarlar
+    if ayarlar.LLM_SAGLAYICI.strip() == KAYIT_SAGLAYICI_ADI:
+        # Model adı ayardan değil kayıttan gelir: yanıtları o model üretti.
+        try:
+            model = saglayici_olustur(ayarlar).model
+        except LlmUlasilamadi:
+            model = "SECILMEDI"
+        return {"saglayici": KAYIT_SAGLAYICI_ADI, "model": model}
     return {
         "saglayici": ayarlar.LLM_SAGLAYICI.strip() or "SECILMEDI",
         "model": ayarlar.LLM_MODEL.strip() or "SECILMEDI",
