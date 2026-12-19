@@ -10,7 +10,7 @@ const TUR = {
 };
 const BOY = { buyuk: "min-h-[46px] rounded-[11px] px-[22px] text-sm", kucuk: "min-h-10 rounded-lg px-[13px] text-[13px]" };
 export const dugmeSinifi = (tur: keyof typeof TUR = "asil", boy: keyof typeof BOY = "buyuk") =>
-  `inline-flex cursor-pointer items-center justify-center gap-2 py-2 text-center font-bold disabled:cursor-not-allowed ${BOY[boy]} ${TUR[tur]}`;
+  `inline-flex cursor-pointer items-center justify-center gap-2 py-2 text-center font-semibold disabled:cursor-not-allowed ${BOY[boy]} ${TUR[tur]}`;
 
 type DugmeOzelligi = ButtonHTMLAttributes<HTMLButtonElement> & {
   tur?: "asil" | "yan";
@@ -59,7 +59,7 @@ export function Hata({ mesaj, yeniden }: { mesaj: string; yeniden?: () => void }
 export function YuklemeHatasi({ baslik, mesaj, yeniden }: { baslik: string; mesaj: string; yeniden: () => void }) {
   return (
     <div role="alert" className="kart mx-auto my-12 flex w-full max-w-sm flex-col items-center gap-3 px-6 py-10 text-center">
-      <p className="text-lg font-bold">{baslik}</p>
+      <p className="text-lg font-semibold">{baslik}</p>
       <p className="text-[13px] text-ikincil">{mesaj}</p>
       <Dugme onClick={yeniden}>Yeniden dene</Dugme>
     </div>
@@ -79,7 +79,7 @@ export function KayittanNotu({ saglayici }: { saglayici: string }) {
 export const hataMetni = (h: unknown) => (h instanceof Error ? h.message : "Beklenmeyen bir hata oldu. Yeniden deneyin.");
 
 /** Yazı kutusu ve açılır liste görünümü. */
-export const ALAN = "mt-1.5 block min-h-[46px] w-full rounded-[11px] border border-cizgi-guclu bg-yuzey px-3.5 py-2.5 text-sm font-normal text-murekkep";
+export const ALAN = "mt-1.5 block min-h-[46px] w-full rounded-[11px] border border-cizgi-guclu bg-yuzey px-3.5 py-2.5 text-sm font-medium text-murekkep";
 export const SINIFLAR = Array.from({ length: 12 }, (_, i) => i + 1);
 
 const SAYI = /(\d+(?:[.,]\d+)*)/;

@@ -18,7 +18,7 @@ export function Anahtar({ etiket, acik, degistir, yazili, className = "" }: {
       onClick={() => degistir(!acik)}
       className={`group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 text-left text-sm ${className}`}
     >
-      <span className="min-w-0">{etiket}</span>
+      <span className="min-w-0 font-medium">{etiket}</span>
       <span aria-hidden className="flex shrink-0 items-center gap-2.5 text-[13px] text-ikincil">
         {yazili && (acik ? "Açık" : "Kapalı")}
         <span className="relative h-7 w-12 rounded-full border-2 border-cizgi-guclu bg-bar group-aria-checked:border-birincil group-aria-checked:bg-birincil">

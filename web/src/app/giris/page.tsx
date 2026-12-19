@@ -6,7 +6,7 @@ import { useOturumAc } from "@/arayuz/Cerceve";
 import { ALAN, Dugme, Hata, hataMetni } from "@/arayuz/parcalar";
 
 const EN_KISA_PAROLA = 8;
-const ETIKET = "block text-[13px] text-ikincil";
+const ETIKET = "block text-[13px] font-medium text-ikincil";
 
 export default function Giris() {
   const oturumAc = useOturumAc();
@@ -62,7 +62,7 @@ export default function Giris() {
           {hata && <Hata mesaj={hata} />}
           <Dugme type="submit" mesgul={gidiyor && "Bekleyin…"} className="w-full">{yeni ? "Kayıt ol" : "Giriş yap"}</Dugme>
         </form>
-        <button type="button" onClick={() => { setYeni(!yeni); setHata(null); }} className="min-h-11 cursor-pointer self-start text-[13px] font-bold hover:underline">
+        <button type="button" onClick={() => { setYeni(!yeni); setHata(null); }} className="min-h-11 cursor-pointer self-start text-[13px] font-semibold hover:underline">
           {yeni ? "Giriş yapın" : "Yeni hesap oluştur"}
         </button>
       </div>
@@ -74,7 +74,7 @@ export default function Giris() {
 function Ornek({ baslik, satirlar }: { baslik: string; satirlar: string[] }) {
   return (
     <figure className="flex flex-col gap-2">
-      <figcaption className="text-[13px] font-bold text-ikincil">{baslik}</figcaption>
+      <figcaption className="text-[13px] font-semibold text-ikincil">{baslik}</figcaption>
       <div className="kagit flex min-h-[260px] flex-col gap-3 rounded-lg border border-[#e2e2e2] bg-white px-5 py-[22px] text-[#242424]">
         <p className="text-base font-bold">Doğal Sayılar</p>
         <div className="text-[13px] leading-[1.7]">{satirlar.map((s) => <p key={s}>{s}</p>)}</div>

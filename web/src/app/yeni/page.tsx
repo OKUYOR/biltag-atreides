@@ -11,8 +11,8 @@ import { ALAN, Dugme, Hata, SINIFLAR, Yukleniyor, hataMetni } from "@/arayuz/par
 import { useVeri } from "@/arayuz/useVeri";
 import { metinYolu } from "@/arayuz/yollar";
 
-const BOLUM = "text-[15px] font-bold";
-const ETIKET = "block min-w-0 text-xs text-ikincil";
+const BOLUM = "text-[15px] font-semibold";
+const ETIKET = "block min-w-0 text-xs font-medium text-ikincil";
 
 export default function YeniKagit() {
   const yonlendir = useRouter();
@@ -64,8 +64,8 @@ export default function YeniKagit() {
                   <div className="kart flex min-h-[55px] items-center gap-2.5 px-3 py-1">
                     <Simge ad="tik" />
                     <p className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-bold">{dosya.name}</span>
-                      <span className="block text-[11px] text-ikincil">Seçildi</span>
+                      <span className="block truncate text-[13px] font-semibold">{dosya.name}</span>
+                      <span className="block text-[11px] font-medium text-ikincil">Seçildi</span>
                     </p>
                     <button type="button" aria-label="Dosyayı kaldır" onClick={() => setDosya(null)} className="grid size-11 shrink-0 cursor-pointer place-items-center text-ikincil">
                       <Simge ad="carpi" />
@@ -114,7 +114,7 @@ export default function YeniKagit() {
 /** `kamera`: telefonda doğrudan kamerayı açar (canlı kamera erişimi HTTPS isterdi). */
 function DosyaSecici({ etiket, simge, kabul, kamera, sec }: { etiket: string; simge: SimgeAdi; kabul: string; kamera?: boolean; sec: (d: File) => void }) {
   return (
-    <label className="kart relative flex min-h-[100px] cursor-pointer flex-col items-center justify-center gap-[9px] px-2 py-3 text-center text-xs font-bold hover:border-birincil has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil">
+    <label className="kart relative flex min-h-[100px] cursor-pointer flex-col items-center justify-center gap-[9px] px-2 py-3 text-center text-xs font-semibold hover:border-birincil has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil">
       <span className="grid size-9 place-items-center rounded-[9px] bg-birincil-zemin"><Simge ad={simge} /></span>
       {etiket}
       <input

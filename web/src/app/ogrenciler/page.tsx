@@ -65,13 +65,13 @@ export default function Ogrenciler() {
                   <li key={o.id} className="min-w-0">
                     <Link href={ogrenciYolu(o.id)} className="kart flex h-full flex-col gap-4 p-[22px] hover:border-birincil">
                       <span>
-                        <span className="block text-[17px] font-bold wrap-anywhere">{o.ad}</span>
+                        <span className="block text-[17px] font-semibold wrap-anywhere">{o.ad}</span>
                         <span className="block text-[13px] text-ikincil">{o.sinif}. sınıf</span>
                       </span>
-                      <span className="flex flex-wrap gap-x-3 text-xs text-ikincil">
+                      <span className="flex flex-wrap gap-x-3 text-xs font-medium text-ikincil">
                         {ozet(o).map((parca) => <span key={parca}>{parca}</span>)}
                       </span>
-                      <span className="text-[13px] font-bold">Ayarları aç ›</span>
+                      <span className="text-[13px] font-semibold">Ayarları aç ›</span>
                     </Link>
                   </li>
                 ))}
@@ -80,7 +80,7 @@ export default function Ogrenciler() {
         </div>
 
         <form onSubmit={(o) => void ekle(o)} noValidate aria-labelledby="ekle-baslik" className="kart flex flex-col gap-4 p-[22px]">
-          <h2 id="ekle-baslik" className="text-lg font-bold">Öğrenci ekle</h2>
+          <h2 id="ekle-baslik" className="text-lg font-semibold">Öğrenci ekle</h2>
           <OgrenciAlanlari />
           {uyari && <Hata mesaj={uyari} />}
           <Dugme type="submit" mesgul={gidiyor && "Ekleniyor…"} className="w-full">Ekle</Dugme>

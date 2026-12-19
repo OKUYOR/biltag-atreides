@@ -142,7 +142,7 @@ function Isaretler({ sonuc, uk, ogrenciAdi, geri, secici }: {
                 >
                   <div className="mb-3 flex gap-3">
                     <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-birincil-zemin text-[13px] font-bold">{asil.sira}</span>
-                    <ul className="min-w-0 pt-1 text-base">
+                    <ul className="min-w-0 pt-1 text-base font-medium">
                       {cumleler.map((c, i) => <li key={i}><SayiliMetin metin={c} /></li>)}
                     </ul>
                   </div>
@@ -154,7 +154,7 @@ function Isaretler({ sonuc, uk, ogrenciAdi, geri, secici }: {
 
         <aside aria-label="Özet" className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
           <div className="kart p-[22px]">
-            <h2 className="mb-3 text-[15px] font-bold">Özet</h2>
+            <h2 className="mb-3 text-[15px] font-semibold">Özet</h2>
             <dl className="grid grid-cols-3 gap-2">
               {SECENEKLER.map(([deger, ad]) => (
                 <div key={deger} className="flex flex-col-reverse items-center rounded-[9px] bg-zemin py-2.5">
@@ -168,10 +168,10 @@ function Isaretler({ sonuc, uk, ogrenciAdi, geri, secici }: {
 
           {oneri && !karar && (
             <section aria-label="Öneri" role="status" className="kart flex flex-col gap-2 p-[22px]">
-              <p className="text-xs font-bold">Öneri</p>
+              <p className="text-xs font-semibold">Öneri</p>
               {oneri.oneri ? (
                 <>
-                  <h2 className="text-lg font-bold">Cümle sınırı {DAN[oneri.oneri.simdiki]} {YA[oneri.oneri.onerilen]} insin</h2>
+                  <h2 className="text-lg font-semibold">Cümle sınırı {DAN[oneri.oneri.simdiki]} {YA[oneri.oneri.onerilen]} insin</h2>
                   <p className="text-[13px] text-ikincil">{oneri.oneri.gerekce}</p>
                   <p className="text-[13px] text-ikincil">
                     Kabul ederseniz bir cümle en fazla {oneri.oneri.onerilen} kelime olur. Kabul etmeden hiçbir ayar değişmez.

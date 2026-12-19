@@ -1,7 +1,7 @@
 import { Simge } from "./Simge";
 import { ALAN, SINIFLAR } from "./parcalar";
 
-const ETIKET = "block min-w-0 text-[13px] text-ikincil";
+const ETIKET = "block min-w-0 text-[13px] font-medium text-ikincil";
 
 /** Öğrencinin adı ve sınıfı: ekleme ve düzenleme formlarında ortak. */
 export function OgrenciAlanlari({ ad, sinif }: { ad?: string; sinif?: number }) {

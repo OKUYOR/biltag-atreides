@@ -61,7 +61,7 @@ export function Karsilastir({ kagitId }: { kagitId: string }) {
 function Ilerleme({ tamamlanan, toplam }: { tamamlanan: number; toplam: number }) {
   return (
     <div className="kart mb-3.5 px-5 py-4">
-      <p role="status" className="font-bold">Sorular uyarlanıyor: {tamamlanan} / {toplam}</p>
+      <p role="status" className="font-semibold">Sorular uyarlanıyor: {tamamlanan} / {toplam}</p>
       <progress value={tamamlanan} max={toplam || 1} aria-label="Uyarlama ilerlemesi" className="mt-1 h-3 w-full max-w-md accent-birincil" />
     </div>
   );
@@ -112,7 +112,7 @@ function Kagitlar({ sonuc, ogrenciler, yenile }: { sonuc: KagitSonucu; ogrencile
                 aria-controls="ogrenci-kagidi"
                 tabIndex={acik ? 0 : -1}
                 onClick={() => setSeciliId(u.id)}
-                className={`relative flex min-h-9 max-w-full cursor-pointer items-center gap-[7px] rounded-[9px] border px-4 text-left text-[13px] ${acik ? "border-cizgi font-bold" : "border-transparent text-ikincil"}`}
+                className={`relative flex min-h-9 max-w-full cursor-pointer items-center gap-[7px] rounded-[9px] border px-4 text-left text-[13px] ${acik ? "border-cizgi font-semibold" : "border-transparent font-medium text-ikincil"}`}
               >
                 <Simge ad={acik ? "tik-sekme" : "kisi"} />
                 <span className="min-w-0 wrap-anywhere">{ad(u)}</span>
@@ -123,7 +123,7 @@ function Kagitlar({ sonuc, ogrenciler, yenile }: { sonuc: KagitSonucu; ogrencile
             );
           })}
         </div>
-        <p className="text-[13px] text-ikincil">
+        <p className="text-[13px] font-medium text-ikincil">
           {sonuc.sorular.length} soru{durdurulan > 0 ? ` · ${ek(durdurulan)} çözüm bekliyor` : ""}
         </p>
       </div>
@@ -241,14 +241,14 @@ function OgrenciKagidi({ sonuc, uk, yenile, gecmis, gecmisiYaz }: {
           <dl aria-label="Kısayollar" className="kart order-first w-full p-3 text-[13px]">
             {KISAYOLLAR.map(([tuslar, is]) => (
               <div key={tuslar} className="flex gap-4">
-                <dt className="w-24 shrink-0 font-bold">{tuslar}</dt>
+                <dt className="w-24 shrink-0 font-semibold">{tuslar}</dt>
                 <dd>{is}</dd>
               </div>
             ))}
           </dl>
         )}
         {hata && <div className="order-first w-full"><Hata {...hata} /></div>}
-        <p id="onay-aciklama" className="flex min-w-0 items-center gap-2 text-[13px] text-ikincil">
+        <p id="onay-aciklama" className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-ikincil">
           <Simge ad={uk.durum === "onaylandi" ? "tik" : "bilgi"} />
           <span>
             {uk.durum === "onaylandi" && "Onaylandı. Bir soruyu değiştirirseniz onay düşer."}
@@ -276,11 +276,11 @@ function Korunan({ asil }: { asil: Soru }) {
       <div className="flex min-w-0 items-center gap-3">
         <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-zemin text-[13px] font-bold text-ikincil">{asil.sira}</span>
         <div className="min-w-0">
-          <p className="text-[15px] font-bold">{soruAdi(asil)}</p>
+          <p className="text-[15px] font-semibold">{soruAdi(asil)}</p>
           <p className="text-[13px] text-ikincil wrap-anywhere"><SayiliMetin metin={asil.asil_metin} /></p>
         </div>
       </div>
-      <p className="flex items-center gap-2 rounded-lg bg-zemin px-3 py-1.5 text-xs font-bold text-ikincil">
+      <p className="flex items-center gap-2 rounded-lg bg-zemin px-3 py-1.5 text-xs font-semibold text-ikincil">
         <Simge ad="kilit-korundu" />
         Asıl metin korundu
       </p>

@@ -12,14 +12,14 @@ export function OgrenciSecimi({ ogrenciler, secili, degistir, baslik = "Hangi ö
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="text-[15px] font-bold">{baslik}</legend>
+      <legend className="text-[15px] font-semibold">{baslik}</legend>
       {ogrenciler.length === 0
-        ? <p className="mt-2">Henüz öğrenci yok. <Link href="/ogrenciler" className="font-bold underline">Önce öğrenci ekleyin</Link>.</p>
-        : <p className="mt-1 text-xs text-ikincil">{secili.length} öğrenci seçildi</p>}
+        ? <p className="mt-2">Henüz öğrenci yok. <Link href="/ogrenciler" className="font-semibold underline">Önce öğrenci ekleyin</Link>.</p>
+        : <p className="mt-1 text-xs font-medium text-ikincil">{secili.length} öğrenci seçildi</p>}
       <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(180px,100%),1fr))] gap-2.5">
         {ogrenciler.map((o) => (
           <li key={o.id} className="min-w-0">
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-cizgi bg-yuzey px-[11px] py-2 text-[13px] font-bold has-checked:bg-birincil-zemin has-focus-visible:outline-3 has-focus-visible:outline-birincil">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-cizgi bg-yuzey px-[11px] py-2 text-[13px] font-semibold has-checked:bg-birincil-zemin has-focus-visible:outline-3 has-focus-visible:outline-birincil">
               <input
                 type="checkbox"
                 className="peer sr-only"

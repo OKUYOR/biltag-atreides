@@ -93,7 +93,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
         <section aria-label="Okunan sorular" className={`flex min-w-0 flex-col gap-3.5 ${sayfalar ? "" : "max-w-3xl"}`}>
           <div className="flex min-h-[42px] items-center justify-between gap-4">
             <h2 className="text-[21px] font-bold">Soru metinleri</h2>
-            <p className="text-[13px] text-ikincil">{sorular.length} soru</p>
+            <p className="text-[13px] font-medium text-ikincil">{sorular.length} soru</p>
           </div>
           <ol className="flex flex-col gap-3.5">
             {sorular.map((s) => (
@@ -101,9 +101,9 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-[9px]">
                     <span aria-hidden className={`grid size-[26px] place-items-center rounded-[7px] text-xs font-bold ${s.atla ? "bg-zemin text-ikincil" : "bg-birincil-zemin"}`}>{s.sira}</span>
-                    <label htmlFor={`metin-${s.id}`} className="text-[15px] font-bold">{soruAdi(s)}</label>
+                    <label htmlFor={`metin-${s.id}`} className="text-[15px] font-semibold">{soruAdi(s)}</label>
                   </div>
-                  <button type="button" disabled={s.atla} onClick={() => document.getElementById(`metin-${s.id}`)?.focus()} className="flex min-h-8 cursor-pointer items-center gap-1.5 text-xs text-ikincil disabled:cursor-not-allowed">
+                  <button type="button" disabled={s.atla} onClick={() => document.getElementById(`metin-${s.id}`)?.focus()} className="flex min-h-8 cursor-pointer items-center gap-1.5 text-xs font-medium text-ikincil disabled:cursor-not-allowed">
                     <Simge ad="kalem-kucuk" />
                     Düzenle
                   </button>
@@ -131,7 +131,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
           <div className="flex gap-3 rounded-[11px] bg-birincil-zemin p-3.5">
             <Simge ad="kilit-not" className="mt-0.5" />
             <div>
-              <p className="text-sm font-bold">Dışarıya yalnızca bu metin gidecek</p>
+              <p className="text-sm font-semibold">Dışarıya yalnızca bu metin gidecek</p>
               <p className="text-xs text-ikincil">
                 Onayladığınız {uyarlanacak} sorunun metni, varsa şıkları ve cümle uzunluğu sınırı gönderilir. Kâğıdın görseli ve öğrenci bilgileri gönderilmez.
               </p>
@@ -171,8 +171,8 @@ function Onizleme({ sayfalar, sorular, secili, sec }: {
   return (
     <section aria-label="Özgün kâğıt" className="kart flex min-w-0 flex-col overflow-hidden lg:sticky lg:top-4">
       <div className="flex min-h-[57px] items-center justify-between gap-4 border-b border-cizgi px-5">
-        <h2 className="flex items-center gap-[9px] text-[15px] font-bold"><Simge ad="belge" />Kâğıt önizlemesi</h2>
-        <p className="text-xs text-ikincil">{sayfalar.length} sayfa</p>
+        <h2 className="flex items-center gap-[9px] text-[15px] font-semibold"><Simge ad="belge" />Kâğıt önizlemesi</h2>
+        <p className="text-xs font-medium text-ikincil">{sayfalar.length} sayfa</p>
       </div>
       <div className="flex flex-col items-center gap-4 bg-zemin px-[18px] py-[22px]">
         <div className="max-h-[70vh] w-full overflow-auto">
@@ -180,7 +180,7 @@ function Onizleme({ sayfalar, sorular, secili, sec }: {
             {sayfalar.map((s) => <OzgunSayfa key={s.no} sayfa={s} sorular={sorular} secili={secili} sec={sec} />)}
           </div>
         </div>
-        <div className="flex items-center gap-1 rounded-lg border border-cizgi bg-yuzey px-1 text-[11px] font-bold text-ikincil">
+        <div className="flex items-center gap-1 rounded-lg border border-cizgi bg-yuzey px-1 text-[11px] font-semibold text-ikincil">
           {dugme("Uzaklaştır", "eksi", yakinlik - YAKINLIK.adim)}
           %{yakinlik}
           {dugme("Yakınlaştır", "arti-kucuk", yakinlik + YAKINLIK.adim)}

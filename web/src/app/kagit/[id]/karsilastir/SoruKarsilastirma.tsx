@@ -9,7 +9,7 @@ import { Dugme, SayiliAlan, SayiliMetin, islemYaz, soruAdi, useTamam } from "@/a
 const KUTU = "min-w-0 rounded-[10px] border border-cizgi bg-zemin px-4 py-3.5";
 const KUTU_BASLIGI = "text-[13px] font-bold text-ikincil";
 const METIN = "mt-1.5 text-[17px] leading-[25px]";
-const ROZET = "flex items-center gap-2 rounded-lg bg-birincil-zemin px-3 py-1.5 text-xs font-bold";
+const ROZET = "flex items-center gap-2 rounded-lg bg-birincil-zemin px-3 py-1.5 text-xs font-semibold";
 
 export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec, degisti }: {
   asil: Soru;
@@ -147,7 +147,7 @@ function Durdurma({ yeni, children }: { yeni: UyarlanmisSoru; children: React.Re
   const asilParcalar = satirlar ? parcala(...satirlar.asil) : [];
   return (
     <div role="group" aria-label="Durdurma gerekçesi" className="flex flex-col items-start gap-2 rounded-[11px] border border-kirmizi bg-kirmizi-kutu px-5 py-2.5">
-      <p className="text-sm font-bold text-kirmizi">Durduruldu{neden && `: ${neden}`}</p>
+      <p className="text-sm font-semibold text-kirmizi">Durduruldu{neden && `: ${neden}`}</p>
       {gerekceYaz && <p className="text-[13px]">{yeni.gerekce?.replaceAll(" * ", " × ").replaceAll(" / ", " ÷ ")}</p>}
       {satirlar && (
         <dl className="flex flex-col gap-1">
@@ -196,9 +196,9 @@ function DenetimKutulari({ yeni, sikli }: { yeni: UyarlanmisSoru; sikli: boolean
       {kutular.map(([ad, gecti, aciklama]) => (
         <li key={ad} className="flex min-h-12 flex-wrap items-center gap-x-2 rounded-[9px] border border-cizgi px-3 py-2 text-[13px]">
           {!gecti && <Simge ad="uyari" />}
-          <strong>{ad}</strong>
+          <span className="font-semibold">{ad}</span>
           <span aria-hidden className="text-ikincil">·</span>
-          <span className={gecti ? "text-ikincil" : ""}>{aciklama}</span>
+          <span className={`font-medium ${gecti ? "text-ikincil" : ""}`}>{aciklama}</span>
         </li>
       ))}
     </ul>

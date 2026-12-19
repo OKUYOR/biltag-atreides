@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import "@fontsource/andika/400.css";
-import "@fontsource/andika/700.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
 import { Cerceve } from "@/arayuz/Cerceve";
 import { ILK_GORUNUM } from "@/arayuz/ilkGorunum";
 import "./globals.css";

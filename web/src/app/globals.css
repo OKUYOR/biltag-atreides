@@ -16,7 +16,7 @@
 
 /* Renkler: docs/moduller/arayuz-tasarimi.md "Temalar" tablosu. Buradaki değerler açık temadır. */
 @theme {
-  --font-sans: "Andika", Arial, sans-serif;
+  --font-sans: "Inter", Arial, sans-serif;
   --color-zemin: #f4f4f4;
   --color-yuzey: #ffffff;
   --color-cizgi: #e4e4e4;
@@ -136,7 +136,7 @@
 
 /* Okuma desteği: yalnızca arayüz. Kâğıt önizlemeleri (.kagit) etkilenmez, PDF ile aynı görünür. */
 :root[data-yazi="destek"] body {
-  font-family: "OpenDyslexic", "Andika", sans-serif;
+  font-family: "OpenDyslexic", "Inter", sans-serif;
 }
 :root[data-aralik="genis"] body,
 :root[data-aralik="genis"] body * {

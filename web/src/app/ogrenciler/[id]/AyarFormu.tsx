@@ -27,13 +27,13 @@ export function AyarFormu({ ayar, kayitli, degistir }: { ayar: AyarIstegi; kayit
 
       <div role="status" className="empty:hidden">
         {farkliGorunur(ayar) && (
-          <p className="flex items-center gap-2.5 rounded-[10px] bg-birincil-zemin px-3.5 py-3 text-[13px]">
+          <p className="flex items-center gap-2.5 rounded-[10px] bg-birincil-zemin px-3.5 py-3 text-[13px] font-medium">
             <Simge ad="bilgi-kutu" />
             Bu kâğıt sınıfınkinden farklı görünecek.
           </p>
         )}
       </div>
-      <p aria-live="polite" className="text-[13px] font-bold empty:hidden">
+      <p aria-live="polite" className="text-[13px] font-semibold empty:hidden">
         {degisen.length > 0 && `Kaydedilmemiş değişiklik: ${degisen.map(([alan, ad]) => `${ad} ${degerYaz(kayitli[alan])} → ${degerYaz(ayar[alan])}`).join(", ")}`}
       </p>
     </div>
@@ -44,7 +44,7 @@ export function AyarFormu({ ayar, kayitli, degistir }: { ayar: AyarIstegi; kayit
 export function OrnekKagit({ ayar }: { ayar: AyarIstegi }) {
   return (
     <figure className="flex min-w-0 flex-col gap-4 rounded-[15px] bg-bar px-4 py-5 sm:px-[54px] lg:sticky lg:top-4">
-      <figcaption className="text-center text-[13px] font-bold text-ikincil">Örnek kâğıt</figcaption>
+      <figcaption className="text-center text-[13px] font-semibold text-ikincil">Örnek kâğıt</figcaption>
       <div
         className="kagit min-h-[440px] bg-white px-8 py-7 text-[#242424]"
         style={{ fontFamily: `"${YAZI_TIPLERI[yaziTipiSec(ayar)].aile}"`, fontSize: `${ayar.punto}pt`, lineHeight: 1.5 }}

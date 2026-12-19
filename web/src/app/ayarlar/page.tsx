@@ -21,11 +21,11 @@ export default function Ayarlar() {
       <div className="kap grid items-start gap-6 lg:grid-cols-[minmax(0,720fr)_minmax(0,552fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <section aria-labelledby="gorunum-baslik" className={BOLUM}>
-            <h2 id="gorunum-baslik" className="text-lg font-bold">Görünüm</h2>
+            <h2 id="gorunum-baslik" className="text-lg font-semibold">Görünüm</h2>
             <GorunumSecimleri />
           </section>
           <section aria-labelledby="okuma-baslik" className={BOLUM}>
-            <h2 id="okuma-baslik" className="text-lg font-bold">Okuma desteği yazı tipi</h2>
+            <h2 id="okuma-baslik" className="text-lg font-semibold">Okuma desteği yazı tipi</h2>
             <Segment
               satir
               soru="Arayüz yazı tipi"
@@ -38,7 +38,7 @@ export default function Ayarlar() {
           <p className="text-xs text-ikincil">Bu tercihler yalnızca ekranı değiştirir. Kâğıdın yazı tipi öğrenci ayarından gelir.</p>
         </div>
         <section aria-labelledby="onizleme-baslik" className="kart flex flex-col gap-3 p-[22px]">
-          <h2 id="onizleme-baslik" className="text-[13px] font-bold text-ikincil">Önizleme</h2>
+          <h2 id="onizleme-baslik" className="text-[13px] font-semibold text-ikincil">Önizleme</h2>
           <div className="text-[22px] leading-[1.8]">
             <p>Ali&apos;nin 48 cevizi var.</p>
             <p>15 cevizi kardeşine verdi.</p>

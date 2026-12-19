@@ -45,7 +45,7 @@ function Icerik({ ogrenci, yenile }: Bolum) {
       <div className="kap grid items-start gap-6 pb-8 lg:grid-cols-[minmax(0,720fr)_minmax(0,552fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="kart flex flex-col gap-4 p-[22px]">
-            <h2 className="text-lg font-bold">Okuma ayarları</h2>
+            <h2 className="text-lg font-semibold">Okuma ayarları</h2>
             <AyarFormu ayar={ayar} kayitli={ogrenci.ayarlar} degistir={(yeni) => { setAyar({ ...ayar, ...yeni }); kayit.temizle(); }} />
             <BepBelgesi ogrenci={ogrenci} yenile={yenile} />
           </div>
@@ -64,7 +64,7 @@ function Icerik({ ogrenci, yenile }: Bolum) {
           kapali={silme.mesgul}
           onayla={() => void silme.yap((api) => api.ogrenciSil(ogrenci.id)).then((oldu) => void (oldu && yonlendir.replace("/ogrenciler")))}
         />
-        <p className="flex items-center gap-2 text-[13px] text-ikincil"><Simge ad="belge" />Ayarlar kâğıda uygulanır</p>
+        <p className="flex items-center gap-2 text-[13px] font-medium text-ikincil"><Simge ad="belge" />Ayarlar kâğıda uygulanır</p>
         <Dugme
           mesgul={kayit.mesgul && "Kaydediliyor…"}
           onClick={() => void kayit.yap((api) => api.ayarKaydet(ogrenci.id, ayar), "Ayarlar kaydedildi.").then((oldu) => void (oldu && yenile()))}
@@ -120,14 +120,14 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
   const { mesgul, yap, sonuc } = useIslem();
   return (
     <section aria-labelledby="bep-baslik" className="flex flex-col items-start gap-3">
-      <h3 id="bep-baslik" className="text-[15px] font-bold">BEP belgesi</h3>
+      <h3 id="bep-baslik" className="text-[15px] font-semibold">BEP belgesi</h3>
       <div className="flex flex-wrap items-center gap-3">
         {bep && (
           <>
             <p className="min-w-0 text-[13px] wrap-anywhere">
               <span>{bep.dosya_adi}</span> · {boyutYaz(bep.boyut)} · <span className="text-ikincil">{TARIH.format(new Date(bep.yukleme))}</span>
             </p>
-            <button type="button" disabled={mesgul} onClick={() => void yap(async (api) => dosyaIndir(await api.bepIndir(id), bep.dosya_adi))} className="min-h-11 cursor-pointer text-[13px] font-bold hover:underline">İndir</button>
+            <button type="button" disabled={mesgul} onClick={() => void yap(async (api) => dosyaIndir(await api.bepIndir(id), bep.dosya_adi))} className="min-h-11 cursor-pointer text-[13px] font-semibold hover:underline">İndir</button>
           </>
         )}
         <label className={`${dugmeSinifi("yan", "kucuk")} has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil`}>
@@ -165,7 +165,7 @@ function Bilgiler({ ogrenci, yenile }: Bolum) {
   const { mesgul, yap, sonuc, uyar } = useIslem();
   return (
     <section aria-labelledby="bilgi-baslik" className="kart p-[22px]">
-      <h2 id="bilgi-baslik" className="mb-4 text-lg font-bold">Ad ve sınıf</h2>
+      <h2 id="bilgi-baslik" className="mb-4 text-lg font-semibold">Ad ve sınıf</h2>
       <form
         noValidate
         onSubmit={(olay) => {

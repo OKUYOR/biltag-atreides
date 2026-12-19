@@ -18,13 +18,13 @@ export function EkranBasligi({ ust, ek, baslik, aciklama, durum }: {
         {ust && (
           <p className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] leading-4 font-bold">
             {ust}
-            {ek && <><span aria-hidden className="text-xs text-ikincil">·</span><span className="text-xs font-normal text-ikincil wrap-anywhere">{ek}</span></>}
+            {ek && <><span aria-hidden className="text-xs font-semibold text-ikincil">·</span><span className="text-xs font-medium text-ikincil wrap-anywhere">{ek}</span></>}
           </p>
         )}
         <h1 className="text-[32px] leading-11 font-bold wrap-anywhere lg:text-4xl">{baslik}</h1>
         {aciklama && <p className="text-[15px] leading-[22px] text-ikincil">{aciklama}</p>}
       </div>
-      {durum && <div className="flex flex-wrap items-center gap-4 text-[13px] leading-[18px] font-bold">{durum}</div>}
+      {durum && <div className="flex flex-wrap items-center gap-4 text-[13px] leading-[18px] font-semibold">{durum}</div>}
     </div>
   );
 }
@@ -45,7 +45,7 @@ export function AltCubuk({ sol, orta, simge, durum, className = "", children }: 
         {orta && <div className="text-[13px] text-ikincil">{orta}</div>}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-sm:contents">
           {durum && (
-            <p className="flex items-center gap-2 text-[13px] leading-[18px] text-ikincil max-sm:order-first max-sm:w-full">
+            <p className="flex items-center gap-2 text-[13px] leading-[18px] font-medium text-ikincil max-sm:order-first max-sm:w-full">
               {simge && <Simge ad={simge} />}
               {durum}
             </p>

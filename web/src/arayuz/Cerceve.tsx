@@ -37,7 +37,7 @@ function AnaMenu({ yol }: { yol: string }) {
           key={adres}
           href={adres}
           aria-current={bolum === adres ? "page" : undefined}
-          className="relative flex min-h-10 items-center rounded-[10px] px-3.5 text-[13px] font-bold text-ikincil hover:underline aria-[current=page]:text-birincil"
+          className="relative flex min-h-10 items-center rounded-[10px] px-3.5 text-[13px] font-medium text-ikincil hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-birincil"
         >
           {ad}
         </Link>
@@ -110,10 +110,10 @@ export function Cerceve({ children }: { children: ReactNode }) {
                   {(kapat) => (
                     <>
                       <GorunumSecimleri menu />
-                      <Link href="/ayarlar" onClick={kapat} className="flex min-h-11 items-center px-3.5 text-sm font-bold">Tüm ayarlar ›</Link>
+                      <Link href="/ayarlar" onClick={kapat} className="flex min-h-11 items-center px-3.5 text-sm font-semibold">Tüm ayarlar ›</Link>
                       <div className="mt-1 flex items-center justify-between gap-3 border-t border-cizgi px-3.5 pt-2">
                         <p className="min-w-0 text-[13px] text-ikincil wrap-anywhere">{ogretmen.ad}</p>
-                        <button type="button" onClick={() => void cik()} className="min-h-11 shrink-0 cursor-pointer text-sm font-bold">Çıkış</button>
+                        <button type="button" onClick={() => void cik()} className="min-h-11 shrink-0 cursor-pointer text-sm font-semibold">Çıkış</button>
                       </div>
                     </>
                   )}

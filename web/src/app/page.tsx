@@ -47,7 +47,7 @@ export default function AnaSayfa() {
           <div className={IZGARA}>
             <Link href="/yeni" aria-label="Yeni kâğıt" className="flex h-[360px] flex-col items-center justify-center gap-3 rounded-[15px] border border-dashed border-birincil bg-birincil-zemin p-4 text-center">
               <span className="grid size-14 place-items-center rounded-full bg-birincil text-birincil-ustu"><Simge ad="arti" /></span>
-              <span className="text-lg font-bold">Yeni kâğıt</span>
+              <span className="text-lg font-semibold">Yeni kâğıt</span>
               <span className="text-[13px] text-ikincil">Fotoğraf çekin, PDF veya Word seçin</span>
             </Link>
             {veri && (
@@ -57,11 +57,11 @@ export default function AnaSayfa() {
                     <Link href={k.durum === "hazir" || k.durum === "uyarlaniyor" ? karsilastirYolu(k.id) : metinYolu(k.id)} className={KART}>
                       <Onizleme kagit={k} />
                       <span className="flex flex-col gap-1.5 px-4 py-3.5">
-                        <span className="truncate text-[15px] font-bold">{k.baslik}</span>
+                        <span className="truncate text-[15px] font-semibold">{k.baslik}</span>
                         <span className="text-[13px] text-ikincil">
                           {k.soru_sayisi} soru{k.ogrenci_sayisi > 0 && ` · ${k.ogrenci_sayisi} öğrenci`}
                         </span>
-                        <span className={`py-1 text-xs font-bold ${DURUM[k.durum][1]}`}>{DURUM[k.durum][0]}</span>
+                        <span className={`py-1 text-xs font-semibold ${DURUM[k.durum][1]}`}>{DURUM[k.durum][0]}</span>
                       </span>
                     </Link>
                   </li>
@@ -93,7 +93,7 @@ function Onizleme({ kagit }: { kagit: KagitOzeti }) {
         <span className="text-xs font-bold">{kagit.baslik}</span>
         {Array.from({ length: Math.min(kagit.soru_sayisi, 4) }, (_, i) => (
           <span key={i} className="flex gap-1.5 pt-1.5">
-            <span className="text-[9px] leading-3 font-bold text-[#626262]">{i + 1}.</span>
+            <span className="text-[9px] leading-3 font-semibold text-[#626262]">{i + 1}.</span>
             <span className="flex flex-col gap-[5px] pt-[3px]">
               <span className="h-[5px] w-[126px] rounded-[3px] bg-[#ebebeb]" />
               <span className={`h-[5px] rounded-[3px] bg-[#ebebeb] ${i % 2 ? "w-[70px]" : "w-[100px]"}`} />

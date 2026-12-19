@@ -21,7 +21,7 @@ const ZAMAN = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", 
 const silinmisMi = (h: unknown) => h instanceof ApiHatasi && h.kod === "OZGUN_SILINDI";
 const YAN_YANA = "Özgün ve uyarlanmış kâğıdı yan yana inceleyin, ardından PDF'yi indirin.";
 const UST_USTE = "Çizgiyi sürükleyerek iki kâğıdı karşılaştırın, ardından PDF'yi indirin.";
-const BAGLANTI = "font-bold underline underline-offset-4";
+const BAGLANTI = "font-semibold underline underline-offset-4";
 
 export function Yazdir({ kagitId }: { kagitId: string }) {
   const { veri, hata, yenile } = useVeri((api) => Promise.all([api.kagit(kagitId), api.ogrenciler()]), kagitId);
@@ -90,7 +90,7 @@ function Kagit({ sonuc, ogrenciler, hata }: { sonuc: KagitSonucu; ogrenciler: Og
                   {hepsi.map((u) => {
                     const acik = secili.includes(u.id);
                     return (
-                      <label key={u.id} className={`flex min-h-9 max-w-full cursor-pointer items-center gap-[7px] rounded-[9px] border px-4 text-[13px] has-disabled:cursor-not-allowed has-focus-visible:outline-3 has-focus-visible:outline-birincil ${acik ? "border-cizgi bg-yuzey font-bold" : "border-transparent text-ikincil"}`}>
+                      <label key={u.id} className={`flex min-h-9 max-w-full cursor-pointer items-center gap-[7px] rounded-[9px] border px-4 text-[13px] has-disabled:cursor-not-allowed has-focus-visible:outline-3 has-focus-visible:outline-birincil ${acik ? "border-cizgi bg-yuzey font-semibold" : "border-transparent font-medium text-ikincil"}`}>
                         <input
                           type="checkbox"
                           className="sr-only"
@@ -109,7 +109,7 @@ function Kagit({ sonuc, ogrenciler, hata }: { sonuc: KagitSonucu; ogrenciler: Og
                 <div className="flex flex-wrap items-center gap-4">
                   <Segment soru="Karşılaştırma görünümü" gizliSoru deger={ustUste} secenekler={[[false, "Yan yana"], [true, "Üst üste"]]} sec={setUstUste} />
                   {ilkSayfa && (
-                    <p className="flex items-center gap-2 text-[13px] text-ikincil">
+                    <p className="flex items-center gap-2 text-[13px] font-medium text-ikincil">
                       <Simge ad="sayfa" />
                       {a4 ? "A4 · Dikey" : `${Math.round(ilkSayfa.genislik_mm)} × ${Math.round(ilkSayfa.yukseklik_mm)} mm`}
                     </p>
@@ -228,7 +228,7 @@ function PdfGorunumu({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silind
           const onizleme = hazir.find((h) => h.id === u.id);
           return onizleme && (
             <section key={u.id} aria-labelledby={`onizleme-${u.id}`} className="flex flex-col gap-3">
-              <h2 id={`onizleme-${u.id}`} className={secilenler.length > 1 ? "text-[17px] font-bold wrap-anywhere" : "sr-only"}>{u.isaret} {u.isaret_no}: {ad(u)}</h2>
+              <h2 id={`onizleme-${u.id}`} className={secilenler.length > 1 ? "text-[17px] font-semibold wrap-anywhere" : "sr-only"}>{u.isaret} {u.isaret_no}: {ad(u)}</h2>
               {farkliGorunur(u.ayarlar) && (
                 <p className="rounded-[11px] border border-amber px-4 py-2.5 text-[13px]"><strong>! Uyarı:</strong> Bu kâğıt sınıfınkinden farklı görünecek.</p>
               )}
@@ -251,7 +251,7 @@ function PdfGorunumu({ kagitId, kaynak, sayfalar, onayli, secilenler, ad, silind
       <AltCubuk sol={geri} orta={silinme}>
         {inmeHatasi && <div className="order-first w-full"><Hata mesaj={inmeHatasi} /></div>}
         {sayfaSayisi > 0 && (
-          <p className="flex items-center gap-2 text-[13px] text-ikincil"><Simge ad="yazici" />{a4 && "A4 · "}{sayfaSayisi} sayfa</p>
+          <p className="flex items-center gap-2 text-[13px] font-medium text-ikincil"><Simge ad="yazici" />{a4 && "A4 · "}{sayfaSayisi} sayfa</p>
         )}
         {hazir && (
           <Dugme onClick={() => void indir()} mesgul={iniyor && "Hazırlanıyor…"} tamam={indi}>
@@ -267,8 +267,8 @@ function Kart({ baslik, yan, children }: { baslik: string; yan: string; children
   return (
     <div className="kart min-w-0 overflow-hidden">
       <div className="flex min-h-[57px] items-center justify-between gap-3 border-b border-cizgi px-5">
-        <h3 className="flex items-center gap-[9px] text-[15px] font-bold"><Simge ad="belge" />{baslik}</h3>
-        <p className="min-w-0 truncate text-xs text-ikincil">{yan}</p>
+        <h3 className="flex items-center gap-[9px] text-[15px] font-semibold"><Simge ad="belge" />{baslik}</h3>
+        <p className="min-w-0 truncate text-xs font-medium text-ikincil">{yan}</p>
       </div>
       <div className="flex flex-col items-center gap-4 bg-zemin px-[18px] py-[22px]">{children}</div>
     </div>
@@ -279,7 +279,7 @@ function SayfaKutusu({ no, toplam, children }: { no: number; toplam: number; chi
   return (
     <div className="flex w-full max-w-[340px] flex-col items-center gap-2.5">
       {children}
-      <p className="rounded-lg border border-cizgi bg-yuzey px-2.5 py-1 text-[11px] font-bold text-ikincil">Sayfa {no} / {toplam}</p>
+      <p className="rounded-lg border border-cizgi bg-yuzey px-2.5 py-1 text-[11px] font-semibold text-ikincil">Sayfa {no} / {toplam}</p>
     </div>
   );
 }
@@ -291,7 +291,7 @@ function Kaydirici({ sayfalar, kagit }: { sayfalar: Sayfa[]; kagit: HazirKagit }
     <div className="flex flex-col gap-4 rounded-[15px] bg-bar px-4 py-8">
       {kagit.sayfalar.map((_, i) => (
         <div key={i} className="grid items-start justify-center gap-x-8 gap-y-2 md:grid-cols-[1fr_minmax(0,340px)_1fr]">
-          <p className="text-sm font-bold text-ikincil md:text-right">{i === 0 && "Özgün"}</p>
+          <p className="text-sm font-semibold text-ikincil md:text-right">{i === 0 && "Özgün"}</p>
           <div className="relative row-start-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-8 has-focus-visible:outline-birincil md:row-start-auto [&_[role=alert]]:relative [&_[role=alert]]:z-20">
             {sayfalar[i] ? (
               <>
@@ -315,7 +315,7 @@ function Kaydirici({ sayfalar, kagit }: { sayfalar: Sayfa[]; kagit: HazirKagit }
               </>
             ) : <KagitOnizleme kagit={kagit} yalniz={i} />}
           </div>
-          <p className="row-start-2 text-right text-sm font-bold md:row-start-auto md:text-left">{i === 0 && "Uyarlanmış"}</p>
+          <p className="row-start-2 text-right text-sm font-semibold md:row-start-auto md:text-left">{i === 0 && "Uyarlanmış"}</p>
         </div>
       ))}
     </div>

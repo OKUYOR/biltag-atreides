@@ -30,7 +30,7 @@ export function GidenVeriPaneli() {
 const Satir = ({ ad, deger, koyu }: { ad: string; deger: string; koyu?: boolean }) => (
   <div className={`flex justify-between gap-4 py-3 ${koyu ? "" : "text-ikincil"}`}>
     <dt className={koyu ? "text-ikincil" : ""}>{ad}</dt>
-    <dd className="text-right font-bold">{deger}</dd>
+    <dd className="text-right font-semibold">{deger}</dd>
   </div>
 );
 
@@ -40,7 +40,7 @@ function Icerik({ kapat }: { kapat: () => void }) {
   return (
     <div className="flex flex-col gap-[18px]">
       <div className="flex items-start justify-between gap-4">
-        <h2 className="text-xl font-bold">Dışarı giden veri</h2>
+        <h2 className="text-lg font-semibold">Dışarı giden veri</h2>
         <button type="button" aria-label="Kapat" onClick={kapat} className="-my-2 -mr-3 size-11 shrink-0 cursor-pointer text-base text-ikincil">✕</button>
       </div>
       <p className="text-[13px] text-ikincil">Yapay zekâya gönderilen her metin burada görünür.</p>
@@ -55,7 +55,7 @@ function Icerik({ kapat }: { kapat: () => void }) {
         <ol className="flex flex-col gap-[18px]">
           {veri.kayitlar.map((k, i) => (
             <li key={i}>
-              <p className="text-xs font-bold text-ikincil">
+              <p className="text-xs font-semibold text-ikincil">
                 {ZAMAN.format(new Date(k.zaman))} · {AMAC[k.amac] ?? k.amac} · {k.giden_bayt.toLocaleString("tr-TR")} bayt · {k.model}
               </p>
               <p className="kart mt-2 p-5 text-sm whitespace-pre-wrap wrap-anywhere">{k.giden_metin}</p>
