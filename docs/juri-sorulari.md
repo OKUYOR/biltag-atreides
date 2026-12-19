@@ -38,6 +38,8 @@ sunucuda en çok 24 saat durur. Ne gittiğini "Dışarı giden veri" panelinden 
 Soru metninde kalmış bir ad varsa öğretmen onu metin onayında görür. Gerçek okulda kullanmadan
 önce veli rızası ve aydınlatma metni gibi hukuki adımlar gerekir.
 
+Uygulamayı yalnızca öğretmen kullanır; öğrenci yalnızca basılı kâğıdı görür.
+
 Demoda Google Gemini'nin **ücretsiz** katmanını kullanıyoruz. Bu katmanda Google gönderilen metni ve
 yanıtı ürünlerini geliştirmek için kullanır ve insan inceleyiciler okuyabilir; giden şey yalnızca soru
 metni olduğu için öğrenci bilgisi buna girmez. Gerçek okulda ücretli katman kullanılmalıdır: orada

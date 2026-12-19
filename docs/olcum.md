@@ -29,6 +29,22 @@ python deneme/olc.py --yaz --not "açıklama"
 
 Prompt değiştirilirse komut yeniden çalıştırılır; önceki bölüm silinmez, iki sayı yan yana kalır.
 
+## Demo kaydı (internet kesilirse)
+Kayıt isteğin birebir metnine bağlıdır: fotoğraftan okunan metin, öğrenci ayarları veya elle yazılan
+cümle bir harf farklıysa yanıt bulunmaz. Bu yüzden kayıt demo kâğıdıyla, arayüzden yapılır.
+
+1. `.env`: Docker için `LLM_KAYIT_DOSYASI=/veri/llm_kayit.json`, Docker'sız çalıştırmada bilgisayardaki
+   tam bir dosya yolu.
+2. Arka ucu yeniden oluştur (`docker compose up -d --force-recreate backend`).
+3. İnternet açıkken demoyu bir kez baştan sona yap: aynı fotoğraf, aynı iki öğrenci ve ayarları,
+   aynı "aldı" düzeltmesi.
+4. `.env`: `LLM_SAGLAYICI=kayit`, sonra arka ucu yeniden oluştur.
+5. Demoyu tekrarla: ekranda "kayıttan oynatılıyor" görünmeli, "giden veri"ye yeni satır eklenmemeli.
+
+Kaydedilmemiş bir istekte soru gerekçesiyle durdurulur; elle düzeltme ve yeniden üretim 502 verir.
+Canlıya dönmek için `LLM_SAGLAYICI` eski değerine alınır ve `LLM_KAYIT_DOSYASI` boşaltılır; yoksa
+sonraki yanıtlar kaydın üstüne yazılır.
+
 ## Sayılar nasıl okunur
 - **Yakalanan:** bozuk uyarlamada kod gerçek bir fark gördü (sayı, işlem, cevap, koşul veya şık).
 - **Denetlenemediği için duran:** model işlem çıkaramadı veya yanıt gelmedi. Soru yine durur ama
