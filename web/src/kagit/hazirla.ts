@@ -1,0 +1,79 @@
+// Baskı verisi + özgün sayfalar → çizilmeye hazır kâğıt. Kendisi veri çekmez.
+import type { Font } from "fontkit";
+import type { Baski, Sayfa } from "../api/tipler";
+import { kirp, type SayfaGoruntusu, type TuvalAc } from "./kirp";
+import { metniOlc, type OlculmusMetin } from "./olcum";
+import { isaretYeri, yerlestir } from "./yerlesim";
+
+interface Kutu {
+  x_mm: number;
+  y_mm: number;
+  genislik_mm: number;
+  yukseklik_mm: number;
+}
+export type CizimOgesi = Kutu & ({ tur: "goruntu"; png: string } | { tur: "metin"; metin: OlculmusMetin });
+export interface HazirSayfa {
+  genislik_mm: number;
+  yukseklik_mm: number;
+  ogeler: CizimOgesi[];
+  isaret: { x_mm: number; y_mm: number };
+}
+export interface HazirKagit {
+  isaret_no: number;
+  sayfalar: HazirSayfa[];
+}
+
+export function kagidiHazirla(girdi: {
+  baski: Baski;
+  sayfalar: Sayfa[];
+  goruntuler: Map<number, SayfaGoruntusu>;
+  font: Font;
+  tuvalAc: TuvalAc;
+}): HazirKagit {
+  const { baski, sayfalar, goruntuler, font, tuvalAc } = girdi;
+  const sorular = new Map(baski.sorular.map((s) => [s.soru_id, s]));
+
+  // Değişen soruların metni, her parçanın kendi genişliğine göre ölçülür. Soru birden
+  // çok parçaya bölünmüşse metnin tamamı ilkine yazılır, diğerlerinin yeri boş kalır.
+  const metinler = new Map<object, OlculmusMetin | null>();
+  const yazilan = new Set<string>();
+  for (const sayfa of sayfalar) {
+    for (const parca of sayfa.parcalar) {
+      if (parca.tur !== "soru") continue;
+      const soru = sorular.get(parca.soru_id);
+      if (!soru?.degisti || !soru.cumleler) continue;
+      metinler.set(
+        parca,
+        yazilan.has(parca.soru_id)
+          ? null
+          : metniOlc(font, {
+              etiket: soru.etiket,
+              cumleler: soru.cumleler,
+              punto: Math.max(baski.ayarlar.punto, parca.ozgun_punto),
+              genislik_mm: parca.genislik_mm,
+            }),
+      );
+      yazilan.add(parca.soru_id);
+    }
+  }
+
+  const yerlesim = yerlestir(sayfalar, (_, parca) => metinler.get(parca)?.yukseklik_mm);
+  const kaynak = new Map(sayfalar.map((s) => [s.no, s]));
+  return {
+    isaret_no: baski.isaret_no,
+    sayfalar: yerlesim.map((cikti) => ({
+      genislik_mm: cikti.genislik_mm,
+      yukseklik_mm: cikti.yukseklik_mm,
+      isaret: isaretYeri(cikti),
+      ogeler: cikti.parcalar.flatMap(({ parca, kaynak_no, y_mm, yukseklik_mm }): CizimOgesi[] => {
+        const kutu = { x_mm: parca.x_mm, y_mm, genislik_mm: parca.genislik_mm, yukseklik_mm };
+        const metin = metinler.get(parca);
+        if (metin === null) return [];
+        if (metin) return [{ ...kutu, tur: "metin", metin }];
+        const goruntu = goruntuler.get(kaynak_no);
+        if (!goruntu) throw new Error(`${kaynak_no}. sayfanın görüntüsü yok.`);
+        return [{ ...kutu, tur: "goruntu", png: kirp(kaynak.get(kaynak_no)!, parca, goruntu, tuvalAc) }];
+      }),
+    })),
+  };
+}
