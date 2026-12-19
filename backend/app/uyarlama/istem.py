@@ -37,6 +37,15 @@ Kurallar:
 - Metin tek bir ifadeyle çözülemiyorsa veya bilgi eksikse cozulebilir false, islem boş metin olsun.
 Yalnızca şu biçimde JSON döndür: {"islem": "...", "soru_hedefi": "...", "cozulebilir": true}"""
 
+UYARI_SISTEMI = """\
+Sana JSON olarak bir matematik sorusunun asıl metni ve kısa cümlelerle yeniden yazılmış hâli verilecek.
+Yeni metinde anlam kayması var mı bak: kimin ne yaptığı, sıra, neyin sorulduğu veya bir koşul değişmiş olabilir.
+Kurallar:
+- Anlam kayması görürsen tek kısa Türkçe cümleyle yaz.
+- Görmezsen uyari_notu null olsun. Yalnızca cümlelerin bölünmesi veya eş anlamlı kelime kayma değildir.
+- Soruyu çözme, puan verme, metni yeniden yazma.
+Yalnızca şu biçimde JSON döndür: {"uyari_notu": null}"""
+
 UYARLAMA_SICAKLIGI = 0.3
 ISLEM_SICAKLIGI = 0.0
 
@@ -76,5 +85,17 @@ def islem_istegi(metin: str) -> LlmIstegi:
         amac="islem_cikarma",
         sistem=ISLEM_SISTEMI,
         kullanici=json.dumps({"gorev": "islem_cikarma", "metin": metin}, ensure_ascii=False),
+        sicaklik=ISLEM_SICAKLIGI,
+    )
+
+
+def uyari_istegi(asil_metin: str, cumleler: Sequence[str]) -> LlmIstegi:
+    """İki metnin birlikte gittiği tek istek (AGENTS.md kural 2'deki istisna): yanıtı
+    yalnızca öğretmene not olur, hiçbir kararı etkilemez."""
+    govde = {"gorev": "uyari", "asil_metin": asil_metin, "yeni_metin": " ".join(cumleler)}
+    return LlmIstegi(
+        amac="uyari",
+        sistem=UYARI_SISTEMI,
+        kullanici=json.dumps(govde, ensure_ascii=False),
         sicaklik=ISLEM_SICAKLIGI,
     )

@@ -35,7 +35,7 @@ from app.modeller import (
 from app.semalar import ApiHatasi
 
 from .kayit import KayitliSaglayici
-from .soru import islem_cikar, soru_uyarla
+from .soru import islem_cikar, soru_uyarla, uyari_notu_al
 
 VARSAYILAN_ES_ZAMANLI = 4
 GIDEN_VERI_SINIRI = 100
@@ -91,6 +91,18 @@ def _ilerleme_artir(kagit_id: str) -> None:
 def _ilerleme_bitir(kagit_id: str) -> None:
     with _ilerleme_kilidi:
         _ilerlemeler.pop(kagit_id, None)
+
+
+def uyari_acik() -> bool:
+    """YZ uyarı notu `UYARI_NOTU=0` (veya kapali/hayir/false) ile kapatılır; varsayılan açık."""
+    return os.environ.get("UYARI_NOTU", "").strip().lower() not in {"0", "kapali", "kapalı", "hayir", "hayır", "false"}
+
+
+def _uyari_ekle(saglayici: LlmSaglayici, asil_metin: str, sonuc: dict) -> dict:
+    """Not yalnızca kodun geçirdiği metne istenir: durdurulan soruda gerekçe zaten ekrandadır."""
+    if sonuc["durum"] != "gecti" or not uyari_acik():
+        return sonuc
+    return {**sonuc, "uyari_notu": uyari_notu_al(saglayici, asil_metin, sonuc["cumleler"])}
 
 
 # --- Sağlayıcı ----------------------------------------------------------------
@@ -241,7 +253,7 @@ def _soru_isi(saglayici: LlmSaglayici, soru: dict, max_kelime: int) -> dict:
             "durum": "durduruldu",
             "gerekce": f"Üretilemedi: {hata}",
         }
-    return _uretilemediyse_asil_metin(sonuc, soru, max_kelime)
+    return _uyari_ekle(saglayici, soru["metin"], _uretilemediyse_asil_metin(sonuc, soru, max_kelime))
 
 
 def _uretilemediyse_asil_metin(sonuc: dict, soru: dict, max_kelime: int) -> dict:
@@ -264,6 +276,7 @@ def _us_doldur(us: UyarlanmisSoru, sonuc: dict, *, elle: bool = False, asli: boo
     us.cevap = sonuc["cevap"]
     # Tabloda gerekçe sütunu yok; denetim JSON'u içinde saklanır, yanıtta ayrılır.
     us.denetim = {**sonuc["denetim"], "gerekce": sonuc["gerekce"]}
+    us.uyari_notu = sonuc.get("uyari_notu")  # metin değişince eski not kalmaz
     us.deneme = sonuc["deneme"]
     us.durum = sonuc["durum"]
     us.elle_duzeltildi = elle
@@ -503,12 +516,18 @@ def elle_duzelt(db: Session, ogretmen: Ogretmen, us_id: str, cumleler: list[str]
                 yeni_islem = islem_cikar(saglayici, " ".join(cumleler)).ifade
             except (LlmZamanAsimi, LlmGecersizYanit):
                 yeni_islem = None
+            sonuc = denetle(
+                soru.asil_metin, soru.asil_islem, cumleler, yeni_islem,
+                soru.siklar, soru.siklar, uk.ayarlar["max_kelime"],
+            )
+            sonuc = _uyari_ekle(
+                saglayici,
+                soru.asil_metin,
+                {"cumleler": cumleler, "islem": yeni_islem, "deneme": us.deneme, **sonuc},
+            )
         finally:
             _kayitlari_yaz(db, ogretmen.id, saglayici)
-    sonuc = denetle(
-        soru.asil_metin, soru.asil_islem, cumleler, yeni_islem, soru.siklar, soru.siklar, uk.ayarlar["max_kelime"]
-    )
-    _us_doldur(us, {"cumleler": cumleler, "islem": yeni_islem, "deneme": us.deneme, **sonuc}, elle=True)
+    _us_doldur(us, sonuc, elle=True)
     _uk_durumunu_guncelle(uk)
     db.commit()
     return _us_yaniti(us)
@@ -522,9 +541,11 @@ def yeniden_uret(db: Session, ogretmen: Ogretmen, us_id: str, durum) -> dict:
         try:
             _asil_islemi_hazirla(saglayici, soru)
             sonuc = soru_uyarla(saglayici, soru.asil_metin, soru.siklar, max_kelime, soru.asil_islem)
+            sonuc = _uretilemediyse_asil_metin(sonuc, _soru_bilgisi(soru), max_kelime)
+            sonuc = _uyari_ekle(saglayici, soru.asil_metin, sonuc)
         finally:
             _kayitlari_yaz(db, ogretmen.id, saglayici)
-    _us_doldur(us, _uretilemediyse_asil_metin(sonuc, _soru_bilgisi(soru), max_kelime))
+    _us_doldur(us, sonuc)
     _uk_durumunu_guncelle(uk)
     db.commit()
     return _us_yaniti(us)
