@@ -84,7 +84,7 @@ function Durdurma({ yeni }: { yeni: UyarlanmisSoru }) {
     : [];
   return (
     <div role="group" aria-label="Durdurma gerekçesi" className="mt-4 bg-kirmizi-acik p-4">
-      <p><strong className="text-kirmizi">✗ Durduruldu.</strong> {yeni.gerekce && islemYaz(yeni.gerekce)}</p>
+      <p><strong className="text-kirmizi">✗ Durduruldu.</strong> {yeni.gerekce?.replaceAll(" * ", " × ").replaceAll(" / ", " ÷ ")}</p>
       <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-2 empty:hidden">
         {sonuclar.map(([ad, i, c], no) => i && c && (
           <div key={ad}>

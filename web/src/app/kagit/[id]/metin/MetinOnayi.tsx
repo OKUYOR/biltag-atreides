@@ -119,8 +119,8 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
           <div className="mt-8 bg-masa p-5">
             <p className="font-bold">Dışarıya yalnızca bu metin gidecek.</p>
             <p className="mt-1">
-              {uyarlanacak} sorunun metni, şıkları ve cümle uzunluğu sınırı gönderilir.
-              Öğrencinin adı, sınıfı ve kâğıdın görüntüsü gönderilmez.
+              Onayladığınız {uyarlanacak} sorunun metni ve cümle uzunluğu sınırı gönderilir.
+              Öğrencinin adı, sınıfı, BEP belgesi ve kâğıdın fotoğrafı gönderilmez.
             </p>
             {sonuc.uyarlanmis_kagitlar.length > 0 && (
               <p className="mt-3"><strong>Dikkat:</strong> Bu kâğıdın uyarlamaları var. Yeniden onaylarsanız silinir ve baştan üretilir.</p>
