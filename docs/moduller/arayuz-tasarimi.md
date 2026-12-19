@@ -4,7 +4,7 @@ Arayüz bu belgedeki kurallara ve Figma taslağına göre yeniden düzenlenecek.
 
 Figma: https://www.figma.com/design/JLZsdYUYbmJJIXXtubMKlc/Untitled
 
-Çerçeveler `00a`'dan `06`'ya kadar adlandırılmıştır. Her ekranın `· Koyu` ve `· Yüksek kontrast` kopyası vardır. `Özellik 1` ile `Özellik 6` çerçeveleri yalnızca açık temadadır ve hareketsizdir. Renkler `Tema` adlı değişken koleksiyonundadır. `Hareket ve erişilebilirlik notları` çerçevesi aşağıdaki efekt tablosunun kısa hâlidir.
+Çerçeveler `00a`'dan `06`'ya kadar adlandırılmıştır. Her ekranın `· Koyu`, `· Açık yüksek kontrast` ve `· Koyu yüksek kontrast` kopyası vardır. `Özellik 1` ile `Özellik 6` çerçeveleri yalnızca açık temadadır ve hareketsizdir. Renkler `Tema` adlı değişken koleksiyonundadır. `Hareket ve erişilebilirlik notları` çerçevesi aşağıdaki efekt tablosunun kısa hâlidir.
 
 Figma ölçüleri ve yazı tipi taslaktır. Figma ile bu belge çelişirse bu belge geçerlidir.
 
@@ -29,7 +29,7 @@ Arayüz sade olur. Bu kurallar aşağıdaki her şeyden önce gelir.
 | 03 Karşılaştır ve onayla | Altı denetim satırının tamamı görünür |
 | 04 Yazdır | Özgün dosyanın silineceği zaman alt çubukta yazar |
 | 05 Soru işaretleme | Sağda özet ve öneri |
-| 06 Ayarlar | Tema, hareketi azalt, okuma desteği yazı tipi, önizleme |
+| 06 Ayarlar | Tema, yüksek kontrast, hareketi azalt, okuma desteği yazı tipi, önizleme |
 
 "Dışarı giden veri" ayrı sayfa değildir. Üst çubuktaki düğmeden açılan paneldir.
 
@@ -43,21 +43,23 @@ Arayüz sade olur. Bu kurallar aşağıdaki her şeyden önce gelir.
 - Kâğıt önizlemeleri her temada beyaz kalır, çünkü basılacak kâğıdı gösterir.
 
 ## Temalar
-| Değişken | Açık | Koyu | Yüksek kontrast |
-|---|---|---|---|
-| zemin | #f4f4f4 | #0f0f0f | #000000 |
-| yuzey | #ffffff | #1a1a1a | #000000 |
-| cizgi | #e4e4e4 | #2e2e2e | #ffffff |
-| cizgi-guclu | #767676 | #7a7a7a | #ffffff |
-| murekkep | #171717 | #f2f2f2 | #ffffff |
-| ikincil | #525252 | #b0b0b0 | #ffffff |
-| birincil (ana düğme) | #171717 | #f2f2f2 | #ffffff |
-| birincil-ustu | #ffffff | #111111 | #000000 |
-| birincil-zemin (seçili) | #ececec | #2a2a2a | #000000 |
-| bar | #e8e8e8 | #262626 | #1a1a1a |
-| yesil / yesil-zemin | #12633f / #e8f5ee | #6fd3a5 / #15302a | #7dffb2 / #000000 |
-| amber / amber-zemin | #7a4d00 / #fff4d6 | #f5c565 / #33290f | #ffd60a / #000000 |
-| kirmizi / kirmizi-zemin | #b42318 / #fdd5d1 | #ff9a90 / #3a1d1c | #ff8a80 / #000000 |
+İki tema vardır: açık ve koyu. "Yüksek kontrast" ayrı bir anahtardır ve ikisine de uygulanır.
+
+| Değişken | Açık | Koyu | Açık yüksek kontrast | Koyu yüksek kontrast |
+|---|---|---|---|---|
+| zemin | #f4f4f4 | #0f0f0f | #ffffff | #000000 |
+| yuzey | #ffffff | #1a1a1a | #ffffff | #000000 |
+| cizgi | #e4e4e4 | #2e2e2e | #000000 | #ffffff |
+| cizgi-guclu | #767676 | #7a7a7a | #000000 | #ffffff |
+| murekkep | #171717 | #f2f2f2 | #000000 | #ffffff |
+| ikincil | #525252 | #b0b0b0 | #000000 | #ffffff |
+| birincil (ana düğme) | #171717 | #f2f2f2 | #000000 | #ffffff |
+| birincil-ustu | #ffffff | #111111 | #ffffff | #000000 |
+| birincil-zemin (seçili) | #ececec | #2a2a2a | #ffffff | #000000 |
+| bar | #e8e8e8 | #262626 | #ececec | #1a1a1a |
+| yesil / yesil-zemin | #12633f / #e8f5ee | #6fd3a5 / #15302a | #00422a / #ffffff | #7dffb2 / #000000 |
+| amber / amber-zemin | #7a4d00 / #fff4d6 | #f5c565 / #33290f | #4d3000 / #ffffff | #ffd60a / #000000 |
+| kirmizi / kirmizi-zemin | #b42318 / #fdd5d1 | #ff9a90 / #3a1d1c | #8a0f07 / #ffffff | #ff8a80 / #000000 |
 
 Bu değerler `web/src/app/globals.css` içindeki eski renklerin yerine geçer.
 
@@ -73,7 +75,7 @@ Bu değerler `web/src/app/globals.css` içindeki eski renklerin yerine geçer.
 | white (kart zemini) | yuzey |
 | white (ana düğme üstündeki yazı) | birincil-ustu |
 | mavi | birincil |
-| mavi-koyu (üzerine gelme) | birincil-koyu: #404040, koyuda ve yüksek kontrastta #d4d4d4 |
+| mavi-koyu (üzerine gelme) | birincil-koyu: #404040 (açık yüksek kontrastta da), koyu temalarda #d4d4d4 |
 | fosfor (sayı vurgusu) | Sayı kalın yazılır, zemini birincil-zemin |
 | fosfor (seçili soru) | birincil çerçeve, birincil-zemin |
 | fosfor (uyarı kenarı) | amber |
