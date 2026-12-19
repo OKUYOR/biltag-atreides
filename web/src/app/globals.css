@@ -124,6 +124,21 @@
   }
 }
 
+/* Okuma desteği: yalnızca arayüz. Kâğıt önizlemeleri (.kagit) etkilenmez, PDF ile aynı görünür. */
+:root[data-yazi="destek"] body {
+  font-family: "OpenDyslexic", "Andika", sans-serif;
+}
+:root[data-aralik="genis"] body,
+:root[data-aralik="genis"] body * {
+  letter-spacing: 0.04em;
+  line-height: 1.8;
+}
+:root[data-aralik="genis"] body .kagit,
+:root[data-aralik="genis"] body .kagit * {
+  letter-spacing: normal;
+  line-height: inherit;
+}
+
 @layer base {
   /* Klavyeyle gezerken odak, alttaki yapışkan onay çubuğunun altında kalmasın. */
   html {

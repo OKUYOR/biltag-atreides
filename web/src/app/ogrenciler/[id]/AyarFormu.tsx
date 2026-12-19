@@ -32,7 +32,7 @@ export function AyarFormu({ ayar, degistir }: { ayar: AyarIstegi; degistir: (yen
       <figure>
         <figcaption className="font-bold">Bu ayarlarla örnek soru</figcaption>
         <div
-          className="mt-1 border border-cizgi bg-white p-4 text-black"
+          className="kagit mt-1 border border-cizgi bg-white p-4 text-black"
           style={{ fontFamily: `"${YAZI_TIPLERI[yaziTipiSec(ayar)].aile}"`, fontSize: `${ayar.punto}pt`, lineHeight: 1.5 }}
         >
           {ORNEK.map((satir) => (

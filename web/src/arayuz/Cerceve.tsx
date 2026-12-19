@@ -6,7 +6,11 @@ import { createContext, use, useCallback, useEffect, useState, type ReactNode } 
 import { ApiHatasi } from "@/api/hata";
 import { OTURUM_BITTI, apiAl } from "@/api/istemci";
 import type { Ogretmen } from "@/api/tipler";
+import { AcilirPanel } from "./AcilirPanel";
 import { GidenVeriPaneli } from "./GidenVeriPaneli";
+import { GorunumSecimleri } from "./GorunumSecimleri";
+import { TemaDugmesi } from "./TemaDugmesi";
+import { HAP, useHap } from "./hap";
 import { Hata, Yukleniyor, hataMetni } from "./parcalar";
 
 const GIRIS = "/giris";
@@ -14,7 +18,26 @@ const OturumAc = createContext<(ogretmen: Ogretmen) => void>(() => undefined);
 /** Giriş ekranı, açılan oturumu çerçeveye bununla bildirir. */
 export const useOturumAc = () => use(OturumAc);
 
-const MENU = [["/", "Kâğıtlar"], ["/ogrenciler", "Öğrenciler"]] as const;
+const MENU = [["/", "Kâğıtlar"], ["/ogrenciler", "Öğrenciler"], ["/ayarlar", "Ayarlar"]] as const;
+
+function AnaMenu({ yol }: { yol: string }) {
+  const [kutu, yer] = useHap<HTMLElement>("[aria-current=page]", yol);
+  return (
+    <nav ref={kutu} aria-label="Ana menü" className="relative flex flex-wrap gap-1">
+      <span aria-hidden className={HAP} style={yer} />
+      {MENU.map(([adres, ad]) => (
+        <Link
+          key={adres}
+          href={adres}
+          aria-current={yol === adres ? "page" : undefined}
+          className="relative flex min-h-11 items-center rounded-md px-3 aria-[current=page]:font-bold hover:underline"
+        >
+          {ad}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 /** Üst çubuk ve giriş kapısı: oturum yoksa yalnızca giriş ekranı görünür. */
 export function Cerceve({ children }: { children: ReactNode }) {
@@ -60,26 +83,26 @@ export function Cerceve({ children }: { children: ReactNode }) {
   return (
     <OturumAc value={setOgretmen}>
       <header className="border-b border-cizgi bg-bar text-murekkep">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-1 px-4 py-3">
-          <Link href="/" className="text-xl font-bold">BEP-Köprü</Link>
+        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+          <Link href="/" className="mr-4 text-xl font-bold">BEP-Köprü</Link>
+          {ogretmen && <AnaMenu yol={yol} />}
+          <div className="ml-auto flex flex-wrap items-center gap-x-2">
+            {ogretmen && <GidenVeriPaneli />}
+            <AcilirPanel etiket="Görünüm" genislik="sm:w-80">
+              {(kapat) => (
+                <>
+                  <GorunumSecimleri />
+                  {ogretmen && <Link href="/ayarlar" onClick={kapat} className="mt-3 inline-block underline underline-offset-4">Bütün ayarlar</Link>}
+                </>
+              )}
+            </AcilirPanel>
+            <TemaDugmesi />
+          </div>
           {ogretmen && (
-            <>
-              <nav aria-label="Ana menü" className="flex gap-6">
-                {MENU.map(([adres, ad]) => (
-                  <Link
-                    key={adres}
-                    href={adres}
-                    aria-current={yol === adres ? "page" : undefined}
-                    className="decoration-birincil decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline"
-                  >
-                    {ad}
-                  </Link>
-                ))}
-              </nav>
-              <GidenVeriPaneli />
-              <p className="min-w-0 wrap-anywhere text-base sm:ml-auto">{ogretmen.ad}</p>
-              <button type="button" onClick={() => void cik()} className="cursor-pointer text-base underline underline-offset-4">Çıkış</button>
-            </>
+            <div className="flex min-w-0 items-center gap-4 text-base">
+              <p className="min-w-0 wrap-anywhere">{ogretmen.ad}</p>
+              <button type="button" onClick={() => void cik()} className="min-h-11 cursor-pointer underline underline-offset-4">Çıkış</button>
+            </div>
           )}
         </div>
       </header>

@@ -1,11 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
 import type { GidenVeri } from "@/api/tipler";
+import { AcilirPanel } from "./AcilirPanel";
 import { Dugme, Hata, Yukleniyor } from "./parcalar";
 import { useVeri } from "./useVeri";
 
-const PANEL = "giden-veri";
 const AMAC: Record<GidenVeri["kayitlar"][number]["amac"], string> = {
   uyarlama: "Cümlelere bölme",
   islem_cikarma: "İşlem çıkarma",
@@ -15,36 +14,18 @@ const ZAMAN = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", 
 
 /** Üst çubuktaki "Dışarı giden veri" düğmesi ve açılan paneli (FR-61). */
 export function GidenVeriPaneli() {
-  const [acik, setAcik] = useState(false);
-  const dugme = useRef<HTMLButtonElement>(null);
-  const kapat = () => {
-    setAcik(false);
-    dugme.current?.focus();
-  };
-
   return (
-    // contents: düğme üst çubuğun satırında durur, panel altında tam genişlik alır.
-    <div className="contents" onKeyDown={(o) => o.key === "Escape" && acik && kapat()}>
-      <button
-        ref={dugme}
-        type="button"
-        aria-expanded={acik}
-        aria-controls={PANEL}
-        onClick={() => setAcik(!acik)}
-        className="cursor-pointer decoration-birincil decoration-4 underline-offset-8 hover:underline aria-expanded:underline"
-      >
-        Dışarı giden veri
-      </button>
-      {acik && <Icerik kapat={kapat} />}
-    </div>
+    <AcilirPanel etiket="Dışarı giden veri" genislik="sm:w-[40rem]">
+      {(kapat) => <Icerik kapat={kapat} />}
+    </AcilirPanel>
   );
 }
 
 /** Her açılışta sunucudan yeniden alınır. */
 function Icerik({ kapat }: { kapat: () => void }) {
-  const { veri, hata, yenile } = useVeri((api) => api.gidenVeri(), PANEL);
+  const { veri, hata, yenile } = useVeri((api) => api.gidenVeri(), "giden-veri");
   return (
-    <section id={PANEL} aria-label="Dışarı giden veri" className="order-last max-h-[60vh] w-full overflow-y-auto rounded-md border border-cizgi bg-yuzey p-4 text-base text-murekkep">
+    <>
       <p className="max-w-prose">
         <strong>Öğrenci adı gönderilmedi.</strong> Sınıfı, BEP belgesi ve kâğıdın fotoğrafı da gönderilmez.
         Yapay zekâ hizmetine giden metin aşağıda aynen yazar.
@@ -72,6 +53,6 @@ function Icerik({ kapat }: { kapat: () => void }) {
         <Dugme tur="yan" onClick={() => void yenile()}>Yenile</Dugme>
         <Dugme tur="yan" onClick={kapat}>Kapat</Dugme>
       </div>
-    </section>
+    </>
   );
 }

@@ -12,7 +12,7 @@ export function KagitOnizleme({ kagit }: { kagit: HazirKagit }) {
       role="img"
       aria-label={`Uyarlanmış kâğıdın ${i + 1}. sayfası`}
       viewBox={`0 0 ${sayfa.genislik_mm} ${sayfa.yukseklik_mm}`}
-      className="block w-full border border-cizgi bg-white"
+      className="kagit block w-full border border-cizgi bg-white"
       fontFamily={`"${YAZI_TIPLERI[kagit.yazi_tipi].aile}"`}
       fill="#000"
     >

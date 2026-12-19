@@ -43,7 +43,7 @@ export function OzgunSayfa({ sayfa, sorular = [], secili, sec }: {
 
   const yuzde = (mm: number, toplam: number) => `${(mm / toplam) * 100}%`;
   return (
-    <div className="relative w-full border border-cizgi bg-white" style={{ aspectRatio: `${sayfa.genislik_mm} / ${sayfa.yukseklik_mm}` }}>
+    <div className="kagit relative w-full border border-cizgi bg-white" style={{ aspectRatio: `${sayfa.genislik_mm} / ${sayfa.yukseklik_mm}` }}>
       {!adres && <div className="p-4"><Yukleniyor>Sayfa yükleniyor…</Yukleniyor></div>}
       {adres && <img src={adres} alt={`Özgün kâğıdın ${sayfa.no}. sayfası`} className="absolute inset-0 size-full" />}
       {adres && sayfa.parcalar.map((p) => {
