@@ -13,6 +13,9 @@ export class ApiHatasi extends Error {
   }
 }
 
+/** Bağlantı veya model hatası: aynı istek biraz sonra geçebilir, "Yeniden dene" gösterilir. */
+export const gecici = (h: unknown) => h instanceof ApiHatasi && [0, 429, 502, 503, 504].includes(h.durum);
+
 export async function hatayaCevir(yanit: Response): Promise<ApiHatasi> {
   const govde = (await yanit.json().catch(() => null)) as Partial<HataYaniti> | null;
   const hata = govde?.hata;

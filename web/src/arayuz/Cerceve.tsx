@@ -6,6 +6,7 @@ import { createContext, use, useCallback, useEffect, useState, type ReactNode } 
 import { ApiHatasi } from "@/api/hata";
 import { OTURUM_BITTI, apiAl } from "@/api/istemci";
 import type { Ogretmen } from "@/api/tipler";
+import { GidenVeriPaneli } from "./GidenVeriPaneli";
 import { Hata, Yukleniyor, hataMetni } from "./parcalar";
 
 const GIRIS = "/giris";
@@ -75,6 +76,7 @@ export function Cerceve({ children }: { children: ReactNode }) {
                   </Link>
                 ))}
               </nav>
+              <GidenVeriPaneli />
               <p className="min-w-0 wrap-anywhere text-base sm:ml-auto">{ogretmen.ad}</p>
               <button type="button" onClick={() => void cik()} className="cursor-pointer text-base underline underline-offset-4 focus-visible:outline-fosfor">Çıkış</button>
             </>

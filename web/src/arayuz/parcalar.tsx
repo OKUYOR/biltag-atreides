@@ -26,6 +26,16 @@ export function Hata({ mesaj, yeniden }: { mesaj: string; yeniden?: () => void }
   );
 }
 
+/** Sunucu yanıtları kayıttan veriyorsa (internet yoksa demo) bu, canlıymış gibi gösterilmez. */
+export function KayittanNotu({ saglayici }: { saglayici: string }) {
+  if (saglayici !== "kayit") return null;
+  return (
+    <p className="mt-3 border-l-8 border-fosfor pl-3">
+      <strong>! Kayıttan oynatılıyor.</strong> Yanıtlar şu anda üretilmiyor, önceden kaydedilenler kullanılıyor.
+    </p>
+  );
+}
+
 export const hataMetni = (h: unknown) => (h instanceof Error ? h.message : "Beklenmeyen bir hata oldu. Yeniden deneyin.");
 
 /** Yazı kutusu ve açılır liste görünümü. */
