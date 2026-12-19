@@ -183,6 +183,33 @@
   }
 }
 
+/* Açılır paneller: açan düğmeden büyür, destek varsa buzlu cam. Yüksek kontrastta opak. */
+.acilir {
+  animation: acil 200ms ease-out;
+}
+@keyframes acil {
+  from { opacity: 0; transform: scale(0.9); }
+}
+@supports (backdrop-filter: blur(1px)) {
+  :root:not([data-kontrast]) .acilir {
+    background: color-mix(in srgb, var(--color-yuzey) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+}
+/* Tema geçişi: yeni tema, düğmeden daire olarak büyür (TemaDugmesi). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: daire 450ms ease-in-out;
+}
+@keyframes daire {
+  from { clip-path: circle(0 at var(--daire-x) var(--daire-y)); }
+  to { clip-path: circle(150vmax at var(--daire-x) var(--daire-y)); }
+}
+
 @layer base {
   /* Klavyeyle gezerken odak, alttaki yapışkan onay çubuğunun altında kalmasın. */
   html {
