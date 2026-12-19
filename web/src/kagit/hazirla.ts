@@ -3,6 +3,7 @@ import type { Font } from "fontkit";
 import type { Baski, Kaynak, Sayfa } from "../api/tipler";
 import { kirp, type SayfaGoruntusu, type TuvalAc } from "./kirp";
 import { metniOlc, type OlculmusMetin } from "./olcum";
+import { yaziTipiSec, type KagitYaziTipi } from "./yaziTipi";
 import { isaretYeri, yerlestir } from "./yerlesim";
 
 interface Kutu {
@@ -20,6 +21,8 @@ export interface HazirSayfa {
 }
 export interface HazirKagit {
   isaret_no: number;
+  yazi_tipi: KagitYaziTipi;
+  renkli_hece: boolean;
   sayfalar: HazirSayfa[];
 }
 
@@ -28,6 +31,7 @@ export function kagidiHazirla(girdi: {
   kaynak: Kaynak;
   sayfalar: Sayfa[];
   goruntuler: Map<number, SayfaGoruntusu>;
+  /** Öğrencinin ayarındaki yazı tipi (`yaziTipiSec`). */
   font: Font;
   tuvalAc: TuvalAc;
 }): HazirKagit {
@@ -62,6 +66,8 @@ export function kagidiHazirla(girdi: {
   const ozgun = new Map(sayfalar.map((s) => [s.no, s]));
   return {
     isaret_no: baski.isaret_no,
+    yazi_tipi: yaziTipiSec(baski.ayarlar),
+    renkli_hece: baski.ayarlar.renkli_hece,
     sayfalar: yerlesim.map((cikti) => ({
       genislik_mm: cikti.genislik_mm,
       yukseklik_mm: cikti.yukseklik_mm,

@@ -1,5 +1,40 @@
 @import "tailwindcss";
 
+/* Kâğıda basılan yazı tipleri (src/kagit/yaziTipi.ts): önizleme PDF ile aynı görünsün. */
+@font-face {
+  font-family: "Liberation Sans";
+  src: url("/yazi-tipi/LiberationSans-Regular.ttf");
+}
+@font-face {
+  font-family: "DejaVu Sans";
+  src: url("/yazi-tipi/DejaVuSans.ttf");
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/yazi-tipi/OpenDyslexic-Regular.otf");
+}
+
 @theme {
-  --font-sans: Arial, "Liberation Sans", sans-serif;
+  --font-sans: "Andika", Arial, sans-serif;
+  --color-murekkep: #16213a;
+  --color-kursun: #4a556b;
+  --color-cizgi: #b9c3d3;
+  --color-masa: #e8edf4;
+  --color-mavi: #1c45b8;
+  --color-mavi-koyu: #143489;
+  --color-fosfor: #ffe352;
+  --color-kirmizi: #b1201c;
+  --color-kirmizi-acik: #fdeceb;
+  --color-yesil: #17663a;
+}
+
+@layer base {
+  /* Klavyeyle gezerken odak, alttaki yapışkan onay çubuğunun altında kalmasın. */
+  html {
+    scroll-padding-bottom: 11rem;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-mavi);
+    outline-offset: 3px;
+  }
 }
