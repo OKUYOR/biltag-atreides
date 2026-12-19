@@ -6,16 +6,19 @@
 Kâğıdı biz tasarlamayız. Sınıf özgün kâğıdı kullanır; öğrenci aynı kâğıdın soru metinleri uyarlanmış hâlini alır.
 
 ## PDF nasıl kurulur
-1. Boş bir A4 sayfa açılır.
+1. Özgün sayfanın ölçüsünde (`genislik_mm`, `yukseklik_mm`) boş bir sayfa açılır.
 2. `koru` parçaları özgün görüntüden kesilip yerine konur.
 3. `soru` parçasının yerine soru numarası ve yeni cümleler gerçek yazı olarak yazılır. "Değiştirme" denen veya asıl hâli kullanılan soru özgün görüntüsüyle kalır.
 4. Alt köşeye küçük □ ve sıra numarası konur. Öğrenci adı **basılmaz**.
 
 ## Kayma kuralı
 Yeni metin uzunsa parça uzar; kısaysa özgün boyunda kalır, alttakiler yukarı kaymaz. Her parçanın yeni yeri, üstünde kalan ve **yatayda çakıştığı** parçalara göre bulunur; özgün aradaki boşluk korunur, çünkü çocuk orada işlem yapar.
-- Yandaki resim ve diğer sütun kıpırdamaz.
+- Diğer sütun kıpırdamaz.
+- Sorunun yanında, aynı sütunda duran resim sorunun üst kenarına bağlıdır: kendi sorusu uzayınca kıpırdamaz; sorusu aşağı itilince onunla iner, ek sayfaya onunla birlikte geçer.
 - `sabit` parça yerinde kalır; içerik onun üstünde biter.
-- Sayfaya sığmayan parça ve altındakiler ek sayfaya geçer.
+- Sayfaya sığmayan parça ve altındakiler ek sayfaya geçer. Ek sayfa, taştığı sayfanın hemen ardına girer; içerik üstten 10 mm'de başlar, `sabit` parçalar tekrarlanmaz, □ her sayfada bulunur.
+- Bir soru birden çok `soru` parçasına bölünmüşse yeni metnin tamamı ilk parçaya yazılır, diğerlerinin yeri boş kalır. İlk parça, `parcalar` listesinde önce gelendir.
+- En alttaki sorunun altında özgün boşluk, en çok 30 mm, işlem yeri olarak korunur; yer kalmazsa soru ek sayfaya geçer.
 - Hiçbir parça kırpılmaz, küçültülmez, üst üste binmez. Bir parça boş sayfaya bile sığmıyorsa açık hata verilir.
 
 ## Yeni metnin görünümü

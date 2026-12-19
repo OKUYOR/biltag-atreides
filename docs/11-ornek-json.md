@@ -170,6 +170,7 @@ Asıl ve uyarlanmış metin için **ayrı ayrı** istenir. Model diğer metni g�
 
 Sayfa ve parçalar:
 - Ölçüler milimetredir, başlangıç sol üst köşedir. Örnekteki `p1` başlık, `p3` sorunun yanındaki resim, `p4` sayfa numarasıdır.
+- `parcalar` okuma sırasındadır (önce sol sütun). Bir soru birden çok `soru` parçasına bölünebilir; hepsi aynı `soru_id` değerini taşır ve yeni metin ilkine yazılır.
 - `koru` parçası `gorsel` içinden kesilip aynen basılır. `soru` parçasının yerine `etiket` ve yeni cümleler yazılır. Kayma kuralı: [Kâğıt Çıktısı](moduller/kagit-ciktisi.md).
 - `atla` `true` olan soru değişmez: `asil_islem` ve `asil_cevap` `null` olur, öğrencilerin `sorular` listesinde yer almaz.
 - Word kaynaklı kâğıtta veya özgün dosya silindikten sonra `sayfalar` `null` olur.

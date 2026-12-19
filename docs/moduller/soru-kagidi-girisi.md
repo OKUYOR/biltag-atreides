@@ -17,6 +17,8 @@
 | `koru` | Geri kalan her şey: başlık, logo, ad satırı, resim, tablo, şıklar | Özgün görüntü aynen basılır |
 
 - Emin olunmayan her şey `koru` olur. Yanlış tanıma en kötü durumda soruyu **değişmeden** bırakır.
+- Parçalar **okuma sırasıyla** listelenir: önce sol sütun yukarıdan aşağı, sonra sağ sütun.
+- Soru metni iki yere bölünmüşse (sütun veya sayfa değişimi) her yer aynı `soru_id` ile ayrı bir `soru` parçası olur.
 - Parçalar üst üste binmez ve sayfadaki bütün izleri kapsar. Sütunları ayıran uzun çizgiler atılır.
 - Sayfa dibindeki numara ve alt bilgi `sabit` işaretlenir, aşağı kaymaz.
 - `soru` parçasının genişliği, metnin yanında boşluk varsa sütun sınırına kadar genişletilir; yanında resim varsa resme kadar.
