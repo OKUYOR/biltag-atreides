@@ -35,10 +35,14 @@ export default function AnaSayfa() {
         ust={sinif}
         baslik="Kâğıtlar"
         aciklama="Kaldığınız kâğıttan devam edin veya yeni bir kâğıt yükleyin."
-        durum={bekleyen > 0 && `${bekleyen} kâğıt onay bekliyor`}
+        durum={kagitlar.length > 0 && (
+          <>
+            {bekleyen > 0 && <p>{bekleyen} kâğıt onay bekliyor</p>}
+            <Arama etiket="Kâğıt ara" deger={aranan} degistir={setAranan} />
+          </>
+        )}
       />
       <div className="kap">
-        {kagitlar.length > 0 && <div className="mb-4"><Arama etiket="Kâğıt ara" deger={aranan} degistir={setAranan} /></div>}
         {hata ? <YuklemeHatasi baslik="Kâğıtlar yüklenemedi" mesaj={hata} yeniden={() => void yenile()} /> : (
           <div className={IZGARA}>
             <Link href="/yeni" aria-label="Yeni kâğıt" className="flex h-[360px] flex-col items-center justify-center gap-3 rounded-[15px] border border-dashed border-birincil bg-birincil-zemin p-4 text-center">

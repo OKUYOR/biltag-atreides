@@ -115,9 +115,10 @@ function Kagitlar({ sonuc, ogrenciler, yenile }: { sonuc: KagitSonucu; ogrencile
                 className={`relative flex min-h-9 max-w-full cursor-pointer items-center gap-[7px] rounded-[9px] border px-4 text-left text-[13px] ${acik ? "border-cizgi font-bold" : "border-transparent text-ikincil"}`}
               >
                 <Simge ad={acik ? "tik-sekme" : "kisi"} />
-                <span className="min-w-0 wrap-anywhere">{u.isaret} {u.isaret_no}: {ad(u)}</span>
+                <span className="min-w-0 wrap-anywhere">{ad(u)}</span>
                 <span className="sr-only">, {DURUM[u.durum]}</span>
-                {u.durum !== "onaya_hazir" && <Simge ad={u.durum === "onaylandi" ? "tik" : "durdu"} />}
+                {u.durum === "onaylandi" && <span aria-hidden className="text-[11px] font-normal">onaylı</span>}
+                {u.durum === "durduruldu" && <Simge ad="durdu" />}
               </button>
             );
           })}

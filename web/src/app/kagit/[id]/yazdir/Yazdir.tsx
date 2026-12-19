@@ -300,7 +300,7 @@ function Kaydirici({ sayfalar, kagit }: { sayfalar: Sayfa[]; kagit: HazirKagit }
                   <KagitOnizleme kagit={kagit} yalniz={i} />
                 </div>
                 <div aria-hidden className="absolute -inset-y-1.5 w-0.5 -translate-x-1/2 bg-neutral-900" style={{ left: `${x}%` }}>
-                  <span className="absolute top-1/2 left-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-neutral-900 text-sm font-bold text-white">‹›</span>
+                  <span className="absolute top-1/2 left-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-neutral-900 text-sm font-bold whitespace-nowrap text-white">‹ ›</span>
                 </div>
                 <input
                   type="range"

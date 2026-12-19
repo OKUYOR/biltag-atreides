@@ -85,7 +85,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
         ust="Adım 2 / 4"
         ek={`${kagit.baslik} · ${kagit.sinif}. sınıf`}
         baslik="Okunan metin"
-        aciklama="Metni kâğıtla karşılaştırın, gerekirse soru metinlerini düzenleyin. Yanlış okunan bir sayıyı sistem yakalayamaz."
+        aciklama="Metni kâğıtla karşılaştırın, gerekirse soru metinlerini düzenleyin."
         durum={`${sorular.length} soru bulundu, gerisi olduğu gibi kalacak`}
       />
       <div className={`kap grid gap-6 pb-8 ${sayfalar ? "lg:grid-cols-2 lg:items-start" : ""}`}>
@@ -145,6 +145,7 @@ function Form({ sonuc, ogrenciler, ilkSecim }: { sonuc: KagitSonucu; ogrenciler:
       </div>
       <AltCubuk
         sol={<GeriBaglantisi href="/" />}
+        orta="Yanlış okunan bir sayıyı sistem yakalayamaz."
         simge="belge"
         durum={`${sorular.length} soru${sayfalar ? ` · ${sayfalar.length} sayfa` : ""}`}
       >
