@@ -102,9 +102,10 @@ def test_kesirli_soru_elle_kontrol_ve_atla_ile_baslar_ama_kaydedilmez(ogretmen_i
         assert not hasattr(Soru, "elle_kontrol")
 
 
-def test_word_415(ogretmen_istemci):
-    hata = _hata(_yukle(ogretmen_istemci, b"PK\x03\x04word", ad="odev.docx"), 415, "DOSYA_TURU")
-    assert hata["mesaj"] == "Word dosyasını PDF olarak kaydedip yükleyin."
+def test_eski_word_bicimi_415(ogretmen_istemci):
+    """.docx artık kabul edilir (#15, tests/word); .doc gibi eski biçimler 415 döner."""
+    hata = _hata(_yukle(ogretmen_istemci, b"PK\x03\x04word", ad="odev.doc"), 415, "DOSYA_TURU")
+    assert "PDF olarak kaydedip yükleyin" in hata["mesaj"]
 
 
 @pytest.mark.parametrize(("ad", "icerik"), [("resim.gif", b"GIF89a...."), ("sahte.pdf", b"\x89PNG\r\n\x1a\n....")])
