@@ -1,13 +1,14 @@
-// Yalnızca tarayıcıda çalışır: verileri istemciden alır, PDF'i kurar ve indirir.
+// Yalnızca tarayıcıda çalışır: verileri istemciden alır, kâğıtları hazırlar ve PDF'i kurar.
 import { pdf } from "@react-pdf/renderer";
+import type { Font } from "fontkit";
 import { createElement } from "react";
 import type { Api } from "../api/istemci";
-import { kagidiHazirla } from "./hazirla";
-import { KagitPdf, yaziTipiniKaydet } from "./KagitPdf";
+import type { Kaynak, Sayfa } from "../api/tipler";
+import { kagidiHazirla, type HazirKagit } from "./hazirla";
+import { KagitPdf, yaziTipleriniKaydet } from "./KagitPdf";
 import type { TuvalAc } from "./kirp";
 import { yaziTipiAc } from "./olcum";
-
-const YAZI_TIPI = "/yazi-tipi/LiberationSans-Regular.ttf";
+import { YAZI_TIPLERI, yaziTipiSec, type KagitYaziTipi } from "./yaziTipi";
 
 const tuvalAc: TuvalAc = (genislik, yukseklik) => {
   const tuval = document.createElement("canvas");
@@ -16,43 +17,37 @@ const tuvalAc: TuvalAc = (genislik, yukseklik) => {
   return tuval as ReturnType<TuvalAc>;
 };
 
-async function yaziTipiYukle() {
-  const yanit = await fetch(YAZI_TIPI);
+async function yaziTipiYukle(ad: KagitYaziTipi): Promise<Font> {
+  const yanit = await fetch(YAZI_TIPLERI[ad].yol);
   if (!yanit.ok) throw new Error("Yazı tipi yüklenemedi. Sayfayı yenileyip yeniden deneyin.");
   return yaziTipiAc(await yanit.arrayBuffer());
 }
 
-export class SayfaYokHatasi extends Error {
-  constructor() {
-    super("Bu kâğıdın özgün sayfaları yok: Word dosyasından geldi veya özgün dosya silindi. PDF üretilemez.");
-    this.name = "SayfaYokHatasi";
-  }
-}
-
-export async function kagitPdfUret(api: Api, kagitId: string, uyarlanmisKagitId: string): Promise<{ blob: Blob; ad: string }> {
-  const [{ kagit: ozgun, sayfalar }, baski] = await Promise.all([api.kagit(kagitId), api.baski(uyarlanmisKagitId)]);
-  if (!sayfalar) throw new SayfaYokHatasi();
-
-  const [font, goruntuler] = await Promise.all([
-    yaziTipiYukle(),
+/** Önizleme ve PDF aynı hazır kâğıttan çizilir; ekranda görülen, basılandır. */
+export async function kagitlariHazirla(
+  api: Api, { kaynak, sayfalar, idler }: { kaynak: Kaynak; sayfalar: Sayfa[]; idler: string[] },
+): Promise<(HazirKagit & { id: string })[]> {
+  const baskilar = await Promise.all(idler.map((id) => api.baski(id)));
+  const adlar = [...new Set(baskilar.map((b) => yaziTipiSec(b.ayarlar)))];
+  const [fontlar, goruntuler] = await Promise.all([
+    Promise.all(adlar.map(async (ad) => [ad, await yaziTipiYukle(ad)] as const)),
     Promise.all(sayfalar.map(async (s) => [s.no, await createImageBitmap(await api.sayfaGorseli(s.gorsel))] as const)),
   ]);
   try {
-    const kagit = kagidiHazirla({ baski, kaynak: ozgun.kaynak, sayfalar, goruntuler: new Map(goruntuler), font, tuvalAc });
-    yaziTipiniKaydet(YAZI_TIPI);
-    const belge = createElement(KagitPdf, { kagit }) as Parameters<typeof pdf>[0];
-    // Dosya adında öğrenci adı bulunmaz.
-    return { blob: await pdf(belge).toBlob(), ad: `kagit-${baski.isaret_no}.pdf` };
+    return baskilar.map((baski, i) => ({
+      id: idler[i]!,
+      ...kagidiHazirla({
+        baski, kaynak, sayfalar, goruntuler: new Map(goruntuler), font: new Map(fontlar).get(yaziTipiSec(baski.ayarlar))!, tuvalAc,
+      }),
+    }));
   } finally {
     goruntuler.forEach(([, g]) => g.close());
   }
 }
 
-export function dosyaIndir(blob: Blob, ad: string) {
-  const adres = URL.createObjectURL(blob);
-  const bag = document.createElement("a");
-  bag.href = adres;
-  bag.download = ad;
-  bag.click();
-  setTimeout(() => URL.revokeObjectURL(adres), 60_000);
+export async function pdfYap(kagitlar: HazirKagit[]): Promise<{ blob: Blob; ad: string }> {
+  yaziTipleriniKaydet();
+  const belge = createElement(KagitPdf, { kagitlar }) as Parameters<typeof pdf>[0];
+  // Dosya adında öğrenci adı bulunmaz.
+  return { blob: await pdf(belge).toBlob(), ad: `kagit-${kagitlar.map((k) => k.isaret_no).join("-")}.pdf` };
 }

@@ -44,6 +44,7 @@ export interface Api {
 }
 
 const KOK = "/api/v1";
+export const OTURUM_BITTI = "oturum-bitti";
 
 async function iste(yontem: string, adres: string, govde?: unknown): Promise<Response> {
   const form = govde instanceof FormData;
@@ -57,7 +58,12 @@ async function iste(yontem: string, adres: string, govde?: unknown): Promise<Res
   } catch {
     throw new ApiHatasi(0, "BAGLANTI_YOK", "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.");
   }
-  if (!yanit.ok) throw await hatayaCevir(yanit);
+  if (!yanit.ok) {
+    const hata = await hatayaCevir(yanit);
+    // Oturum 12 saatte biter; Cerceve bunu duyunca giriş ekranını açar.
+    if (hata.kod === "GIRIS_GEREKLI" && typeof window !== "undefined") window.dispatchEvent(new Event(OTURUM_BITTI));
+    throw hata;
+  }
   return yanit;
 }
 

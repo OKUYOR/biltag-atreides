@@ -16,6 +16,8 @@ export interface OlculmusMetin {
   etiket: string;
   satirlar: Satir[];
   satir_boyu_mm: number;
+  /** Satırın üstünden taban çizgisine uzaklık; react-pdf de metni buraya yazar. */
+  taban_mm: number;
   yukseklik_mm: number;
 }
 
@@ -63,5 +65,11 @@ export function metniOlc(
     .flatMap((c) => satirlaraBol(c, genislik_mm - girinti, (m) => metinGenisligi(font, m, punto)))
     .map((metin) => ({ metin, x_mm: girinti }));
   const satir_boyu_mm = punto * PUNTO_MM * SATIR_ARALIGI;
-  return { punto, etiket, satirlar, satir_boyu_mm, yukseklik_mm: satirlar.length * satir_boyu_mm };
+  const em_mm = (punto * PUNTO_MM) / font.unitsPerEm;
+  // Uzun harfli yazı tipinde (OpenDyslexic) son satırın kuyruğu satır boyunu aşar; payı eklenir.
+  const tasma_mm = Math.max(0, (font.ascent - font.descent) * em_mm - satir_boyu_mm);
+  return {
+    punto, etiket, satirlar, satir_boyu_mm, taban_mm: font.ascent * em_mm,
+    yukseklik_mm: satirlar.length * satir_boyu_mm + tasma_mm,
+  };
 }

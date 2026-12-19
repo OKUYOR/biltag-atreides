@@ -20,6 +20,8 @@ const ayar = (degisen: Partial<Ayarlar>): Ayarlar => ({
   ...degisen,
 });
 
+export const varsayilanAyarlar = ayar({});
+
 export const ogrenciler: Ogrenci[] = [
   {
     id: "ogr-a",
@@ -31,8 +33,8 @@ export const ogrenciler: Ogrenci[] = [
   { id: "ogr-b", ad: "Öğrenci B", sinif: 3, ayarlar: ayar({ max_kelime: 6, punto: 16 }), bep: null },
 ];
 
-/** soru → [işlem, cevap, ogr-a cümleleri, ogr-b cümleleri]. `null` cümle: asıl soru kullanıldı. */
-type Uyarlama = [islem: string, cevap: string, a: string[] | null, b: string[] | null];
+/** soru → [işlem, cevap, ogr-a cümleleri, ogr-b cümleleri] */
+type Uyarlama = [islem: string, cevap: string, a: string[], b: string[]];
 const uyarlamalar: Record<string, Uyarlama> = {
   "soru-1": ["48 - 15", "33",
     ["Ali'nin 48 cevizi var.", "15 cevizi kardeşine verdi.", "Kaç cevizi kaldı?"],
@@ -40,7 +42,8 @@ const uyarlamalar: Record<string, Uyarlama> = {
   "soru-2": ["24 + 18", "42",
     ["Şule'nin 24 kırmızı balonu var.", "İrem'in 18 mavi balonu var.", "İkisinin toplam kaç balonu var?"],
     ["Şule'nin 24 kırmızı balonu var.", "İrem'in 18 mavi balonu var.", "Toplam kaç balon var?"]],
-  "soru-3": ["36 - 9", "27", null,
+  "soru-3": ["36 - 9", "27",
+    ["Otobüste 36 yolcu vardı.", "İlk durakta 9 yolcu indi.", "Otobüste kaç yolcu kaldı?"],
     ["Otobüste 36 yolcu vardı.", "İlk durakta 9 yolcu indi.", "Otobüste kaç yolcu kaldı?"]],
   "soru-5": ["6 * 4 / 3", "8",
     ["Çiğdem tahtada bir işlem gördü.", "İşlem şöyle: 6 × 4 ÷ 3", "İşlemin sonucu Işıl'ın yaşına eşit.", "Işıl kaç yaşında?"],
@@ -70,7 +73,7 @@ const uyarlamalar: Record<string, Uyarlama> = {
 
 const kelimeSayisi = (cumle: string) => cumle.split(" ").length;
 
-function uyarlanmisSoru(no: number, soru: Soru, cumleler: string[] | null, sinir: number): UyarlanmisSoru {
+function uyarlanmisSoru(no: string, soru: Soru, cumleler: string[] | null, sinir: number): UyarlanmisSoru {
   const metin = cumleler ?? [soru.asil_metin];
   const sayilar = soru.asil_metin.match(/\d+/g) ?? [];
   const enUzun = Math.max(...metin.map(kelimeSayisi));
@@ -98,8 +101,40 @@ function uyarlanmisSoru(no: number, soru: Soru, cumleler: string[] | null, sinir
   };
 }
 
-function kagitKur(id: KagitId, baslik: string, sinif: number, kaynak: Kagit["kaynak"], olusturma: string, silinme: string) {
-  const sorular: Soru[] = metinler[id].map((m, i) => {
+/** docs/11-ornek-json.md, bölüm 5: "verdi" yerine "aldı". Sayı kontrolü geçer, işlem ve cevap durdurur. */
+export const CEVIZ_DURDURULAN = ["Ali'nin 48 cevizi var.", "15 cevizi kardeşinden aldı.", "Kaç cevizi oldu?"];
+
+export function durdurulanCeviz(soru: UyarlanmisSoru, cumleler: string[]): UyarlanmisSoru {
+  return {
+    ...soru,
+    cumleler,
+    islem: "48 + 15",
+    cevap: "63",
+    denetim: {
+      ...soru.denetim,
+      islem: { gecti: false, asil: "48 - 15", yeni: "48 + 15" },
+      cevap: { gecti: false, asil: "33", yeni: "63" },
+    },
+    asli_kullanildi: false,
+    durum: "durduruldu",
+    gerekce: "İşlem değişti: asıl soruda 48 - 15 = 33, yeni hâlinde 48 + 15 = 63.",
+  };
+}
+
+/** Örnek uyarlama: 6 kelime sınırında `b`, diğerlerinde `a` metni. */
+export function soruyuUyarla(onEk: string, soru: Soru, sinir: number, cumleler?: string[]): UyarlanmisSoru {
+  return uyarlanmisSoru(onEk, soru, cumleler ?? uyarlamalar[soru.id]?.[sinir === 6 ? 3 : 2] ?? null, sinir);
+}
+
+export function ornekIslem(soruId: string) {
+  const uyarlama = uyarlamalar[soruId];
+  return { asil_islem: uyarlama?.[0] ?? null, asil_cevap: uyarlama?.[1] ?? null };
+}
+
+function kagitKur(
+  id: string, baslik: string, sinif: number, kaynak: Kagit["kaynak"], olusturma: string, silinme: string, metin = id as KagitId,
+) {
+  const sorular: Soru[] = metinler[metin].map((m, i) => {
     const uyarlama = uyarlamalar[m.id];
     return {
       ...m,
@@ -118,7 +153,13 @@ function kagitKur(id: KagitId, baslik: string, sinif: number, kaynak: Kagit["kay
     durum: "onaylandi",
     sorular: sorular
       .filter((s) => !s.atla)
-      .map((s) => uyarlanmisSoru(i + 1, s, uyarlamalar[s.id]![i === 0 ? 2 : 3], ogrenci.ayarlar.max_kelime)),
+      .map((s) => {
+        const onEk = `${id}-${i + 1}`;
+        // Hazır örnekte bir sorunun asıl hâli kullanılmıştır.
+        return s.id === "soru-3" && i === 0
+          ? { ...soruyuUyarla(onEk, s, ogrenci.ayarlar.max_kelime, [s.asil_metin]), asli_kullanildi: true }
+          : soruyuUyarla(onEk, s, ogrenci.ayarlar.max_kelime);
+      }),
   }));
   const sonuc: KagitSonucu = {
     surum: "1.0",
@@ -137,6 +178,8 @@ export const kagitlar = [
   kagitKur("kagit-003", "Word'den Gelen Kâğıt", 4, "docx", "2026-12-19T10:15:00Z", "2026-12-20T10:15:00Z"),
   kagitKur("kagit-002", "Dört İşlem Problemleri", 4, "pdf", "2026-12-19T10:10:00Z", "2026-12-20T10:10:00Z"),
   kagitKur("kagit-001", "Karışık Problemler", 3, "fotograf", "2026-12-19T10:05:00Z", "2026-12-20T10:05:00Z"),
+  // Özgün dosyasının süresi dolmuş kâğıt: `sayfalar` null gelir.
+  kagitKur("kagit-000", "Süresi Dolmuş Kâğıt", 4, "pdf", "2026-12-17T09:00:00Z", "2026-12-18T09:00:00Z", "kagit-002"),
 ];
 
 export function baskiKur({ kagit, sorular }: KagitSonucu, uk: UyarlanmisKagit): Baski {
