@@ -40,9 +40,6 @@ function Kagit({ sonuc, ogrenciler }: { sonuc: KagitSonucu; ogrenciler: Ogrenci[
   return (
     <>
       <h1 className="text-3xl font-bold wrap-anywhere">Yazdır: {kagit.baslik}</h1>
-      {kagit.ozgun_silinme && !silindi && (
-        <p className="mt-2">Özgün dosya sunucudan silinecek: <strong>{ZAMAN.format(new Date(kagit.ozgun_silinme))}</strong>. O zamana kadar indirin.</p>
-      )}
       <Link href={karsilastirYolu(kagit.id)} className="mt-2 inline-block text-birincil underline underline-offset-4">Karşılaştırmaya dön</Link>
       <KayittanNotu saglayici={sonuc.uretim.saglayici} />
       {onayli.length > 0 && (
@@ -90,6 +87,11 @@ function Kagit({ sonuc, ogrenciler }: { sonuc: KagitSonucu; ogrenciler: Ogrenci[
             <PdfIndir kagitId={kagit.id} kaynak={kagit.kaynak} sayfalar={sayfalar} onayli={onayli} secilenler={secilenler} ad={ad} silindi={() => setSilindi(true)} />
           )}
         </>
+      )}
+      {kagit.ozgun_silinme && !silindi && (
+        <div className="sticky bottom-0 -mx-4 mt-8 border-t border-cizgi bg-bar px-4 py-3">
+          <p>Özgün dosya sunucudan silinecek: <strong>{ZAMAN.format(new Date(kagit.ozgun_silinme))}</strong>. O zamana kadar indirin.</p>
+        </div>
       )}
     </>
   );

@@ -7,7 +7,8 @@ import { apiAl } from "@/api/istemci";
 import type { KagitSonucu, Ogrenci } from "@/api/tipler";
 import { OgrenciSecimi } from "@/arayuz/OgrenciSecimi";
 import { OzgunSayfa } from "@/arayuz/OzgunSayfa";
-import { Adimlar, Dugme, Hata, SayiliAlan, Yukleniyor, hataMetni } from "@/arayuz/parcalar";
+import { Iskelet } from "@/arayuz/Iskelet";
+import { Adimlar, Dugme, Hata, SayiliAlan, hataMetni } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
 import { karsilastirYolu } from "@/arayuz/yollar";
 
@@ -17,7 +18,7 @@ export function MetinOnayi({ kagitId, ogrenciIdleri }: { kagitId: string; ogrenc
     <main className="mx-auto max-w-7xl px-4 py-6">
       <Adimlar simdiki={2} />
       {hata ? <Hata mesaj={hata} yeniden={() => void yenile()} />
-        : !veri ? <Yukleniyor>Okunan metin yükleniyor…</Yukleniyor>
+        : !veri ? <Iskelet yazi="Okunan metin yükleniyor…" adet={4} kutu="h-24" />
         : <Form sonuc={veri[0]} ogrenciler={veri[1].ogrenciler} ilkSecim={ogrenciIdleri} />}
     </main>
   );

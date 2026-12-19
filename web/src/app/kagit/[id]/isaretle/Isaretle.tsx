@@ -15,7 +15,7 @@ const SECENEKLER: [Sonuc, string][] = [["dogru", "Doğru"], ["yanlis", "Yanlış
 export function Isaretle({ kagitId }: { kagitId: string }) {
   const { veri, hata, yenile } = useVeri((api) => Promise.all([api.kagit(kagitId), api.ogrenciler()]), kagitId);
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-3xl font-bold wrap-anywhere">Soruları işaretle{veri && `: ${veri[0].kagit.baslik}`}</h1>
       <Link href={yazdirYolu(kagitId)} className="mt-2 inline-block text-birincil underline underline-offset-4">Yazdırma ekranına dön</Link>
       {hata && <Hata mesaj={hata} yeniden={() => void yenile()} />}
@@ -89,9 +89,11 @@ function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
   });
   const kararVer = (kabul: boolean) => yap(async (api) => setKarar(await api.oneriKarari(uk.id, kabul)));
 
+  const say = (sonuc: Sonuc) => sorular.filter(({ asil }) => isaretler[asil.id] === sonuc).length;
+
   return (
-    <>
-      <ol className="mt-6 divide-y divide-cizgi border-y border-cizgi">
+    <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <ol className="divide-y divide-cizgi border-y border-cizgi">
         {sorular.map(({ asil, cumleler }) => (
           <li key={asil.id} className="py-5">
             <Segment
@@ -114,6 +116,8 @@ function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
         ))}
       </ol>
 
+      <aside aria-label="Özet" className="min-w-0 lg:sticky lg:top-4">
+      <p className="text-xl">{SECENEKLER.map(([deger, ad]) => `${ad}: ${say(deger)}`).join(" · ")}</p>
       {hata && <Hata {...hata} />}
 
       {!oneri && !karar && (
@@ -158,6 +162,7 @@ function Isaretler({ sonuc, uk }: { sonuc: KagitSonucu; uk: UyarlanmisKagit }) {
           <Link href={ogrenciYolu(uk.ogrenci_id)} className="mt-3 inline-block text-birincil underline underline-offset-4">Öğrencinin ayarlarına bak</Link>
         </section>
       )}
-    </>
+      </aside>
+    </div>
   );
 }

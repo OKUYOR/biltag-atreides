@@ -32,7 +32,8 @@ export default function Giris() {
   };
 
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
+    <main className="mx-auto grid max-w-5xl gap-10 px-4 py-10 lg:grid-cols-2 lg:items-center">
+      <div className="rounded-lg border border-cizgi bg-yuzey p-6 lg:order-2">
       <h1 className="text-3xl font-bold">{yeni ? "Kayıt ol" : "Giriş yap"}</h1>
       <p className="mt-3">Kâğıdınız olduğu gibi kalır, yalnızca soru metinleri değişir.</p>
       <form onSubmit={(o) => void gonder(o)} noValidate className="mt-6 space-y-5">
@@ -59,6 +60,24 @@ export default function Giris() {
           {yeni ? "Giriş yapın" : "Kayıt olun"}
         </button>
       </p>
+      </div>
+      <section aria-label="Örnek" className="grid gap-4 sm:grid-cols-2 lg:order-1">
+        <Ornek baslik="Özgün kâğıt" satirlar={["48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?"]} />
+        <Ornek baslik="Uyarlanmış kâğıt" satirlar={["Ali'nin 48 cevizi var.", "15 cevizi kardeşine verdi.", "Kaç cevizi kaldı?"]} />
+      </section>
     </main>
+  );
+}
+
+/** Kâğıt her temada beyazdır. */
+function Ornek({ baslik, satirlar }: { baslik: string; satirlar: string[] }) {
+  return (
+    <figure>
+      <figcaption className="text-base font-bold">{baslik}</figcaption>
+      <div className="kagit mt-1 h-full min-h-48 border border-cizgi bg-white p-4 text-base text-black">
+        <p className="font-bold">1.</p>
+        {satirlar.map((s) => <p key={s}>{s}</p>)}
+      </div>
+    </figure>
   );
 }

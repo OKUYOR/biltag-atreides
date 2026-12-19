@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { gecici } from "@/api/hata";
 import { apiAl, type Api } from "@/api/istemci";
 import type { KagitSonucu, Ogrenci, UyarlanmisKagit } from "@/api/tipler";
-import { Adimlar, Dugme, Hata, KayittanNotu, SayiliMetin, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
+import { Iskelet } from "@/arayuz/Iskelet";
+import { Adimlar, Dugme, Hata, KayittanNotu, SayiliMetin, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
 import { HAP, useHap } from "@/arayuz/hap";
 import { useVeri } from "@/arayuz/useVeri";
 import { metinYolu, yazdirYolu } from "@/arayuz/yollar";
@@ -27,12 +28,13 @@ export function Karsilastir({ kagitId }: { kagitId: string }) {
     <main className="mx-auto max-w-7xl px-4 pt-6">
       <Adimlar simdiki={3} />
       {hata && <Hata mesaj={hata} yeniden={() => void yenile()} />}
-      {!veri && !hata && <Yukleniyor>Kâğıt yükleniyor…</Yukleniyor>}
+      {!veri && !hata && <Iskelet yazi="Kâğıt yükleniyor…" kutu="h-24" />}
       {veri && (
         <>
           <h1 className="mt-6 text-3xl font-bold wrap-anywhere">{veri[0].kagit.baslik}</h1>
           <KayittanNotu saglayici={veri[0].uretim.saglayici} />
           {suruyor && <Ilerleme {...(veri[0].ilerleme ?? { tamamlanan: 0, toplam: 0 })} />}
+          {suruyor && veri[0].uyarlanmis_kagitlar.length === 0 && <Iskelet yazi="Yeni hâli hazırlanıyor" adet={veri[0].sorular.length} kutu="h-24" />}
           {veri[0].uyarlanmis_kagitlar.length > 0 && <Kagitlar sonuc={veri[0]} ogrenciler={veri[1].ogrenciler} yenile={yenile} />}
           {veri[0].uyarlanmis_kagitlar.length === 0 && !suruyor && (
             <div className="mt-6">

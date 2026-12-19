@@ -15,7 +15,7 @@ import { AyarFormu } from "./AyarFormu";
 export function OgrenciDetayi({ ogrenciId }: { ogrenciId: string }) {
   const { veri, hata, yenile } = useVeri((api) => api.ogrenci(ogrenciId), ogrenciId);
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main className="mx-auto max-w-4xl px-4 py-8">
       <Link href="/ogrenciler" className="text-birincil underline underline-offset-4">Bütün öğrenciler</Link>
       {hata && <Hata mesaj={hata} yeniden={() => void yenile()} />}
       {!veri && !hata && <Yukleniyor>Öğrenci yükleniyor…</Yukleniyor>}

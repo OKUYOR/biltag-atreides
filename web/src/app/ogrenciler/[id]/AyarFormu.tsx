@@ -11,6 +11,7 @@ const ORNEK = ["Ali'nin 48 cevizi var.", "15 cevizi kardeşine verdi.", "Kaç ce
 /** Sorular ve seçenekler docs/05-ui-ux-rehberi.md tablosundandır. */
 export function AyarFormu({ ayar, degistir }: { ayar: AyarIstegi; degistir: (yeni: Partial<AyarIstegi>) => void }) {
   return (
+    <div className="grid gap-6 md:grid-cols-2 md:items-start">
     <div className="space-y-5">
       <Segment soru="Bir cümle en fazla kaç kelime olsun?" ad="Bir cümle en fazla kaç kelime olsun?" deger={ayar.max_kelime} secenekler={[[6, "6"], [8, "8"], [10, "10"]]} sec={(max_kelime) => degistir({ max_kelime })} />
       <div>
@@ -33,7 +34,8 @@ export function AyarFormu({ ayar, degistir }: { ayar: AyarIstegi; degistir: (yen
         )}
       </div>
 
-      <figure>
+    </div>
+      <figure className="min-w-0 md:sticky md:top-4">
         <figcaption className="font-bold">Bu ayarlarla örnek soru</figcaption>
         <div
           className="kagit mt-1 border border-cizgi bg-white p-4 text-black"
