@@ -2,7 +2,7 @@
   "kagit-001": [
     { "id": "soru-1", "etiket": "1.", "asil_metin": "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?", "siklar": null },
     { "id": "soru-2", "etiket": "2.", "asil_metin": "Şule'nin 24 kırmızı balonu ile İrem'in 18 mavi balonu olduğuna göre ikisinin toplam kaç balonu vardır?", "siklar": null },
-    { "id": "soru-3", "etiket": "3.", "asil_metin": "İçinde 36 yolcu bulunan bir otobüsten ilk durakta 9 yolcu indiğine göre otobüste kaç yolcu kalmıştır?", "siklar": ["25", "27", "35", "45"] },
+    { "id": "soru-3", "etiket": "3.", "asil_metin": "İçinde 36 yolcu bulunan bir otobüsten ilk durakta 9 yolcu indiğine göre otobüste kaç yolcu kalmıştır?", "siklar": ["A) 25", "B) 27", "C) 35", "D) 45"] },
     { "id": "soru-4", "etiket": "4.", "asil_metin": "Aşağıdaki şekilde kaç üçgen vardır?", "siklar": null },
     { "id": "soru-5", "etiket": "5.", "asil_metin": "Çiğdem'in tahtada gördüğü 6 × 4 ÷ 3 işleminin sonucu Işıl'ın yaşına eşit olduğuna göre Işıl kaç yaşındadır?", "siklar": null }
   ],
@@ -11,7 +11,7 @@
     { "id": "soru-22", "etiket": "2)", "asil_metin": "Doğa Parkı'nın tabelasında 45 AĞAÇ yazdığına ve bu ağaçların 17'si çam olduğuna göre çam olmayan kaç ağaç vardır?", "siklar": null },
     { "id": "soru-23", "etiket": "3)", "asil_metin": "Her birinde 8 kalem bulunan 5 kutudaki kalemler 4 öğrenciye eşit paylaştırıldığında her öğrenciye kaç kalem düşer?", "siklar": null },
     { "id": "soru-24", "etiket": "4)", "asil_metin": "Bir sepette 12 yumurta bulunduğuna göre 3 sepette toplam kaç yumurta vardır?", "siklar": null },
-    { "id": "soru-25", "etiket": "5)", "asil_metin": "60 sayfalık kitabının her gün 10 sayfasını okuyan Ömer kitabı kaç günde bitirir?", "siklar": ["5", "6", "7", "8"] },
+    { "id": "soru-25", "etiket": "5)", "asil_metin": "60 sayfalık kitabının her gün 10 sayfasını okuyan Ömer kitabı kaç günde bitirir?", "siklar": ["A) 5", "B) 6", "C) 7", "D) 8"] },
     { "id": "soru-26", "etiket": "6)", "asil_metin": "50 lirası olan Pınar 35 liraya bir defter aldığına göre geriye kaç lirası kalır?", "siklar": null }
   ],
   "kagit-003": [

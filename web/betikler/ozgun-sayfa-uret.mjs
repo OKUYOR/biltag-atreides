@@ -77,7 +77,7 @@ function sayfaAc(kagitId, no, yaziTipi) {
     const liste = metinler[kagitId][sira - 1].siklar;
     return koru(x, y, genislik, 6, () =>
       liste.forEach((m, i) =>
-        yaz(`${"ABCD"[i]}) ${m}`, x + 4 + (i * genislik) / liste.length, y + 4.5, punto)));
+        yaz(m, x + 4 + (i * genislik) / liste.length, y + 4.5, punto)));
   };
 
   const bitir = () => {
