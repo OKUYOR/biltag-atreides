@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -187,3 +188,27 @@ def test_sayfa_suresi_uygulamanin_es_zamanli_ayariyla_olculur(olc, monkeypatch, 
     assert olc.main([]) == 0
 
     assert "2 eş zamanlı çağrı" in capsys.readouterr().out
+
+
+def test_hiz_siniri_beklemesi_denetim_suresine_katilmaz_ve_ayrica_yazilir(olc):
+    class Bekleyen:
+        """Her çağrıdan önce hız sınırı beklemesi yapan sağlayıcı."""
+
+        ad = model = "sahte"
+
+        def __init__(self, ic):
+            self.ic, self.beklenen_sure = ic, 0.0
+
+        def tamamla(self, istek):
+            baslangic = time.perf_counter()
+            time.sleep(0.2)
+            self.beklenen_sure += time.perf_counter() - baslangic
+            return self.ic.tamamla(istek)
+
+    saglayici = Bekleyen(_model({ASIL: "48 - 15", " ".join(DOGRU): "48 - 15", " ".join(BOZUK): "48 + 15"}))
+
+    sonuclar = olc.olc(saglayici, SORULAR, _bozma(BOZUK))
+
+    assert all(0 <= s.sure < 0.15 for s in sonuclar)
+    rapor = olc.rapor(sonuclar, saglayici="s", model="m", tarih="2026-12-19", bekleme=42.4)
+    assert "Hız sınırı beklemesi (denetim sürelerine katılmadı): 42 sn" in rapor

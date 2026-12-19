@@ -6,11 +6,32 @@ Anahtar yalnızca yetki başlığında gider; hata mesajına, repr'e ve loga yaz
 
 from __future__ import annotations
 
+import re
+import threading
+import time
+from collections.abc import Callable
+
 import httpx
 
 from .saglayici import LlmGecersizYanit, LlmIstegi, LlmUlasilamadi, LlmZamanAsimi
 
 VARSAYILAN_ZAMAN_ASIMI = 30.0  # saniye; aşılırsa bir başarısız deneme sayılır
+
+# Hız sınırı (429) ve yoğunluk (503) geçicidir: bekleyip yeniden denenir. Ücretsiz katmanlar
+# dakikalık sınır koyar, bu yüzden toplam bekleme bir dakikayı biraz aşabilir.
+GECICI_DURUMLAR = (429, 503)
+BEKLEME_ADIMLARI = (2.0, 4.0, 8.0, 15.0, 30.0)  # sağlayıcı daha uzun süre söylemezse
+EN_COK_BEKLEME = 75.0
+_GOVDEDEKI_SURE = re.compile(r'"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"')
+
+
+def _onerilen_bekleme(yanit: httpx.Response) -> float:
+    """`Retry-After` başlığı ya da gövdedeki `retryDelay` (Gemini); yoksa 0."""
+    try:
+        return float(yanit.headers.get("retry-after", ""))
+    except ValueError:
+        eslesme = _GOVDEDEKI_SURE.search(yanit.text)
+        return float(eslesme.group(1)) if eslesme else 0.0
 
 
 class OpenAiUyumluSaglayici:
@@ -23,12 +44,16 @@ class OpenAiUyumluSaglayici:
         *,
         zaman_asimi: float = VARSAYILAN_ZAMAN_ASIMI,
         transport: httpx.BaseTransport | None = None,
+        bekle: Callable[[float], None] = time.sleep,
     ) -> None:
         self.ad = ad
         self.model = model
         self._adres = taban_adres.rstrip("/") + "/chat/completions"
         self._anahtar = anahtar
         self._istemci = httpx.Client(timeout=zaman_asimi, transport=transport)
+        self._bekle = bekle
+        self._kilit = threading.Lock()
+        self.beklenen_sure = 0.0  # hız sınırı yüzünden beklenen toplam saniye (ölçüm için)
 
     def __repr__(self) -> str:
         return f"OpenAiUyumluSaglayici(ad={self.ad!r}, model={self.model!r})"
@@ -51,13 +76,7 @@ class OpenAiUyumluSaglayici:
         }
         basliklar = {"Authorization": f"Bearer {self._anahtar}"} if self._anahtar else {}
 
-        try:
-            yanit = self._istemci.post(self._adres, json=govde, headers=basliklar)
-        except httpx.TimeoutException:
-            raise LlmZamanAsimi("LLM API zamanında yanıt vermedi.") from None
-        except httpx.TransportError:
-            raise LlmUlasilamadi("LLM API'ye ulaşılamadı.") from None
-
+        yanit = self._gonder(govde, basliklar)
         durum = yanit.status_code
         if durum == 429 or durum >= 500:
             raise LlmGecersizYanit(f"LLM API {durum} döndü.")
@@ -73,3 +92,25 @@ class OpenAiUyumluSaglayici:
         if not isinstance(icerik, str) or not icerik.strip():
             raise LlmGecersizYanit("LLM API boş yanıt döndü.")
         return icerik
+
+    def _gonder(self, govde: dict, basliklar: dict) -> httpx.Response:
+        """İsteği gönderir; geçici hatada `EN_COK_BEKLEME` saniyeyi aşmadan yeniden dener."""
+        toplam, deneme = 0.0, 0
+        while True:
+            try:
+                yanit = self._istemci.post(self._adres, json=govde, headers=basliklar)
+            except httpx.TimeoutException:
+                raise LlmZamanAsimi("LLM API zamanında yanıt vermedi.") from None
+            except httpx.TransportError:
+                raise LlmUlasilamadi("LLM API'ye ulaşılamadı.") from None
+            # Günlük kota dolduysa beklemek işe yaramaz.
+            if yanit.status_code not in GECICI_DURUMLAR or "PerDay" in yanit.text:
+                return yanit
+            adim = BEKLEME_ADIMLARI[min(deneme, len(BEKLEME_ADIMLARI) - 1)]
+            sure = max(adim, _onerilen_bekleme(yanit))
+            if toplam + sure > EN_COK_BEKLEME:
+                return yanit
+            self._bekle(sure)
+            toplam, deneme = toplam + sure, deneme + 1
+            with self._kilit:
+                self.beklenen_sure += sure
