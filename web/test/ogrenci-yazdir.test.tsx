@@ -11,12 +11,12 @@ import { OgrenciDetayi } from "../src/app/ogrenciler/[id]/OgrenciDetayi";
 import Ogrenciler from "../src/app/ogrenciler/page";
 import AnaSayfa from "../src/app/page";
 import { Cerceve } from "../src/arayuz/Cerceve";
-import { dosyaIndir } from "../src/arayuz/dosyaIndir";
+import { dosyaIndir, pdfGoster } from "../src/arayuz/dosyaIndir";
 import { kagitlariHazirla, pdfYap } from "../src/kagit/indir";
 
 const git = vi.hoisted(() => ({ yol: "/", push: vi.fn<(a: string) => void>(), replace: vi.fn<(a: string) => void>() }));
 vi.mock("next/navigation", () => ({ useRouter: () => git, usePathname: () => git.yol }));
-vi.mock("../src/arayuz/dosyaIndir", () => ({ dosyaIndir: vi.fn() }));
+vi.mock("../src/arayuz/dosyaIndir", () => ({ dosyaIndir: vi.fn(), pdfGoster: vi.fn() }));
 // PDF ve görüntü kırpma gerçek tarayıcı ister; kendi testleri pdf.test.ts ve gorunum.test.ts içindedir.
 vi.mock("../src/kagit/indir", () => ({
   kagitlariHazirla: vi.fn(async (_api: unknown, { idler }: { idler: string[] }) =>
@@ -135,12 +135,41 @@ test("BEP belgesi eklenir, indirilir, onayla silinir; içeriği okunmaz", async 
   for (const o of okuma) expect(o).not.toHaveBeenCalled();
   await k.click(screen.getByRole("button", { name: "İndir" }));
   await waitFor(() => expect(dosyaIndir).toHaveBeenCalledWith(expect.any(Blob), "bep.pdf"));
+  // PDF yeni sekmede açılır; sekme, açan sayfaya erişemez.
+  const sekme = { opener: window as Window | null, location: { href: "" }, close: vi.fn() };
+  const ac = vi.spyOn(window, "open").mockReturnValue(sekme as unknown as Window);
+  await k.click(screen.getByRole("button", { name: "Görüntüle" }));
+  expect(ac).toHaveBeenCalledWith("", "_blank");
+  await waitFor(() => expect(pdfGoster).toHaveBeenCalledWith(sekme, expect.any(Blob)));
+  expect(sekme.opener).toBeNull();
+  // Sekme açılamazsa hata gösterilir.
+  ac.mockReturnValue(null);
+  await k.click(screen.getByRole("button", { name: "Görüntüle" }));
+  expect(await uyari()).toContain("Yeni sekme açılamadı");
+  ac.mockRestore();
+  // Word belgesi yalnızca indirilir.
+  await k.upload(screen.getByLabelText("Belgeyi değiştir"), new File(["x"], "bep.docx"));
+  await screen.findByText("bep.docx");
+  expect(screen.queryByRole("button", { name: "Görüntüle" })).toBeNull();
+  expect(screen.getByRole("button", { name: "İndir" })).toBeTruthy();
+  await k.upload(screen.getByLabelText("Belgeyi değiştir"), belge);
+  await screen.findByText("bep.pdf");
   // Kısa basış silmez; 1,5 sn basılı tutmak siler.
   await k.click(screen.getByRole("button", { name: /Belgeyi sil/ }));
   expect(screen.getByText("bep.pdf")).toBeTruthy();
   expect((await sahteApi.ogrenci("ogr-b")).bep).not.toBeNull();
   await basiliTut(k, screen.getByRole("button", { name: /Belgeyi sil/ }), () => expect(screen.queryByText("bep.pdf")).toBeNull());
   expect((await sahteApi.ogrenci("ogr-b")).bep).toBeNull();
+});
+
+test("görüntülenen belge her zaman PDF türüyle açılır", async () => {
+  const { pdfGoster: asil } = await vi.importActual<typeof import("../src/arayuz/dosyaIndir")>("../src/arayuz/dosyaIndir");
+  const olustur = vi.fn<(b: Blob) => string>(() => "blob:deneme");
+  URL.createObjectURL = olustur;
+  const sekme = { location: { href: "" } };
+  asil(sekme as unknown as Window, new Blob(["<script></script>"], { type: "text/html" }));
+  expect(olustur.mock.calls[0]![0].type).toBe("application/pdf");
+  expect(sekme.location.href).toBe("blob:deneme");
 });
 
 test("öğrenci ancak basılı tutulunca silinir, kâğıtları da gider", async () => {

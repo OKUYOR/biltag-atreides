@@ -10,7 +10,7 @@
 | BEP belgesi (.pdf, .docx) | Hayır | Gitmez |
 
 ## Akış
-Öğrenci ekle → öğretmen BEP'e bakarak ayar formunu doldurur ([UI-UX Rehberi](../05-ui-ux-rehberi.md)) → istenirse belge eklenir → kâğıt yüklerken öğrenciler işaretlenir.
+Öğrenci ekle → istenirse BEP belgesi eklenir (PDF ise yeni sekmede görüntülenebilir) → öğretmen BEP'e bakarak ayar formunu doldurur ([UI-UX Rehberi](../05-ui-ux-rehberi.md)) → kâğıt yüklerken öğrenciler işaretlenir.
 
 ## Kurallar
 - Formda tanı **sorulmaz**. Profil adı "okuma desteği"dir.
