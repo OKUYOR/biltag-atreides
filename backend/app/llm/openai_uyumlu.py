@@ -53,10 +53,16 @@ class OpenAiUyumluSaglayici:
         self._istemci = httpx.Client(timeout=zaman_asimi, transport=transport)
         self._bekle = bekle
         self._kilit = threading.Lock()
+        self._yerel = threading.local()
         self.beklenen_sure = 0.0  # hız sınırı yüzünden beklenen toplam saniye (ölçüm için)
 
     def __repr__(self) -> str:
         return f"OpenAiUyumluSaglayici(ad={self.ad!r}, model={self.model!r})"
+
+    @property
+    def son_gonderim_sayisi(self) -> int:
+        """Bu iş parçacığındaki son çağrıda gövdenin kaç kez gönderildiği."""
+        return getattr(self._yerel, "gonderim", 1)
 
     def kapat(self) -> None:
         self._istemci.close()
@@ -97,6 +103,7 @@ class OpenAiUyumluSaglayici:
         """İsteği gönderir; geçici hatada `EN_COK_BEKLEME` saniyeyi aşmadan yeniden dener."""
         toplam, deneme = 0.0, 0
         while True:
+            self._yerel.gonderim = deneme + 1
             try:
                 yanit = self._istemci.post(self._adres, json=govde, headers=basliklar)
             except httpx.TimeoutException:

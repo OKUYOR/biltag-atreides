@@ -11,7 +11,9 @@ import httpx
 import pytest
 
 from app.ayarlar import Ayarlar
+from app.uyarlama.kayit import KayitliSaglayici
 from app.llm import (
+    KayitSaglayici,
     LlmGecersizYanit,
     LlmIstegi,
     LlmUlasilamadi,
@@ -318,3 +320,22 @@ def test_beklemenin_ise_yaramayacagi_durumda_hemen_vazgecer(yanit):
 
     assert (len(gelen), beklemeler) == (1, [])
 
+
+
+@pytest.mark.parametrize("kaydeden", [False, True])
+def test_her_yeniden_gonderim_giden_veriye_ayri_yazilir(tmp_path, kaydeden):
+    """Panel dışarı gideni aynen gösterir (FR-61): 429 sonrası gövde yeniden gitmiştir."""
+    isleyici, gelen = _sirayla(httpx.Response(429), httpx.Response(429), _tamam(), _tamam())
+    saglayici = _saglayici(isleyici)
+    if kaydeden:
+        saglayici = KayitSaglayici(tmp_path / "kayit.json", ic=saglayici)
+    kayitli = KayitliSaglayici(saglayici)
+
+    kayitli.tamamla(_istek(kullanici="ilk"))
+    ilk = kayitli.kayitlari_al()
+    kayitli.tamamla(_istek(kullanici="ikinci"))
+    ikinci = kayitli.kayitlari_al()
+
+    assert len(gelen) == 4
+    assert [k.giden_metin for k in ilk] == ["ilk"] * 3
+    assert [k.giden_metin for k in ikinci] == ["ikinci"]
