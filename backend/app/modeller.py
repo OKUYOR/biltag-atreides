@@ -329,6 +329,8 @@ class UyarlanmisSoru(Taban):
     cevap: Mapped[str | None] = mapped_column(Text, nullable=True)
     denetim: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     uyari_notu: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Durdurulan veya üretilemeyen sorunun gerekçesi (docs/11, bölüm 4-5); geçen soruda boştur.
+    gerekce: Mapped[str | None] = mapped_column(Text, nullable=True)
     deneme: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default=text("1"))
     durum: Mapped[str] = mapped_column(String(20), nullable=False)
     elle_duzeltildi: Mapped[bool] = mapped_column(
