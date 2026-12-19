@@ -177,3 +177,13 @@ def test_sayfa_suresi_uygulamadaki_gibi_uyari_notu_cagrisini_da_icerir(olc, monk
 
     assert sayfa["gecen"] == 1
     assert [i.amac for i in saglayici.istekler].count("uyari") == beklenen
+
+
+def test_sayfa_suresi_uygulamanin_es_zamanli_ayariyla_olculur(olc, monkeypatch, capsys):
+    """Hız sınırı yüzünden ayar düşürülmüşse ölçüm de o ayarla yapılır."""
+    monkeypatch.setenv("UYARLAMA_ES_ZAMANLI", "2")
+    monkeypatch.setattr(olc, "canli_saglayici", lambda: olc.sahte_saglayici())
+
+    assert olc.main([]) == 0
+
+    assert "2 eş zamanlı çağrı" in capsys.readouterr().out

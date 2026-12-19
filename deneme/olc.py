@@ -41,7 +41,7 @@ from app.llm import (
     SahteSaglayici,
     saglayici_olustur,
 )
-from app.uyarlama.hat import VARSAYILAN_ES_ZAMANLI, uyari_acik
+from app.uyarlama.hat import es_zamanli_sayisi, uyari_acik
 from app.uyarlama.soru import islem_cikar, soru_uyarla, uyari_notu_al
 
 OLCUM_DOSYASI = KOK / "docs" / "olcum.md"
@@ -306,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
         sorular = _oku("sorular.json")
         try:
             sonuclar = olc(saglayici, sorular, _oku("bozuk.json"))
-            sayfa = sayfa_suresi(saglayici, sorular[:SAYFA_SORU_SAYISI], VARSAYILAN_ES_ZAMANLI)
+            sayfa = sayfa_suresi(saglayici, sorular[:SAYFA_SORU_SAYISI], es_zamanli_sayisi())
         finally:
             kapat = getattr(saglayici, "kapat", None)
             if callable(kapat):
