@@ -28,8 +28,8 @@ dış API'ye hiçbir şey gitmez.
 
 ## Veri nereye gidiyor?
 Fotoğraf okuma (OCR), öğrenci kayıtları ve BEP belgeleri bizim sunucumuzda kalır. Dış yapay zekâ
-hizmetine yalnızca **onaylanan soru metni** (ve ondan üretilen yeni cümleler) ile **en fazla kelime
-sayısı** gider. Öğrenci adı, sınıfı, BEP belgesi ve fotoğraf gitmez; tanı hiç sorulmaz. Özgün dosya
+hizmetine yalnızca **onaylanan soru metni** (ondan üretilen yeni cümleler ve öğretmenin elle
+düzelttiği cümleler dâhil) ile **en fazla kelime sayısı** gider. Öğrenci adı, sınıfı, BEP belgesi ve fotoğraf gitmez; tanı hiç sorulmaz. Özgün dosya
 sunucuda en çok 24 saat durur. Ne gittiğini "Dışarı giden veri" panelinden aynen görebilirsiniz.
 
 "Hiçbir veri dışarı çıkmıyor" veya "%100 KVKK uyumlu" **demiyoruz**: soru metni dışarı gider.
