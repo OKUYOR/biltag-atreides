@@ -1,0 +1,46 @@
+# UI-UX Rehberi
+
+## İlkeler
+- Öğretmenin vakti az: ana akış 3 adım (yükle → okunan metni onayla → kâğıdı onayla).
+- Sistem bir şeyi durdurduğunda **nedenini** sade Türkçe ve sayılarla söyler: "48 - 15 = 33 idi, 48 + 15 = 63 oldu."
+- "Doğru", "kesin" gibi güvence dili kullanılmaz; "denetimden geçti, son karar sizin" denir.
+- Arayüzde "disleksi" veya tanı adı geçmez; "okuma desteği" denir. Ekran sınıfta açık kalabilir.
+- Durum yalnızca renkle anlatılmaz; simge ve metin de bulunur.
+- Yükleme ekranı telefona, yan yana karşılaştırma bilgisayara göre tasarlanır; telefonda alt alta dizilir.
+- Her listede yükleniyor, hata ve boş durumu bulunur. Arayüz dili Türkçe.
+
+## Ekranlar (9)
+| # | Ekran | İçerik |
+|---|---|---|
+| 1 | Giriş / kayıt | E-posta, parola |
+| 2 | Ana sayfa | "Yeni kâğıt" düğmesi, son kâğıtlar |
+| 3 | Öğrenciler | Liste, ekle |
+| 4 | Öğrenci detayı | Ad, sınıf, ayar formu, BEP belgesi, sil |
+| 5 | Kâğıt yükle | Fotoğraf çek / dosya seç, öğrencileri işaretle |
+| 6 | Okunan metin | Fotoğraf ve sorular yan yana; düzelt, onayla. "Dışarıya yalnızca bu metin gidecek" notu |
+| 7 | Karşılaştır ve onayla | Öğrenci sekmeleri; solda asıl, sağda yeni hâl, altında denetim satırı. Durdurulan soruda 3 seçenek: düzelt, yeniden üret, asıl soruyu kullan |
+| 8 | Yazdır | Sınıf kâğıdı ve öğrenci kâğıtları önizleme, PDF |
+| 9 | Çözülmüş kâğıt | Fotoğraf, boş/dolu düzeltme, doğru/yanlış, ayar önerisi |
+
+"Dışarı giden veri" üst çubukta açılır paneldir: gönderilen metin, bayt sayısı, "öğrenci adı gönderilmedi".
+
+## Öğrenci ayar formu
+| Soru | Seçenek | Varsayılan |
+|---|---|---|
+| Bir cümle en fazla kaç kelime olsun? | 6 / 8 / 10 | 10 |
+| Yazı tipi | Arial / Verdana | Arial |
+| Punto | 14 / 16 | 14 |
+| Renkli hece | Açık / kapalı | Kapalı |
+| OpenDyslexic | Açık / kapalı | Kapalı |
+
+Kelime sınırı dışındaki ayarlar varsayılandan saparsa "Bu kâğıt sınıfınkinden farklı görünecek" uyarısı çıkar.
+
+## Kâğıt görünümü
+Kurallar: [Kâğıt Çıktısı](moduller/kagit-ciktisi.md).
+
+## Demo senaryosu (3 dakika)
+1. Ceviz sorusu bulunan boş kâğıdın fotoğrafı telefonla çekilir.
+2. Okunan metin onaylanır; "dışarı giden veri" paneli gösterilir.
+3. İki öğrenci seçilir, iki ayrı uyarlama yan yana gelir.
+4. Yeni metin elle "15 cevizi kardeşinden aldı. Kaç cevizi oldu?" yapılır ("kaldı" bırakılırsa metin belirsizleşir, deneme güvenilmez olur); sistem kâğıdı durdurur ve 33 ile 63'ü gösterir.
+5. Düzeltilip onaylanır. Yazdırılmış ○ ve □ kâğıtları jüriye uzaktan gösterilir: "Hangisi farklı?"

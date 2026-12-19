@@ -1,0 +1,107 @@
+# Teknik Mimari
+
+## Bileşenler
+```
+[Telefon / bilgisayar tarayıcısı]
+        ⇅ yerel ağ (HTTP, okulda HTTPS)
+[SUNUCU: Next.js arayüz · FastAPI · PaddleOCR · SQLite + dosya klasörü]
+        ⇅ HTTPS: yalnızca onaylı soru metni + sayısal ayarlar
+[Dış LLM API (sağlayıcı açık)]
+```
+| Bileşen | Sorumluluk |
+|---|---|
+| Tarayıcı | Fotoğraf seçme, metin onayı, yan yana karşılaştırma, yazdırma. Denetim kararı **vermez** |
+| FastAPI | Hesap, öğrenci kaydı, uyarlama hattı, denetim, LLM çağrısı |
+| PaddleOCR | Fotoğraf → metin, sunucunun içinde |
+| SQLite + dosya klasörü | Kayıtların tek doğruluk kaynağı; BEP belgeleri şifreli dosya olarak |
+| Dış LLM API | Cümle bölme, işlem çıkarma, uyarı notu. Cevap hesaplamaz, karar vermez |
+
+## Temel tasarım kararları
+1. **LLM dışarıda, OCR ve kayıtlar sunucuda.** Dış API'ye giden istekte öğrenci kimliği yoktur.
+2. **LLM tek bir arayüzün arkasında.** `LLM_SAGLAYICI`, `LLM_TABAN_ADRES`, `LLM_MODEL` ve `LLM_ANAHTAR` ortam değişkenidir.
+3. **Kararı kod verir.** Model yalnızca metin ve işlem ifadesi üretir; cevabı ve karşılaştırmayı kod yapar.
+4. **Asıl ve uyarlanmış metin ayrı çağrılarda çözümlenir.** Aynı çağrıda verilirse model ikisini birbirine benzetebilir.
+5. **Öğrenci başına ayrı üretim.** Asıl metnin işlemi ise soru başına bir kez çıkarılır, öğrenciden bağımsızdır.
+
+## Uyarlama hattı
+```
+fotoğraf/Word/PDF → metin → öğretmen onayı
+   → [soru başına 1 kez]        asıl metnin işlemini çıkar
+   → [öğrenci × soru]           uyarla → işlemini çıkar → kod denetimi → (gerekirse en çok 2 yeniden üretim)
+   → [öğrenci × soru, isteğe bağlı] YZ uyarı notu
+   → yan yana onay → PDF
+```
+LLM çağrısı sayısı (yeniden üretim hariç): `soru + öğrenci × soru × 3`. Örnek: 5 soru, 2 öğrenci → 5 + 2×5×3 = **35 çağrı**. Uyarı notu kapalıysa 25. Çağrılar paralel gönderilir; sağlayıcının hız sınırı seçimde önemlidir.
+
+## Teknoloji yığını
+| Katman | Seçim | Not |
+|---|---|---|
+| Arayüz | Next.js (React), Tailwind CSS | Telefonda fotoğraf `<input type="file" capture>` ile alınır; canlı kamera erişimi HTTPS isterdi |
+| Arka uç | Python 3.12, FastAPI, Pydantic | JSON şemaları Pydantic modeli |
+| OCR | PaddleOCR 3.x, `latin_PP-OCRv5_mobile_rec` | Aşağıdaki karşılaştırma |
+| Dosya okuma | python-docx, pypdf | Metin içermeyen PDF sayfası OCR'a gider |
+| Boş/dolu algılama | OpenCV | [Çözülmüş Kâğıttan Öneri](moduller/cozulmus-kagittan-oneri.md) |
+| Veritabanı | SQLite | Tek sunucu, az kullanıcı; kurulum istemez |
+| PDF | react-pdf, gömülü yazı tipi | Türkçe harfler için yazı tipi gömülmelidir |
+| Çalıştırma | Docker Compose | |
+
+## LLM seçimi (açık)
+Kesinleşmedi; mimari buna bağlı değil. Yarışmanın ilk saatlerinde 2-3 aday aynı 20 soruluk setle denenir. Ölçütler sırayla: denetimden ilk seferde geçme oranı, Türkçe doğallığı, süre, hız sınırı, maliyet, gönderilen verinin eğitimde kullanılıp kullanılmadığı.
+SRS'teki `gemma4:e2b` ve `Kumru-2B` yerel model adaylarıydı; API kararıyla ilk sürümden çıktı. Sunucuda model çalıştırma sonraki fazda aynı arayüze eklenebilir.
+
+## OCR seçimi
+**Seçim: PaddleOCR, ama `latin_PP-OCRv5_mobile_rec` modeliyle.** Eski sürüm kullanılmamalı: Fissio'daki PP-OCRv4 kurulumu `tr` dilini eski latin modeline yönlendiriyor ve ş, ğ, İ harflerini hiç üretemiyor.
+
+PaddleOCR deposundaki karakter sözlükleri (19 Aralık 2026'da kontrol edildi):
+| Karakter | Eski `latin_dict` | `ppocrv5_latin_dict` | `ppocrv6_dict` |
+|---|---|---|---|
+| ş Ş ğ Ğ İ | yok | var | var |
+| ı ç ö ü | var | var | var |
+| × ÷ ½ | yok | var | var |
+
+| Seçenek | Değerlendirme |
+|---|---|
+| PP-OCRv5 latin | **Seçildi.** Türkçe resmî dil listesinde; Fissio'dan deneyim var |
+| PP-OCRv6 | Yedek aday. Sözlüğü uygun; aynı 10 fotoğrafla v5'e karşı denenir |
+| PaddleOCR-VL | Yükseltme adayı. OCRTurk'te genel birinci, ama daha ağır bir görü-dil modeli; laptopta hızı denenmeden seçilmez |
+| Tesseract, EasyOCR, Surya | Türkçe için bu seçeneklerle doğrudan bir karşılaştırma bulamadık |
+
+Seçimin dayanağı yukarıdaki sözlük karşılaştırması ve Fissio deneyimidir. OCRTurk (2026) karşılaştırmasında 7 model içinde genel olarak en iyi sonucu PaddleOCR-VL aldı; seçtiğimiz PP-OCRv5 o karşılaştırmada **yoktu**. Belgeler de makale, tez ve sunumdu. Fotoğraflanmış ilkokul kâğıdı **ölçülmedi**, kendi denememiz gerekir.
+Kaynaklar: [PP-OCRv5 dilleri](https://www.paddleocr.ai/v3.7.0/en/version3.x/algorithm/PP-OCRv5/PP-OCRv5_multi_languages.html) · [PaddleOCR sözlükleri](https://github.com/PaddlePaddle/PaddleOCR/tree/main/ppocr/utils/dict) · [OCRTurk](https://arxiv.org/abs/2602.03693)
+
+Bilinen sınır: alt alta yazılmış kesir ve şekil güvenilir okunmaz. Bu yüzden öğretmenin metin onayı zorunludur (FR-13).
+
+## API (taslak) — `/api/v1`
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| POST | /hesap/kayit, /hesap/giris, /hesap/cikis | Kimlik |
+| GET/POST | /ogrenciler | Listele / ekle |
+| GET/PATCH/DELETE | /ogrenciler/{id} | Detay / düzenle / sil (FR-06) |
+| PUT | /ogrenciler/{id}/ayarlar | Uyarlama ayarları |
+| POST/GET/DELETE | /ogrenciler/{id}/bep | BEP belgesi yükle / indir / sil |
+| GET | /kagitlar | Öğretmenin kâğıt listesi |
+| POST | /kagitlar | Dosya yükle; okunan sorular döner |
+| PUT | /kagitlar/{id}/sorular | Düzeltilmiş metni onayla (FR-13) |
+| POST | /kagitlar/{id}/uyarla | `ogrenci_idleri` ile uyarlamayı başlat |
+| GET | /kagitlar/{id} | Durum ve sonuç ([Örnek JSON Çıktısı](11-ornek-json.md)) |
+| PATCH | /uyarlanmis-sorular/{id} | Elle düzelt; yeniden denetlenir |
+| POST | /uyarlanmis-sorular/{id}/yeniden-uret, /asli-kullan | Durdurulan soru için |
+| POST | /uyarlanmis-kagitlar/{id}/onay | Öğretmen onayı |
+| GET | /uyarlanmis-kagitlar/{id}/baski | Baskı verisi; onaylanmamışsa 409 (FR-41) |
+| POST | /uyarlanmis-kagitlar/{id}/cozum | Çözülmüş kâğıt fotoğrafı; boş/dolu döner |
+| POST | /uyarlanmis-kagitlar/{id}/cozum/oneri | İşaretlerden ayar önerisi |
+| GET | /giden-veri | Dışarı giden veri paneli (FR-61) |
+
+## Repo klasörleri
+| Klasör | İçerik | Kol |
+|---|---|---|
+| `backend/app/denetim`, `llm`, `uyarlama`, `oneri` | Denetim, LLM arayüzü, uyarlama hattı, ayar önerisi | A |
+| `deneme/` | Soru seti, bozma seti, ölçüm betikleri | A |
+| `web/` | Next.js arayüzü, PDF | B |
+| `ortak/kagit-duzeni.json` | Soru yuvası, işlem kutusu ve köşe işareti ölçüleri (mm) | B |
+| `backend/app/` kökü, `girdi`, `ogrenci`, `cozum` | İskelet, veritabanı, şemalar, hesap, OCR, öğrenci kaydı, boş/dolu | C |
+| `backend/app/routers/` | Her dosya tek kolun; `main.py` klasörü kendisi tarar | A ve C |
+
+## Kurulum yeri
+- **Yarışma:** laptopta Docker Compose. Telefon aynı ağdan bağlanır; salon ağı cihazları ayırıyorsa laptop veya telefon erişim noktası açılır.
+- **Sonra:** okuldaki bir bilgisayar. Kayıtlar okuldan çıkmaz, yalnızca soru metni dış API'ye gider.

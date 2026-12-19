@@ -1,0 +1,42 @@
+# Karar Kaydı
+
+İlk fikir notu, SRS 1.0 ve sonradan eklenen öğrenci kaydı isteği birbiriyle çelişiyordu. Aşağıdaki kararlar **19 Aralık 2026**'da verildi. SRS ile bu not çelişirse **bu not geçerlidir**.
+
+## Verilen kararlar
+| # | Konu | Çelişki | Karar |
+|---|---|---|---|
+| K1 | Ad | Klasör "BEB", belgeler "BEP" | **BEP-Köprü** (Bireyselleştirilmiş Eğitim Programı) |
+| K2 | Profiller | Fikir: yalnızca disleksi. SRS: 3 profil | **Önce disleksi.** Otizm ve hafif zihinsel yetersizlik sonra |
+| K3 | LLM | Fikir: web sitesi. SRS: yerel model, internetsiz | **Dış API.** Sağlayıcı açık |
+| K4 | Sunucu | SRS: okul ağı | **OCR ve kayıtlar kendi sunucumuzda.** Yarışmada laptop, sonra okul bilgisayarı |
+| K5 | Öğrenci kaydı | Fikir: ad sorulmaz. Ek istek: ad, sınıf, BEP | **Kayıt var, sunucuda kalır**, dış API'ye gitmez |
+| K6 | BEP okuma | Belge kime yorumlatılacak | **Öğretmen formu doldurur**; belge yalnızca ek olarak durur |
+| K7 | Fotoğraf | "YZ'ye yalnızca metin gider" ama girdi fotoğraf | **Sunucuda PaddleOCR**; fotoğraf dışarı gitmez |
+| K8 | Görünüm | Fikir: iki kâğıt aynı. SRS: renkli hece, OpenDyslexic | **Aynı görünüm**; ikisi isteğe bağlı ve uyarılı |
+| K9 | Denetim | Fikir: sayı, işlem, cevap. SRS: ayrıca YZ puanı ≥ 8/10 | **Kod durdurur, YZ yalnızca uyarır.** Puan yok |
+| K10 | Çoklu öğrenci | Yeni istek | **Öğrenci başına tamamen ayrı** üretim ve kâğıt |
+| K11 | Ek özellikler | SRS geniş | İlk sürüme **Word/PDF yükleme** ve **çözülmüş kâğıttan öneri**. MP3 ve kazanımdan üretim sonra |
+| K12 | Çözülmüş kâğıt | "Öğrenci takibi kapsam dışı" | **Boş/dolu algılanır, öğretmen onaylar**; geçmiş tutulmaz |
+| K13 | Giriş | SRS'te yok | **Öğretmen hesapları**, yönetici rolü yok |
+| K14 | Ekip | | 3 kişi: A selimdmrc0 (denetim), B Mustafayildiiz (arayüz), C 10sinan (altyapı) |
+| K15 | Çalışma biçimi | | Her turda kişi başına bir GitHub issue'su; kişi issue'yu agent'ına yaptırır, inceler, birleştirir, sıradakine geçer |
+
+## Kararların SRS'te değiştirdiği yerler
+- **FR-05 ve "0 bayt" göstergesi:** LLM dışarıda olduğu için bu iddia doğru olmaz. Yerine giden metni aynen gösteren panel geldi.
+- **NFR-01 ve "%100 KVKK":** "Öğrenci bilgisi dışarı çıkmaz, soru metni çıkar" olarak daraltıldı.
+- **NFR-03 (uçak modu):** uyarlama internet ister. PWA ve internetsiz çalışma ilk sürümden çıktı.
+- **NFR-04 (3 tıklama):** iki zorunlu onay yüzünden "3 adım" oldu.
+- **FR-02.3 (şık azaltma, ipucu):** "aynı soru, aynı zorluk" amacıyla çelişir. Hafif zihinsel yetersizlik profili ele alınırken yeniden kararlaştırılacak.
+- **Kumru-2B, gemma4:e2b, EMA Lightning:** ilk sürümde yok.
+
+## Varsayımlar
+Sorulmadı, işi ilerletmek için seçildi. İtiraz olursa burada değişir.
+| # | Varsayım | Neden |
+|---|---|---|
+| V1 | Veritabanı SQLite | Tek sunucu, az kullanıcı, kurulumsuz |
+| V2 | En çok 2 yeniden üretim, sonra durdurma | Süreyi sınırlar |
+| V3 | Durdurulan soruda öğretmen kararı zorla geçiremez; düzeltir, yeniden üretir veya asıl soruyu kullanır | Denetim anlamını korur |
+| V4 | □ yanında küçük sıra numarası | Öğretmen hangi kâğıdın kime ait olduğunu ad yazmadan bilir |
+| V5 | Veritabanında ve ekranda "disleksi" yerine "okuma desteği" | Tanı saklamamak ve ekranda göstermemek için |
+| V6 | Ayar önerisi eşikleri ([Çözülmüş Kâğıttan Öneri](moduller/cozulmus-kagittan-oneri.md)) | Pedagojik dayanağı yok; bir özel eğitim öğretmenine sorulmalı |
+| V7 | Sayfada 3 sabit soru yuvası | İki kâğıt aynı görünür ve işlem kutularının yeri bilinir |
