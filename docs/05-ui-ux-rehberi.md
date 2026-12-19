@@ -17,7 +17,7 @@ Görsel tasarım, temalar, yazı tipi ayarı, erişilebilirlik ölçütleri ve a
 | 1 | Giriş / kayıt | E-posta, parola |
 | 2 | Ana sayfa | "Yeni kâğıt" düğmesi, son kâğıtlar |
 | 3 | Öğrenciler | Liste, ekle |
-| 4 | Öğrenci detayı | Ad, sınıf, ayar formu, BEP belgesi, sil |
+| 4 | Öğrenci detayı | Ad, sınıf, BEP belgesi, ayar formu, sil |
 | 5 | Kâğıt yükle | Fotoğraf çek / PDF veya Word seç, öğrencileri işaretle |
 | 6 | Okunan metin | Özgün sayfa ve sorular yan yana; metni düzelt, istemediğin soruyu "değiştirme" diye işaretle, onayla. "Dışarıya yalnızca bu metin gidecek" ve "N soru bulundu, gerisi olduğu gibi kalacak" notları |
 | 7 | Karşılaştır ve onayla | Öğrenci sekmeleri; solda asıl, sağda yeni hâl, altında denetim satırı. Durdurulan soruda 3 seçenek: düzelt, yeniden üret, asıl soruyu kullan |

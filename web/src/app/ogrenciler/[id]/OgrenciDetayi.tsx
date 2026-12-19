@@ -7,7 +7,7 @@ import type { AyarIstegi, Ogrenci } from "@/api/tipler";
 import { BasiliTut } from "@/arayuz/BasiliTut";
 import { AltCubuk, EkranBasligi, GeriBaglantisi } from "@/arayuz/Ekran";
 import { OgrenciAlanlari, ogrenciOku } from "@/arayuz/OgrenciAlanlari";
-import { dosyaIndir } from "@/arayuz/dosyaIndir";
+import { dosyaIndir, pdfGoster } from "@/arayuz/dosyaIndir";
 import { Simge } from "@/arayuz/Simge";
 import { Dugme, Hata, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
@@ -46,8 +46,8 @@ function Icerik({ ogrenci, yenile }: Bolum) {
         <div className="flex min-w-0 flex-col gap-4">
           <div className="kart flex flex-col gap-4 p-[22px]">
             <h2 className="text-lg font-semibold">Okuma ayarları</h2>
-            <AyarFormu ayar={ayar} kayitli={ogrenci.ayarlar} degistir={(yeni) => { setAyar({ ...ayar, ...yeni }); kayit.temizle(); }} />
             <BepBelgesi ogrenci={ogrenci} yenile={yenile} />
+            <AyarFormu ayar={ayar} kayitli={ogrenci.ayarlar} degistir={(yeni) => { setAyar({ ...ayar, ...yeni }); kayit.temizle(); }} />
           </div>
           <Bilgiler ogrenci={ogrenci} yenile={yenile} />
           <p className="text-xs text-ikincil wrap-anywhere">
@@ -118,19 +118,47 @@ const MB = 1024 * 1024;
 const boyutYaz = (bayt: number) =>
   bayt < MB ? `${Math.max(1, Math.round(bayt / 1024))} KB` : `${(bayt / MB).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} MB`;
 
-/** Belge yalnızca saklanır ve geri verilir; içeriği açılmaz. */
+const BAGLANTI = "min-h-11 cursor-pointer text-[13px] font-semibold hover:underline";
+
+/** Belge yalnızca saklanır ve sahibine gösterilir; içeriği kodla okunmaz. */
 function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
   const { mesgul, yap, sonuc } = useIslem();
   return (
     <section aria-labelledby="bep-baslik" className="flex flex-col items-start gap-3">
       <h3 id="bep-baslik" className="text-[15px] font-semibold">BEP belgesi</h3>
+      <p className="text-xs text-ikincil">İsteğe bağlı. Ayarları seçerken bakmanız için saklanır; ayarları kendiliğinden değiştirmez. Sistem belgeyi okumaz ve dışarıya göndermez.</p>
       <div className="flex flex-wrap items-center gap-3">
         {bep && (
           <>
             <p className="min-w-0 text-[13px] wrap-anywhere">
               <span>{bep.dosya_adi}</span> · {boyutYaz(bep.boyut)} · <span className="text-ikincil">{TARIH.format(new Date(bep.yukleme))}</span>
             </p>
-            <button type="button" disabled={mesgul} onClick={() => void yap(async (api) => dosyaIndir(await api.bepIndir(id), bep.dosya_adi))} className="min-h-11 cursor-pointer text-[13px] font-semibold hover:underline">İndir</button>
+            <span className="flex gap-3">
+              {/\.pdf$/i.test(bep.dosya_adi) && (
+                <button
+                  type="button"
+                  disabled={mesgul}
+                  onClick={() => {
+                    // Sekme tıklama anında açılır; istek bittikten sonra açılsaydı açılır pencere engellenirdi.
+                    const sekme = window.open("", "_blank");
+                    void yap(async (api) => {
+                      if (!sekme) throw new Error("Yeni sekme açılamadı. Belgeyi indirerek açabilirsiniz.");
+                      sekme.opener = null;
+                      try {
+                        pdfGoster(sekme, await api.bepIndir(id));
+                      } catch (h) {
+                        sekme.close();
+                        throw h;
+                      }
+                    });
+                  }}
+                  className={BAGLANTI}
+                >
+                  Görüntüle
+                </button>
+              )}
+              <button type="button" disabled={mesgul} onClick={() => void yap(async (api) => dosyaIndir(await api.bepIndir(id), bep.dosya_adi))} className={BAGLANTI}>İndir</button>
+            </span>
           </>
         )}
         <label className={`${dugmeSinifi("yan", "kucuk")} has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil`}>
@@ -159,7 +187,7 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
         )}
       </div>
       <div className="empty:hidden">{sonuc}</div>
-      <p className="text-xs text-ikincil">Belge yalnızca saklanır. Sistem onu okumaz ve dışarıya göndermez.{bep && " Silinen belge geri alınamaz."}</p>
+      {bep && <p className="text-xs text-ikincil">Silinen belge geri alınamaz.</p>}
     </section>
   );
 }
