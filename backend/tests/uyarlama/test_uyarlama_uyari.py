@@ -7,6 +7,7 @@ import json
 import pytest
 
 from app.llm import LlmIstegi, LlmUlasilamadi, LlmZamanAsimi, SahteSaglayici
+from app.modeller import UyarlanmisSoru
 from app.uyarlama.istem import uyari_istegi
 from app.uyarlama.soru import uyari_notu_al
 
@@ -124,3 +125,28 @@ def test_elle_duzeltme_ve_yeniden_uretim_notu_yeniler_asil_soru_siler(istemci, u
     model.uyari = '{"uyari_notu": "Üretim notu."}'
     assert istemci.post(f"{adres}/yeniden-uret").json()["uyari_notu"] == "Üretim notu."
     assert istemci.post(f"{adres}/asli-kullan").json()["uyari_notu"] is None
+
+
+def test_gerekce_kendi_sutununda_saklanir(istemci, uygulama, ogretmen):
+    _, _, soru = _calistir(istemci, uygulama, ogretmen, UyariliModel())
+    yanit = istemci.patch(f"{API}/uyarlanmis-sorular/{soru['id']}", json={"cumleler": ALDI}).json()
+
+    with uygulama.state.oturum_fabrikasi() as db:
+        satir = db.get(UyarlanmisSoru, soru["id"])
+        assert satir.gerekce == yanit["gerekce"] and satir.gerekce
+        assert "gerekce" not in satir.denetim
+
+
+def test_eski_kayitta_denetim_icindeki_gerekce_okunur(istemci, uygulama, ogretmen):
+    """Sütundan önce yazılmış satır: gerekçe denetim JSON'undadır."""
+    _, uk, soru = _calistir(istemci, uygulama, ogretmen, UyariliModel())
+    with uygulama.state.oturum_fabrikasi() as db:
+        satir = db.get(UyarlanmisSoru, soru["id"])
+        satir.denetim = {**satir.denetim, "gerekce": "Eski gerekçe."}
+        satir.gerekce = None
+        db.commit()
+        kagit_id = satir.soru.kagit_id
+
+    (yeni_uk,) = _sonuc(istemci, kagit_id)["uyarlanmis_kagitlar"]
+
+    assert yeni_uk["sorular"][0]["gerekce"] == "Eski gerekçe."

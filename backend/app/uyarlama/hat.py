@@ -274,8 +274,8 @@ def _us_doldur(us: UyarlanmisSoru, sonuc: dict, *, elle: bool = False, asli: boo
     us.metin = _metin(sonuc["cumleler"])
     us.islem = sonuc["islem"]
     us.cevap = sonuc["cevap"]
-    # Tabloda gerekçe sütunu yok; denetim JSON'u içinde saklanır, yanıtta ayrılır.
-    us.denetim = {**sonuc["denetim"], "gerekce": sonuc["gerekce"]}
+    us.denetim = dict(sonuc["denetim"])
+    us.gerekce = sonuc["gerekce"]
     us.uyari_notu = sonuc.get("uyari_notu")  # metin değişince eski not kalmaz
     us.deneme = sonuc["deneme"]
     us.durum = sonuc["durum"]
@@ -436,7 +436,9 @@ def _kagidi_yaz(db: Session, kagit_id: str, ogr: OgrenciIsi, sorular: list[Soru]
 
 def _us_yaniti(us: UyarlanmisSoru) -> dict:
     denetim = dict(us.denetim or {})
-    gerekce = denetim.pop("gerekce", None)
+    # Sütundan önce yazılmış satırlarda gerekçe denetim JSON'undadır.
+    eski_gerekce = denetim.pop("gerekce", None)
+    gerekce = us.gerekce if us.gerekce is not None else eski_gerekce
     cumleler = [us.soru.asil_metin] if us.asli_kullanildi else us.metin.split("\n")
     return {
         "id": us.id,
