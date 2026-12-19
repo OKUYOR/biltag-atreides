@@ -4,15 +4,17 @@ import { useEffect } from "react";
 
 const SECICI = ".miknatis:not(:disabled)";
 /** Çekim düğmenin bu kadar dışından başlar (px). */
-const ALAN = 20;
-const CEKIM = 0.3;
-const EN_COK = 7;
+const ALAN = 14;
+const CEKIM = 0.2;
+const EN_COK = 4;
+/** Yüzen alt hapın içinde: köşedeki düğme hapın dışına çıkmasın. */
+const HAPTA_EN_COK = 2;
 
 /** "Hareketi azalt" ayarı veya sistem tercihi açık mı. */
 export const hareketAz = () =>
   document.documentElement.dataset.hareket !== undefined || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-const sinirla = (n: number) => Math.max(-EN_COK, Math.min(EN_COK, n * CEKIM));
+const sinirla = (n: number, en: number) => Math.max(-en, Math.min(en, n * CEKIM));
 
 /**
  * Mıknatıslı düğmeler: fare yaklaşınca `.miknatis` sınıflı düğme ona doğru hafifçe kayar.
@@ -45,7 +47,8 @@ export function Miknatis() {
           if (kayan.has(dugme)) birak(dugme);
           continue;
         }
-        const yeni: [number, number] = [sinirla(x - (sol + k.width / 2)), sinirla(y - (ust + k.height / 2))];
+        const en = dugme.closest(".yuzen-cubuk") ? HAPTA_EN_COK : EN_COK;
+        const yeni: [number, number] = [sinirla(x - (sol + k.width / 2), en), sinirla(y - (ust + k.height / 2), en)];
         dugme.style.translate = `${yeni[0]}px ${yeni[1]}px`;
         kayan.set(dugme, yeni);
       }
