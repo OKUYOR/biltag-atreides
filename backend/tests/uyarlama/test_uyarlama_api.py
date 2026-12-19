@@ -224,7 +224,11 @@ def test_metni_onaylanmamis_kagit_409(istemci, uygulama, ogretmen, sahte):
 
 def test_uyarlama_surerken_yeni_uyarlama_409(istemci, uygulama, ogretmen, sahte):
     kagit_id, _ = _kagit(uygulama, ogretmen, [(ASIL, None, False)], durum="uyarlaniyor")
-    yanit = _uyarla(istemci, kagit_id, [_ogrenci(uygulama, ogretmen)])
+    hat._ilerleme_baslat(kagit_id, 1)  # iş bu süreçte sürüyor
+    try:
+        yanit = _uyarla(istemci, kagit_id, [_ogrenci(uygulama, ogretmen)])
+    finally:
+        hat._ilerleme_bitir(kagit_id)
     assert (yanit.status_code, _hata_kodu(yanit)) == (409, "UYARLANIYOR")
     assert sahte.istekler == []
 

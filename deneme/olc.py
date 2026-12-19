@@ -41,8 +41,8 @@ from app.llm import (
     SahteSaglayici,
     saglayici_olustur,
 )
-from app.uyarlama.hat import VARSAYILAN_ES_ZAMANLI
-from app.uyarlama.soru import islem_cikar, soru_uyarla
+from app.uyarlama.hat import es_zamanli_sayisi, uyari_acik
+from app.uyarlama.soru import islem_cikar, soru_uyarla, uyari_notu_al
 
 OLCUM_DOSYASI = KOK / "docs" / "olcum.md"
 SAYFA_SORU_SAYISI = 6  # NFR-02: 5-6 soruluk sayfa
@@ -163,16 +163,20 @@ def ozetle(sonuclar: list[Sonuc]) -> dict:
 
 
 def sayfa_suresi(saglayici: LlmSaglayici, sorular: list[dict], es_zamanli: int) -> dict:
-    """Bir öğrenci için sayfa: asıl işlemler, sonra uyarlama ve denetim (uygulamadaki sıra)."""
+    """Bir öğrenci için sayfa: asıl işlemler, sonra uyarlama, denetim ve uyarı notu
+    (uygulamadaki sıra; not `UYARI_NOTU` ile kapatılmışsa istenmez)."""
+
+    def soru_isi(cift: tuple[dict, str | None]) -> dict:
+        soru, asil_islem = cift
+        sonuc = soru_uyarla(saglayici, soru["metin"], soru["siklar"], 10, asil_islem)
+        if sonuc["durum"] == "gecti" and uyari_acik():
+            uyari_notu_al(saglayici, soru["metin"], sonuc["cumleler"])
+        return sonuc
+
     baslangic = time.perf_counter()
     with ThreadPoolExecutor(max_workers=es_zamanli) as havuz:
         islemler = list(havuz.map(lambda s: _cikar(saglayici, s["metin"])[0], sorular))
-        uyarlamalar = list(
-            havuz.map(
-                lambda cift: soru_uyarla(saglayici, cift[0]["metin"], cift[0]["siklar"], 10, cift[1]),
-                zip(sorular, islemler),
-            )
-        )
+        uyarlamalar = list(havuz.map(soru_isi, zip(sorular, islemler)))
     return {
         "sure": time.perf_counter() - baslangic,
         "soru": len(sorular),
@@ -267,7 +271,9 @@ def sahte_saglayici() -> SahteSaglayici:
 
     def yanitla(istek: LlmIstegi) -> str:
         govde = json.loads(istek.kullanici)
-        if istek.amac == "uyarlama":
+        if istek.amac == "uyari":
+            yanit = {"uyari_notu": None}
+        elif istek.amac == "uyarlama":
             yanit = {"cumleler": uyarlamalar[govde["soru_metni"]]}
         else:
             islem = islemler[govde["metin"]]  # None: metin çözülemez
@@ -300,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
         sorular = _oku("sorular.json")
         try:
             sonuclar = olc(saglayici, sorular, _oku("bozuk.json"))
-            sayfa = sayfa_suresi(saglayici, sorular[:SAYFA_SORU_SAYISI], VARSAYILAN_ES_ZAMANLI)
+            sayfa = sayfa_suresi(saglayici, sorular[:SAYFA_SORU_SAYISI], es_zamanli_sayisi())
         finally:
             kapat = getattr(saglayici, "kapat", None)
             if callable(kapat):

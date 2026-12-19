@@ -64,7 +64,7 @@ class OpenAiUyumluSaglayici:
         if durum in (401, 403):
             raise LlmUlasilamadi(f"LLM API anahtarı kabul etmedi ({durum}).")
         if durum >= 400:
-            raise LlmUlasilamadi(f"LLM API isteği kabul etmedi ({durum}); adresi ve modeli denetleyin.")
+            raise LlmUlasilamadi(f"LLM API isteği kabul etmedi ({durum}); adresi, modeli ve anahtarı denetleyin.")
 
         try:
             icerik = yanit.json()["choices"][0]["message"]["content"]

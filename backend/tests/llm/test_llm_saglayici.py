@@ -233,3 +233,11 @@ def test_anahtar_repr_icinde_gorunmez():
     saglayici = _saglayici(lambda istek: httpx.Response(200, json=_openai_yaniti("{}")))
     assert SAHTE_ANAHTAR not in repr(saglayici)
     assert "ornek-model" in repr(saglayici)
+
+
+def test_400_hatasi_anahtari_da_denetletir():
+    """Bazı sağlayıcılar (ör. Gemini) geçersiz anahtara 401 yerine 400 döner."""
+    saglayici = _saglayici(lambda istek: httpx.Response(400, json={"error": "API key not valid"}))
+
+    with pytest.raises(LlmUlasilamadi, match="anahtar"):
+        saglayici.tamamla(_istek())
