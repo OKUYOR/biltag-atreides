@@ -303,7 +303,7 @@ Kâğıdın `durum` sırası: `metin_onayi` → `metin_onaylandi` → `uyarlaniy
   ]
 }
 ```
-`POST /kagitlar` (`dosya`, `baslik`, `sinif`) → 201. `sayfalar` 4. bölümdeki biçimdedir. `elle_kontrol`, kesir gibi güvenilir okunamayan soruda `true` olur; yalnızca bu yanıtta gelir, kaydedilmez. Böyle soruda `atla` da `true` başlar. `cevap_hesaplanamaz`, soru metni bir görsele gönderme yapıyorsa ("grafik", "şekil", "tablo", "aşağıdaki"…) ya da öncül içeriyorsa (I., II., III.) `true` olur: cevap metinden hesaplanamaz, denetim cevap yerine metnin korunduğunu denetler. Kaydedilmez, her yanıtta soru metninden hesaplanır; kâğıdı durdurmaz, soruyu atlamaz.
+`POST /kagitlar` (`dosya`, `baslik`, `sinif`) → 201. `sayfalar` 4. bölümdeki biçimdedir. `elle_kontrol`, kesir gibi güvenilir okunamayan soruda `true` olur; yalnızca bu yanıtta gelir, kaydedilmez. Böyle soruda `atla` da `true` başlar. `cevap_hesaplanamaz`, soru metni bir görsele gönderme yapıyorsa ("grafik", "şekil", "tablo", "aşağıdaki"…) ya da öncül içeriyorsa (I., II., III.) `true` olur: cevap metinden hesaplanamaz, denetim cevap yerine metnin korunduğunu denetler. O soruda denetimin `islem` ve `cevap` nesnelerine `"hesaplanmadi": true` eklenir (`asil`/`yeni` null) ve ayrıca `"gonderme": { "gecti", "eksik": ["grafik"], "asil_oncul": ["I","II","III"], "yeni_oncul": [...] }` gelir; öteki sorularda bu alanlar yoktur. Kaydedilmez, her yanıtta soru metninden hesaplanır; kâğıdı durdurmaz, soruyu atlamaz.
 ```json
 {
   "kagit": { "id": "kagit-001", "baslik": "Çıkarma Problemleri", "sinif": 3, "ders": "matematik", "kaynak": "fotograf", "durum": "metin_onayi", "ozgun_silinme": "2026-12-20T10:05:00Z" },

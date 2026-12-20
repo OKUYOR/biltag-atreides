@@ -13,6 +13,13 @@
 | Cümle uzunluğu | En uzun cümle ≤ `max_kelime` | Yeniden üretir, düzelmezse uyarır |
 | YZ uyarı notu | Ayrı çağrı iki metni okur, anlam kayması görürse yazar | Yalnızca uyarır |
 
+## Cevabı görsele bağlı soru (#58)
+Soru bir görsele gönderme yapıyorsa ("grafik", "şekil", "tablo", "sayı doğrusu", "aşağıdaki"…) ya da öncül içeriyorsa (I, II, III), cevap metinden hesaplanamaz (`girdi.sorular.cevap_hesaplanamaz_mi`). Bu soruda:
+- İşlem çıkarma çağrısı gitmez; işlem ve cevap karşılaştırılmaz (`hesaplanmadi: true`, "doğru" denmez).
+- Onun yerine **gönderme** kontrolü: asıldaki her gönderme sözü (grafik, şekil, tablo, çizelge, resim, görsel, sayı doğrusu, saat) yenide de geçer; yalnızca yön sözü varsa ("aşağıda verilen") yenide herhangi bir gönderme kalması yeter. Öncüller eksiksiz ve aynı sırada olur. Tutmazsa durur: "Asıl metinde "grafik" geçiyor, yenisinde yok."
+- Sayı, olumsuzluk/koşul ve şık kontrolleri aynen çalışır. Geçerse gerekçe: "Cevap görsele bağlı, hesaplanmadı; metin denetlendi."
+- Grafik okunmaz, görsel dışarı gitmez.
+
 İşlem kontrolü neden böyle: `48-(10+5)` ile `48-10-5` aynı işlemdir, geçmeli. `2+2` ile `2*2` aynı cevabı (4) verir ama farklı sorudur, durmalı.
 
 ## Hangi hatayı hangi kontrol yakalar
@@ -32,7 +39,8 @@ Durdurulan soruda öğretmen: düzeltir (yeniden denetlenir), yeniden üretir ve
 - Modelin iki metinde aynı biçimde yaptığı işlem hatası → öğretmenin son onayı.
 - `-ma/-me`, `-maz/-mez`, `-sız` ekleriyle kurulan olumsuzluk: kelime listesi görmez; işlem kontrolüne ve uyarı notuna kalır.
 - Yazıyla sayı ("iki katı", "yarısı", "düzine"): sayı kontrolü rakama bakar. Uyarlamada kelime aynen korunmalıdır.
-- Cevabı tek bir işlemle bulunmayan soru (çizim, sıralama, karşılaştırma): "denetlenemedi" diye durur, asıl soru kullanılır.
+- Cevabı tek bir işlemle bulunmayan, görsele de gönderme yapmayan soru (sıralama, karşılaştırma): "denetlenemedi" diye durur, asıl soru kullanılır.
+- Görsele bağlı soruda sözler korunup anlam değişirse (ör. "en çok satılan" → "en çok üretilen") gönderme kontrolü görmez; uyarı notuna ve öğretmenin onayına kalır.
 
 ## Test
 [Test Stratejisi](../09-test-stratejisi.md) birim tablosu ve bozma seti.
