@@ -20,6 +20,8 @@ docker compose up --build
 | `LLM_SAGLAYICI`, `LLM_TABAN_ADRES`, `LLM_MODEL`, `LLM_ANAHTAR` | Uyarlama için LLM API'si (OpenAI uyumlu). Varsayılan EVREN, aşağıya bakın | Boşsa uyarlama "Yapay zekâ hizmetine ulaşılamadı" der; giriş, öğrenci kaydı ve kâğıt yükleme çalışır |
 | `OZGUN_SAAT` | Yüklenen özgün dosyanın sunucuda durduğu süre | Boşsa 24; en çok 24 |
 | `UYARLAMA_ES_ZAMANLI` | Aynı anda giden en çok LLM çağrısı | Boşsa 4. API hız sınırına takılırsanız düşürün |
+| `ORNEK_PAROLA` | Demo sıfırlamada eklenen uydurma öğretmenin (`ogretmen@ornek.test`) parolası | Boşsa her sıfırlamada rastgele üretilip bir kez ekrana yazılır |
+| `LLM_KAYIT_DOSYASI` | İnternetsiz demo için yanıtların kaydedildiği dosya | Docker'da `/veri/llm_kayit.json`. Bkz. [Demo Akışı](demo-akisi.md) |
 | `VERI_KLASORU`, `BACKEND_ADRES` | Docker'da kendiliğinden ayarlanır | Boş bırakın |
 
 ### LLM: EVREN
@@ -53,6 +55,12 @@ docker compose down -v            # durdur ve TÜM kayıtları sil
 git pull && docker compose up --build   # güncelle
 ```
 Veritabanı şeması değişen bir sürüme geçerken eski veriyi silmek gerekebilir (`docker compose down -v`); şema geçişi yoktur.
+
+## Demo verisi
+```
+docker compose stop backend && docker compose run --rm sifirla && docker compose up -d
+```
+Kayıtları, yüklenen kâğıtları ve BEP dosyalarını siler, uydurma öğretmeni ve farklı ayarlı iki uydurma öğrenciyi yeniden ekler. İnternetsiz demo kaydı (`llm_kayit.json`) silinmez; `docker compose down -v` ise onu da siler. `BEP_SIFRE_ANAHTARI` boşsa hiçbir şey silinmeden durur. `sifirla` servisi `docker compose up` ile başlamaz, yalnızca bu komutla çalışır.
 
 ## Telefondan bağlanma
 Telefon ve bilgisayar **aynı ağda** olmalı. Telefondan `http://localhost:3000` açılmaz; bilgisayarın ağdaki adresi gerekir.
