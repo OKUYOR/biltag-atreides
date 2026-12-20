@@ -17,6 +17,7 @@ from .ornek_kagit import (
     CEVIZ_SORUSU,
     RESIM_KUTUSU_MM,
     SayfaTasarimi,
+    Sekil,
     Yazi,
     ceviz_sayfasi,
     iki_sutunlu_sayfa,
@@ -224,6 +225,39 @@ def test_cumle_biterse_sonraki_sutuna_tasinmaz():
     assert soru2.asil_metin.endswith("Kaç sayfa kaldı?")
     parcalar = [p for p in sonuc.sayfalar[0].parcalar if p.tur == "soru" and p.soru_sira == soru2.sira]
     assert len(parcalar) == 1
+
+
+def _yakin_sag_sutunlu_sayfa(yatay_cizgiler: bool) -> SayfaTasarimi:
+    """Sag sutunun yazisi ayirma cizgisine 1 mm uzakta baslar (Word'den PDF'e cevrilmis kagitlarda
+    olur). ``yatay_cizgiler``: cizginin sagina bitisik yatay cizgiler (tablo kenari gibi)."""
+    yazilar = [
+        Yazi(15, 40, "1. Bir sınıfta 12 kız ve 15 erkek öğrenci", 11),
+        Yazi(19.5, 45.5, "vardır. Toplam kaç öğrenci vardır?", 11),
+        Yazi(106, 40, "2. Bir kutuda 8 kalem vardır. Kutuya", 11),
+        Yazi(110.5, 45.5, "5 kalem daha konursa kaç kalem olur?", 11),
+        Yazi(106, 120, "3. Elif'in 20 lirası vardı. 7 lira", 11),
+        Yazi(110.5, 125.5, "harcadı. Kaç lirası kaldı?", 11),
+    ]
+    sekiller = [Sekil(AYIRICI_X_MM - 0.2, 35, 0.4, 235, gri=0)]
+    if yatay_cizgiler:
+        sekiller += [Sekil(AYIRICI_X_MM, y, 60, 0.4, gri=0) for y in (35, 100, 180, 269.6)]
+    return SayfaTasarimi(yazilar=yazilar, sekiller=sekiller)
+
+
+def test_yazisi_cizgiye_yakin_sag_sutun_yine_sutun_sayilir():
+    sonuc, sayfalar = _coz([_yakin_sag_sutunlu_sayfa(yatay_cizgiler=False)])
+    _ortak_denetimler(sonuc, sayfalar)
+    assert len(sonuc.sayfalar[0].atilan_cizgiler) == 1
+    assert [s.etiket for s in sonuc.sorular] == ["1.", "2.", "3."]
+    assert sonuc.sorular[1].asil_metin == "Bir kutuda 8 kalem vardır. Kutuya 5 kalem daha konursa kaç kalem olur?"
+    assert sonuc.sorular[2].asil_metin == "Elif'in 20 lirası vardı. 7 lira harcadı. Kaç lirası kaldı?"
+
+
+def test_yatay_cizgiye_bitisik_dikey_cizgi_atilmaz():
+    """Tablo kenari ayirma cizgisi sayilmaz: yalniz duran cizgi degildir."""
+    sonuc, sayfalar = _coz([_yakin_sag_sutunlu_sayfa(yatay_cizgiler=True)])
+    _ortak_denetimler(sonuc, sayfalar)
+    assert sonuc.sayfalar[0].atilan_cizgiler == []
 
 
 def test_parcalar_sozlesmeye_uyar():
