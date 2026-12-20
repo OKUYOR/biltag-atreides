@@ -55,6 +55,7 @@ export function kagidiHazirla(girdi: {
               etiket: soru.etiket,
               cumleler: soru.cumleler,
               punto: Math.max(baski.ayarlar.punto, parca.ozgun_punto),
+              satir_araligi: baski.ayarlar.satir_araligi,
               genislik_mm: parca.genislik_mm,
             }),
       );

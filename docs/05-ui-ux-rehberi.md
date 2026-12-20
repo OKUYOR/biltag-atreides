@@ -30,11 +30,14 @@ Görsel tasarım, temalar, yazı tipi ayarı, erişilebilirlik ölçütleri ve a
 ## Öğrenci ayar formu
 | Soru | Seçenek | Varsayılan |
 |---|---|---|
-| Bir cümle en fazla kaç kelime olsun? | 6 / 8 / 10 | 10 |
+| Bir cümle en fazla kaç kelime olsun? | 4 / 6 / 8 / 10 / 12 | 10 |
 | Yazı tipi | Arial / Verdana | Arial |
-| Punto | 14 / 16 | 14 |
+| Punto | 14 / 16 / 18 | 14 |
+| Satır aralığı | 1,5 / 2 | 1,5 |
 | Renkli hece | Açık / kapalı | Kapalı |
 | OpenDyslexic | Açık / kapalı | Kapalı |
+
+Formun üstünde üç ön ayar düğmesi vardır: **Az destek** (10 kelime, 14 punto, 1,5), **Orta destek** (8, 16, 1,5), **Çok destek** (6, 18, 2). Yalnızca alanları doldurur; seçilen düzey kaydedilmez, tanı sorulmaz.
 
 Kelime sınırı dışındaki ayarlar varsayılandan saparsa "Bu kâğıt sınıfınkinden farklı görünecek" uyarısı çıkar.
 

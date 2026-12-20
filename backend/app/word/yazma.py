@@ -198,7 +198,7 @@ def _soruyu_yaz(kagit, paragraflar: list, kayit: dict, cumleler: list[str], ayar
 
     _paragrafi_bosalt(hedef)
     if kutu is None:
-        Paragraph(hedef, None).paragraph_format.line_spacing = 1.5
+        Paragraph(hedef, None).paragraph_format.line_spacing = float(ayarlar.get("satir_araligi", 1.5))
     _run_ekle(hedef, metin, rpr_ornegi, yazi_tipi, yarim_punto)
 
     # Birden çok paragrafa yayılan soruda yeni metnin tamamı ilk paragrafa yazılır, kalanlar

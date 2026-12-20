@@ -1,7 +1,7 @@
 import { Document, Font, Image, Page, Text, View } from "@react-pdf/renderer";
 import type { HazirKagit } from "./hazirla";
 import { heceParcalari } from "./hece";
-import { PUNTO_MM, SATIR_ARALIGI } from "./olcum";
+import { PUNTO_MM } from "./olcum";
 import { YAZI_TIPLERI } from "./yaziTipi";
 import { ISARET } from "./yerlesim";
 
@@ -36,7 +36,8 @@ export function KagitPdf({ kagitlar }: { kagitlar: HazirKagit[] }) {
               // Satırlar ölçülürken bölündü; pay, react-pdf'in yeniden bölmesini önler.
               width: pt(oge.genislik_mm - x_mm) + metin.punto,
               fontSize: metin.punto,
-              lineHeight: SATIR_ARALIGI,
+              // Ölçülen satır boyuyla çizilen aynı olsun.
+              lineHeight: metin.satir_boyu_mm / (metin.punto * PUNTO_MM),
             });
             return (
               <View key={j} style={kutu}>

@@ -91,18 +91,28 @@ def test_ayarlar_guncellenir(ogretmen_istemci, ogrenci):
     "degisiklik",
     [
         {"max_kelime": 7},
-        {"max_kelime": 12},
+        {"max_kelime": 13},
         {"yazi_tipi": "comic"},
         {"punto": 15},
         {"renkli_hece": "evet"},
         {"profil": "okuma_destegi"},
-        {"satir_araligi": 2.0},
+        {"satir_araligi": 1.0},
     ],
 )
 def test_ayarlar_izin_disi_422(ogretmen_istemci, ogrenci, degisiklik):
     yanit = ogretmen_istemci.put(f"{OGRENCILER}/{ogrenci['id']}/ayarlar", json={**GECERLI_AYAR, **degisiklik})
     hata(yanit, 422, "GECERSIZ_ALAN")
     assert ogretmen_istemci.get(f"{OGRENCILER}/{ogrenci['id']}").json()["ayarlar"] == VARSAYILAN
+
+
+def test_ayarlar_yeni_sinirlar_ve_satir_araligi(ogretmen_istemci, ogrenci):
+    yol = f"{OGRENCILER}/{ogrenci['id']}/ayarlar"
+    yanit = ogretmen_istemci.put(yol, json={**GECERLI_AYAR, "max_kelime": 4, "punto": 18, "satir_araligi": 2})
+    assert yanit.status_code == 200, yanit.text
+    ayarlar = yanit.json()["ayarlar"]
+    assert (ayarlar["max_kelime"], ayarlar["punto"], ayarlar["satir_araligi"]) == (4, 18, 2.0)
+    # Satır aralığı gönderilmezse kayıtlı değer korunur.
+    assert ogretmen_istemci.put(yol, json={**GECERLI_AYAR, "max_kelime": 12}).json()["ayarlar"]["satir_araligi"] == 2.0
 
 
 def test_ayarlar_eksik_alan_422(ogretmen_istemci, ogrenci):

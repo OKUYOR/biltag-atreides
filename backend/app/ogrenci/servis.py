@@ -113,9 +113,9 @@ def guncelle(
 def ayarlari_guncelle(
     db: Session, ogretmen: Ogretmen, ogrenci_id: str, istek: AyarGuncellemeIstegi
 ) -> OgrenciYaniti:
-    """İzin verilmeyen değer şemada 422 olur; ``profil`` ve ``satir_araligi`` değişmez."""
+    """İzin verilmeyen değer şemada 422 olur; ``profil`` değişmez."""
     ogrenci = ogrenciyi_bul(db, ogretmen, ogrenci_id)
-    for alan, deger in istek.model_dump().items():
+    for alan, deger in istek.model_dump(exclude_none=True).items():
         setattr(ogrenci.ayarlar, alan, deger)
     ogrenci.ayarlar.guncelleme = simdi_utc()
     db.commit()

@@ -34,8 +34,8 @@ export function OgrenciDetayi({ ogrenciId }: { ogrenciId: string }) {
 }
 
 function Icerik({ ogrenci, yenile }: Bolum) {
-  const { max_kelime, yazi_tipi, punto, renkli_hece, opendyslexic } = ogrenci.ayarlar;
-  const [ayar, setAyar] = useState<AyarIstegi>({ max_kelime, yazi_tipi, punto, renkli_hece, opendyslexic });
+  const { max_kelime, yazi_tipi, punto, satir_araligi, renkli_hece, opendyslexic } = ogrenci.ayarlar;
+  const [ayar, setAyar] = useState<AyarIstegi>({ max_kelime, yazi_tipi, punto, satir_araligi, renkli_hece, opendyslexic });
   const kayit = useIslem();
   const silme = useIslem();
   const yonlendir = useRouter();

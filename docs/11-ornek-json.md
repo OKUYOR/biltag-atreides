@@ -286,9 +286,9 @@ Belge yoksa `bep` `null` olur. `POST /ogrenciler` (201), `GET /ogrenciler/{id}`,
 ```json
 { "ad": "Öğrenci A", "sinif": 3 }
 ```
-`PUT /ogrenciler/{id}/ayarlar` gövdesi. İzin verilenler: `max_kelime` 6/8/10, `yazi_tipi` arial/verdana, `punto` 14/16. `profil` ve `satir_araligi` değiştirilemez, gönderilmez.
+`PUT /ogrenciler/{id}/ayarlar` gövdesi. İzin verilenler: `max_kelime` 4/6/8/10/12, `yazi_tipi` arial/verdana, `punto` 14/16/18, `satir_araligi` 1.5/2 (verilmezse kayıtlı değer kalır). `profil` değiştirilemez, gönderilmez.
 ```json
-{ "max_kelime": 8, "yazi_tipi": "arial", "punto": 14, "renkli_hece": false, "opendyslexic": false }
+{ "max_kelime": 8, "yazi_tipi": "arial", "punto": 14, "satir_araligi": 1.5, "renkli_hece": false, "opendyslexic": false }
 ```
 `POST /ogrenciler/{id}/bep` (`dosya`) → 201 ve `bep` nesnesi. `GET /ogrenciler/{id}/bep` → dosyanın kendisi. `DELETE /ogrenciler/{id}/bep` → 204.
 

@@ -98,9 +98,9 @@ Olcu = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 """Genislik veya yukseklik, milimetre (bolum 4)."""
 Cumleler = Annotated[list[Metin], Field(min_length=1)]
 
-MaxKelime = Literal[6, 8, 10]
+MaxKelime = Literal[4, 6, 8, 10, 12]
 YaziTipi = Literal["arial", "verdana"]
-Punto = Literal[14, 16]
+Punto = Literal[14, 16, 18]
 Profil = Literal["okuma_destegi"]
 Ders = Literal["matematik"]
 Kaynak = Literal["fotograf", "docx", "pdf"]
@@ -169,14 +169,23 @@ class OgrenciAyarlariYaniti(_Sema):
 class AyarGuncellemeIstegi(_Sema):
     """Bolum 9: `PUT /ogrenciler/{id}/ayarlar` govdesi.
 
-    `profil` ve `satir_araligi` degistirilemez; gonderilirse 422 (extra="forbid").
+    `profil` degistirilemez; gonderilirse 422 (extra="forbid").
+    `satir_araligi` 1.5 veya 2'dir (NFR-05: 1.5'in altina inmez); verilmezse kayitli deger kalir.
     """
 
     max_kelime: MaxKelime
     yazi_tipi: YaziTipi
     punto: Punto
+    satir_araligi: float | None = None
     renkli_hece: StrictBool
     opendyslexic: StrictBool
+
+    @field_validator("satir_araligi")
+    @classmethod
+    def _satir_araligi(cls, deger: float | None) -> float | None:
+        if deger not in (None, 1.5, 2.0):
+            raise ValueError("Satır aralığı 1,5 veya 2 olabilir.")
+        return deger
 
 
 # ---------------------------------------------------------------------------
