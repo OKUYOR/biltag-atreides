@@ -235,6 +235,16 @@ def onculleri_bul(metin: str) -> list[str]:
     return [e.group("no") for e in _ONCUL.finditer(metin)]
 
 
+# Soru koku: onceki cumle noktayla bitse de soru bu cumleyle surer ("... gundur. Buna gore ...").
+_SORU_KOKU = re.compile(r"^\s*(?:buna\s+göre|bu\s+durumda)(?!\w)")
+
+
+def soru_koku_mu(satir: str) -> bool:
+    """Satir "Buna göre" veya "Bu durumda" ile mi basliyor."""
+
+    return _SORU_KOKU.match(turkce_kucuk(satir)) is not None
+
+
 def cevap_hesaplanamaz_mi(metin: str) -> bool:
     """Cevap soru metninden hesaplanamaz: metin gorsele gonderme yapar ya da oncul icerir.
 
