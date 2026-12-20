@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { apiAl, type Api } from "@/api/istemci";
 import type { AyarIstegi, Ogrenci } from "@/api/tipler";
 import { BasiliTut } from "@/arayuz/BasiliTut";
@@ -11,6 +11,7 @@ import { dosyaIndir, pdfGoster } from "@/arayuz/dosyaIndir";
 import { Simge } from "@/arayuz/Simge";
 import { Dugme, Hata, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
+import { WordGorunumu } from "@/arayuz/WordGorunumu";
 import { AyarFormu, OrnekKagit } from "./AyarFormu";
 
 export function OgrenciDetayi({ ogrenciId }: { ogrenciId: string }) {
@@ -41,7 +42,7 @@ function Icerik({ ogrenci, yenile }: Bolum) {
   const yonlendir = useRouter();
   const [belge, setBelge] = useState<AcikBelge | null>(null);
   // Kapanınca, başka belge açılınca veya sayfadan çıkınca bellekteki kopya bırakılır.
-  useEffect(() => () => void (belge && URL.revokeObjectURL(belge.adres)), [belge]);
+  useEffect(() => () => void (belge?.adres && URL.revokeObjectURL(belge.adres)), [belge]);
   const acik = belge && belge.yukleme === ogrenci.bep?.yukleme ? belge : null;
   const uyari = `${ogrenci.ad} silinsin mi? Ayarları, BEP belgesi ve uyarlanmış kâğıtları da silinir, geri alınamaz.`;
   return (
@@ -117,15 +118,27 @@ function useIslem() {
   return { mesgul, yap, sonuc, uyar: setHata, temizle: () => setBitti(null) };
 }
 
-/** Açık BEP belgesi. `yukleme`, belge değişince eski görüntünün gösterilmemesi içindir. */
-interface AcikBelge {
-  adres: string;
-  ad: string;
-  yukleme: string;
-}
+/** Açık BEP belgesi: PDF adresiyle, Word içeriğiyle. `yukleme`, belge değişince eskisi gösterilmesin diyedir. */
+type AcikBelge = { ad: string; yukleme: string } & ({ adres: string; word?: never } | { adres?: never; word: Blob });
 
 /** Geniş ekranda belge sayfanın yanında açılır; dar ekranda (telefon) PDF yeni sekmede daha iyi okunur. */
-const yanYana = () => !!window.matchMedia?.("(min-width: 1024px)").matches;
+const GENIS = "(min-width: 1024px)";
+const yanYana = () => !!window.matchMedia?.(GENIS).matches;
+
+/** Pencere daraltılıp genişletilince Word belgesinin düğmesi de güncellenir. */
+function useYanYana() {
+  return useSyncExternalStore(
+    (degisti) => {
+      const sorgu = window.matchMedia?.(GENIS);
+      sorgu?.addEventListener("change", degisti);
+      return () => sorgu?.removeEventListener("change", degisti);
+    },
+    yanYana,
+    () => false,
+  );
+}
+
+const CERCEVE = "h-[calc(100vh-13rem)] min-h-[440px] w-full rounded-[8px] bg-white";
 
 /** Örnek kâğıdın yerinde BEP belgesi. Tür sabitlenir: dosyanın içi başka olsa da sayfa olarak çalışmaz. */
 function BelgePaneli({ belge, kapat }: { belge: AcikBelge; kapat: () => void }) {
@@ -135,7 +148,11 @@ function BelgePaneli({ belge, kapat }: { belge: AcikBelge; kapat: () => void }) 
         <span className="min-w-0 text-[13px] font-semibold wrap-anywhere">BEP belgesi · {belge.ad}</span>
         <button type="button" onClick={kapat} className={dugmeSinifi("yan", "kucuk")}>Örnek kâğıda dön</button>
       </figcaption>
-      <iframe src={belge.adres} title={`BEP belgesi: ${belge.ad}`} className="h-[calc(100vh-13rem)] min-h-[440px] w-full rounded-[8px] bg-white" />
+      {belge.word ? (
+        <WordGorunumu key={belge.yukleme} belge={belge.word} baslik={`BEP belgesi: ${belge.ad}`} className={CERCEVE} />
+      ) : (
+        <iframe src={belge.adres} title={`BEP belgesi: ${belge.ad}`} className={CERCEVE} />
+      )}
     </figure>
   );
 }
@@ -150,6 +167,8 @@ const BAGLANTI = "min-h-11 cursor-pointer text-[13px] font-semibold hover:underl
 /** Belge yalnızca saklanır ve sahibine gösterilir; içeriği kodla okunmaz. */
 function BepBelgesi({ ogrenci: { id, bep }, yenile, acik, goster }: Bolum & { acik: boolean; goster: (belge: AcikBelge | null) => void }) {
   const { mesgul, yap, sonuc } = useIslem();
+  const genis = useYanYana();
+  const word = !!bep && /\.docx$/i.test(bep.dosya_adi);
   return (
     <section aria-labelledby="bep-baslik" className="flex flex-col items-start gap-3">
       <h3 id="bep-baslik" className="text-[15px] font-semibold">BEP belgesi</h3>
@@ -161,7 +180,7 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile, acik, goster }: Bolum & { ac
               <span>{bep.dosya_adi}</span> · {boyutYaz(bep.boyut)} · <span className="text-ikincil">{TARIH.format(new Date(bep.yukleme))}</span>
             </p>
             <span className="flex gap-3">
-              {/\.pdf$/i.test(bep.dosya_adi) && (
+              {(/\.pdf$/i.test(bep.dosya_adi) || (word && genis)) && (
                 <button
                   type="button"
                   disabled={mesgul}
@@ -169,6 +188,7 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile, acik, goster }: Bolum & { ac
                     if (yanYana()) {
                       if (acik) return goster(null);
                       return void yap(async (api) => {
+                        if (word) return goster({ word: await api.bepIndir(id), ad: bep.dosya_adi, yukleme: bep.yukleme });
                         const blob = new Blob([await api.bepIndir(id)], { type: "application/pdf" });
                         goster({ adres: URL.createObjectURL(blob), ad: bep.dosya_adi, yukleme: bep.yukleme });
                       });

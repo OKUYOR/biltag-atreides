@@ -11,6 +11,7 @@ import { OgrenciDetayi } from "../src/app/ogrenciler/[id]/OgrenciDetayi";
 import Ogrenciler from "../src/app/ogrenciler/page";
 import AnaSayfa from "../src/app/page";
 import { Cerceve } from "../src/arayuz/Cerceve";
+import { renderAsync } from "docx-preview";
 import { dosyaIndir, pdfGoster } from "../src/arayuz/dosyaIndir";
 import { kagitlariHazirla, pdfYap } from "../src/kagit/indir";
 
@@ -18,6 +19,8 @@ const git = vi.hoisted(() => ({ yol: "/", push: vi.fn<(a: string) => void>(), re
 vi.mock("next/navigation", () => ({ useRouter: () => git, usePathname: () => git.yol }));
 vi.mock("../src/arayuz/dosyaIndir", () => ({ dosyaIndir: vi.fn(), pdfGoster: vi.fn() }));
 // PDF ve görüntü kırpma gerçek tarayıcı ister; kendi testleri pdf.test.ts ve gorunum.test.ts içindedir.
+// Gerçek çizim tarayıcıda denenir; jsdom sayfa ölçüsü bilmez.
+vi.mock("docx-preview", () => ({ renderAsync: vi.fn(async () => undefined) }));
 vi.mock("../src/kagit/indir", () => ({
   kagitlariHazirla: vi.fn(async (_api: unknown, { idler }: { idler: string[] }) =>
     idler.map((id) => ({ id, isaret_no: Number(id.at(-1)), yazi_tipi: "arial", renkli_hece: false, sayfalar: [{ genislik_mm: 210, yukseklik_mm: 297, ogeler: [], isaret: { x_mm: 190, y_mm: 285 } }] }))),
@@ -148,7 +151,7 @@ test("BEP belgesi eklenir, indirilir, onayla silinir; içeriği okunmaz", async 
   await k.click(screen.getByRole("button", { name: "Görüntüle" }));
   expect(await uyari()).toContain("Yeni sekme açılamadı");
   ac.mockRestore();
-  // Word belgesi yalnızca indirilir.
+  // Dar ekranda Word belgesi yalnızca indirilir.
   await k.upload(screen.getByLabelText("Belgeyi değiştir"), new File(["x"], "bep.docx"));
   await screen.findByText("bep.docx");
   expect(screen.queryByRole("button", { name: "Görüntüle" })).toBeNull();
@@ -182,6 +185,24 @@ test("geniş ekranda BEP belgesi örnek kâğıdın yerinde açılır, kapanınc
   expect(screen.getByText("Örnek kâğıt")).toBeTruthy();
   expect(screen.queryByTitle("BEP belgesi: bep.pdf")).toBeNull();
   expect(birak).toHaveBeenCalledWith("blob:belge");
+});
+
+test("geniş ekranda Word BEP belgesi yanda, betik çalışmayan çerçevede açılır", async () => {
+  const k = userEvent.setup();
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width"), addEventListener: () => undefined, removeEventListener: () => undefined }));
+  const ac = vi.spyOn(window, "open");
+  render(<OgrenciDetayi ogrenciId="ogr-b" />);
+  await k.upload(await screen.findByLabelText("Belge ekle"), new File(["x"], "bep.docx"));
+  await k.click(await screen.findByRole("button", { name: "Görüntüle" }));
+  const cerceve = await screen.findByTitle("BEP belgesi: bep.docx");
+  expect(cerceve.getAttribute("sandbox")).toBe("allow-same-origin");
+  expect(cerceve.getAttribute("srcdoc")).toContain("default-src 'none'");
+  fireEvent.load(cerceve); // jsdom srcdoc yüklemez
+  await waitFor(() => expect(renderAsync).toHaveBeenCalledWith(expect.any(Blob), expect.anything(), expect.anything(), expect.objectContaining({ renderAltChunks: false })));
+  expect(screen.queryByText("Örnek kâğıt")).toBeNull();
+  expect(ac).not.toHaveBeenCalled();
+  await k.click(screen.getByRole("button", { name: "Belgeyi kapat" }));
+  expect(screen.getByText("Örnek kâğıt")).toBeTruthy();
 });
 
 test("görüntülenen belge her zaman PDF türüyle açılır", async () => {
