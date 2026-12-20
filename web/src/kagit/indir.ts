@@ -17,8 +17,8 @@ const tuvalAc: TuvalAc = (genislik, yukseklik) => {
   return tuval as ReturnType<TuvalAc>;
 };
 
-async function yaziTipiYukle(ad: KagitYaziTipi): Promise<Font> {
-  const yanit = await fetch(YAZI_TIPLERI[ad].yol);
+async function yaziTipiYukle(ad: KagitYaziTipi, agirlik: "yol" | "kalin" = "yol"): Promise<Font> {
+  const yanit = await fetch(YAZI_TIPLERI[ad][agirlik]);
   if (!yanit.ok) throw new Error("Yazı tipi yüklenemedi. Sayfayı yenileyip yeniden deneyin.");
   return yaziTipiAc(await yanit.arrayBuffer());
 }
@@ -29,15 +29,17 @@ export async function kagitlariHazirla(
 ): Promise<(HazirKagit & { id: string })[]> {
   const baskilar = await Promise.all(idler.map((id) => api.baski(id)));
   const adlar = [...new Set(baskilar.map((b) => yaziTipiSec(b.ayarlar)))];
-  const [fontlar, goruntuler] = await Promise.all([
+  const kalinAdlar = [...new Set(baskilar.filter((b) => b.ayarlar.kalin_sayilar).map((b) => yaziTipiSec(b.ayarlar)))];
+  const [fontlar, kalinlar, goruntuler] = await Promise.all([
     Promise.all(adlar.map(async (ad) => [ad, await yaziTipiYukle(ad)] as const)),
+    Promise.all(kalinAdlar.map(async (ad) => [ad, await yaziTipiYukle(ad, "kalin")] as const)),
     Promise.all(sayfalar.map(async (s) => [s.no, await createImageBitmap(await api.sayfaGorseli(s.gorsel))] as const)),
   ]);
   try {
     return baskilar.map((baski, i) => ({
       id: idler[i]!,
       ...kagidiHazirla({
-        baski, kaynak, sayfalar, goruntuler: new Map(goruntuler), font: new Map(fontlar).get(yaziTipiSec(baski.ayarlar))!, tuvalAc,
+        baski, kaynak, sayfalar, goruntuler: new Map(goruntuler), font: new Map(fontlar).get(yaziTipiSec(baski.ayarlar))!, kalin: new Map(kalinlar).get(yaziTipiSec(baski.ayarlar)), tuvalAc,
       }),
     }));
   } finally {

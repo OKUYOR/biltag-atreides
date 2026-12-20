@@ -1,6 +1,6 @@
 import type { HazirKagit } from "@/kagit/hazirla";
-import { heceParcalari } from "@/kagit/hece";
-import { PUNTO_MM } from "@/kagit/olcum";
+import { cizimParcalari } from "@/kagit/hece";
+import { HARF_EM, KELIME_EM, PUNTO_MM } from "@/kagit/olcum";
 import { YAZI_TIPLERI } from "@/kagit/yaziTipi";
 import { ISARET } from "@/kagit/yerlesim";
 
@@ -20,14 +20,15 @@ export function KagitOnizleme({ kagit, yalniz }: { kagit: HazirKagit; /** Yalnı
         if (oge.tur === "goruntu")
           return <image key={j} href={oge.src} x={oge.x_mm} y={oge.y_mm} width={oge.genislik_mm} height={oge.yukseklik_mm} preserveAspectRatio="none" />;
         const { metin } = oge;
-        const taban = (no: number) => oge.y_mm + no * metin.satir_boyu_mm + metin.taban_mm;
+        const taban = (y_mm: number) => oge.y_mm + y_mm + metin.taban_mm;
+        const em = metin.punto * PUNTO_MM;
         return (
-          <g key={j} fontSize={metin.punto * PUNTO_MM}>
+          <g key={j} fontSize={em} letterSpacing={kagit.harf_araligi ? em * HARF_EM : undefined} wordSpacing={kagit.harf_araligi ? em * KELIME_EM : undefined}>
             {metin.etiket && <text x={oge.x_mm} y={taban(0)}>{metin.etiket}</text>}
             {metin.satirlar.map((s, no) => (
-              <text key={no} x={oge.x_mm + s.x_mm} y={taban(no)}>
-                {kagit.renkli_hece
-                  ? heceParcalari(s.metin).map((p, n) => <tspan key={n} fill={p.renk}>{p.metin}</tspan>)
+              <text key={no} x={oge.x_mm + s.x_mm} y={taban(s.y_mm)}>
+                {kagit.renkli_hece || kagit.kalin_sayilar
+                  ? cizimParcalari(s.metin, kagit).map((p, n) => <tspan key={n} fill={p.renk} fontWeight={p.kalin ? 700 : undefined}>{p.metin}</tspan>)
                   : s.metin}
               </text>
             ))}

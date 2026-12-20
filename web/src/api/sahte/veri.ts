@@ -17,6 +17,9 @@ const ayar = (degisen: Partial<Ayarlar>): Ayarlar => ({
   satir_araligi: 1.5,
   renkli_hece: false,
   opendyslexic: false,
+  harf_araligi: false,
+  kalin_sayilar: false,
+  cumle_boslugu: false,
   ...degisen,
 });
 

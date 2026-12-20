@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from fastapi import Request
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session
 
 
@@ -38,6 +38,21 @@ def tablolari_olustur(motor: Engine) -> None:
     import app.modeller  # noqa: F401
 
     Taban.metadata.create_all(motor)
+    _eksik_sutunlari_ekle(motor)
+
+
+# `create_all` var olan tabloya sütun eklemez: eski veritabanı açılışta tamamlanır.
+EKLENEN_SUTUNLAR = {"ogrenci_ayarlari": ("harf_araligi", "kalin_sayilar", "cumle_boslugu")}
+
+
+def _eksik_sutunlari_ekle(motor: Engine) -> None:
+    denetci = inspect(motor)
+    with motor.begin() as baglanti:
+        for tablo, sutunlar in EKLENEN_SUTUNLAR.items():
+            var = {s["name"] for s in denetci.get_columns(tablo)}
+            for sutun in sutunlar:
+                if sutun not in var:
+                    baglanti.execute(text(f"ALTER TABLE {tablo} ADD COLUMN {sutun} BOOLEAN NOT NULL DEFAULT 0"))
 
 
 def db_oturumu(request: Request) -> Iterator[Session]:

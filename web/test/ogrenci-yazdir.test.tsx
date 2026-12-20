@@ -109,7 +109,7 @@ test("öğrenci eklenir, ayarları seçilir; görünümü bozan ayar uyarır; ta
   const secili = () => screen.getAllByRole<HTMLInputElement>("radio").filter((r) => r.checked).map((r) => `${r.name}: ${r.labels![0]!.textContent}`);
   expect(secili()).toEqual(["Cümlede en fazla kelime: 10", "Yazı tipi: Arial", "Punto: 14", "Satır aralığı: 1,5"]);
   expect(screen.getAllByRole("switch").map((a) => `${a.getAttribute("aria-label")}: ${a.getAttribute("aria-checked")}`))
-    .toEqual(["Renkli hece: false", "OpenDyslexic yazı tipi: false"]);
+    .toEqual(["Harf ve kelime aralığı: false", "Cümleler arası boşluk: false", "Sayıları kalın yaz: false", "Renkli hece: false", "OpenDyslexic yazı tipi: false"]);
   expect(document.body.textContent).not.toMatch(/disleksi|tanı/i);
 
   const UYARI = /Bu kâğıt sınıfınkinden farklı görünecek/;
@@ -181,7 +181,7 @@ test("ön ayar yalnızca alanları doldurur; düzey kaydedilmez, tanı yazmaz", 
   expect(document.body.textContent).not.toMatch(/disleksi/i);
   await k.click(screen.getByRole("button", { name: "Kaydet" }));
   await screen.findByText("Ayarlar kaydedildi.");
-  expect(kaydet.mock.calls[0]![1]).toEqual({ max_kelime: 6, yazi_tipi: "arial", punto: 18, satir_araligi: 2, renkli_hece: false, opendyslexic: false });
+  expect(kaydet.mock.calls[0]![1]).toEqual({ max_kelime: 6, yazi_tipi: "arial", punto: 18, satir_araligi: 2, renkli_hece: false, opendyslexic: false, harf_araligi: true, kalin_sayilar: false, cumle_boslugu: true });
   kaydet.mockRestore();
 });
 

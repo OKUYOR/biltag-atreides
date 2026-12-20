@@ -23,6 +23,8 @@ export interface HazirKagit {
   isaret_no: number;
   yazi_tipi: KagitYaziTipi;
   renkli_hece: boolean;
+  harf_araligi: boolean;
+  kalin_sayilar: boolean;
   sayfalar: HazirSayfa[];
 }
 
@@ -33,9 +35,11 @@ export function kagidiHazirla(girdi: {
   goruntuler: Map<number, SayfaGoruntusu>;
   /** Öğrencinin ayarındaki yazı tipi (`yaziTipiSec`). */
   font: Font;
+  /** Aynı yazı tipinin kalını; yalnızca "kalın sayılar" açıkken kullanılır. */
+  kalin?: Font;
   tuvalAc: TuvalAc;
 }): HazirKagit {
-  const { baski, kaynak, sayfalar, goruntuler, font, tuvalAc } = girdi;
+  const { baski, kaynak, sayfalar, goruntuler, font, kalin, tuvalAc } = girdi;
   const sorular = new Map(baski.sorular.map((s) => [s.soru_id, s]));
 
   // Değişen soruların metni, her parçanın kendi genişliğine göre ölçülür. Soru birden
@@ -56,6 +60,9 @@ export function kagidiHazirla(girdi: {
               cumleler: soru.cumleler,
               punto: Math.max(baski.ayarlar.punto, parca.ozgun_punto),
               satir_araligi: baski.ayarlar.satir_araligi,
+              harf_araligi: baski.ayarlar.harf_araligi,
+              cumle_boslugu: baski.ayarlar.cumle_boslugu,
+              kalin: baski.ayarlar.kalin_sayilar ? kalin : undefined,
               genislik_mm: parca.genislik_mm,
             }),
       );
@@ -69,6 +76,8 @@ export function kagidiHazirla(girdi: {
     isaret_no: baski.isaret_no,
     yazi_tipi: yaziTipiSec(baski.ayarlar),
     renkli_hece: baski.ayarlar.renkli_hece,
+    harf_araligi: baski.ayarlar.harf_araligi,
+    kalin_sayilar: baski.ayarlar.kalin_sayilar,
     sayfalar: yerlesim.map((cikti) => ({
       genislik_mm: cikti.genislik_mm,
       yukseklik_mm: cikti.yukseklik_mm,

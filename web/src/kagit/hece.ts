@@ -23,3 +23,13 @@ export function heceParcalari(satir: string): { metin: string; renk?: string }[]
       ? heceler(parca).map((metin, n) => ({ metin, renk: HECE_RENKLERI[n % 2]! }))
       : parca ? [{ metin: parca }] : []);
 }
+
+/** Metni rakam öbekleri ve aradaki yazı olarak ayırır. */
+export const sayiParcalari = (metin: string) => metin.split(/(\d+)/).filter(Boolean).map((m) => ({ metin: m, sayi: /^\d/.test(m) }));
+
+/** Bir satırın çizilecek parçaları: hece rengi ve kalın sayı birlikte. */
+export function cizimParcalari(satir: string, { renkli_hece, kalin_sayilar }: { renkli_hece: boolean; kalin_sayilar: boolean }) {
+  const renkli: { metin: string; renk?: string }[] = renkli_hece ? heceParcalari(satir) : [{ metin: satir }];
+  if (!kalin_sayilar) return renkli.map((p) => ({ ...p, kalin: false }));
+  return renkli.flatMap((p) => sayiParcalari(p.metin).map((s) => ({ metin: s.metin, renk: p.renk, kalin: s.sayi })));
+}

@@ -54,6 +54,9 @@ def ogrenci_yaniti(ogrenci: Ogrenci) -> OgrenciYaniti:
             satir_araligi=a.satir_araligi,
             renkli_hece=a.renkli_hece,
             opendyslexic=a.opendyslexic,
+            harf_araligi=a.harf_araligi,
+            kalin_sayilar=a.kalin_sayilar,
+            cumle_boslugu=a.cumle_boslugu,
         ),
         bep=_bep_yaniti(ogrenci.bep_belgesi),
     )

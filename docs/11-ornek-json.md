@@ -88,7 +88,7 @@ Asıl ve uyarlanmış metin için **ayrı ayrı** istenir. Model diğer metni g�
         "punto": 14,
         "satir_araligi": 1.5,
         "renkli_hece": false,
-        "opendyslexic": false
+        "opendyslexic": false, "harf_araligi": false, "kalin_sayilar": false, "cumle_boslugu": false
       },
       "durum": "onaya_hazir",
       "sorular": [
@@ -131,7 +131,7 @@ Asıl ve uyarlanmış metin için **ayrı ayrı** istenir. Model diğer metni g�
         "punto": 14,
         "satir_araligi": 1.5,
         "renkli_hece": false,
-        "opendyslexic": false
+        "opendyslexic": false, "harf_araligi": false, "kalin_sayilar": false, "cumle_boslugu": false
       },
       "durum": "onaya_hazir",
       "sorular": [
@@ -274,7 +274,7 @@ Bütün hatalar (422 dahil) aynı biçimdedir. `mesaj` öğretmene gösterilebil
       "id": "ogr-a",
       "ad": "Öğrenci A",
       "sinif": 3,
-      "ayarlar": { "profil": "okuma_destegi", "max_kelime": 10, "yazi_tipi": "arial", "punto": 14, "satir_araligi": 1.5, "renkli_hece": false, "opendyslexic": false },
+      "ayarlar": { "profil": "okuma_destegi", "max_kelime": 10, "yazi_tipi": "arial", "punto": 14, "satir_araligi": 1.5, "renkli_hece": false, "opendyslexic": false, "harf_araligi": false, "kalin_sayilar": false, "cumle_boslugu": false },
       "bep": { "dosya_adi": "bep-ornek.pdf", "boyut": 48213, "yukleme": "2026-12-19T10:00:00Z" }
     }
   ]
@@ -286,9 +286,9 @@ Belge yoksa `bep` `null` olur. `POST /ogrenciler` (201), `GET /ogrenciler/{id}`,
 ```json
 { "ad": "Öğrenci A", "sinif": 3 }
 ```
-`PUT /ogrenciler/{id}/ayarlar` gövdesi. İzin verilenler: `max_kelime` 4/6/8/10/12, `yazi_tipi` arial/verdana, `punto` 14/16/18, `satir_araligi` 1.5/2 (verilmezse kayıtlı değer kalır). `profil` değiştirilemez, gönderilmez.
+`PUT /ogrenciler/{id}/ayarlar` gövdesi. İzin verilenler: `max_kelime` 4/6/8/10/12, `yazi_tipi` arial/verdana, `punto` 14/16/18, `satir_araligi` 1.5/2, `harf_araligi`, `kalin_sayilar`, `cumle_boslugu` (doğru/yanlış). Son dördü verilmezse kayıtlı değer kalır. `profil` değiştirilemez, gönderilmez.
 ```json
-{ "max_kelime": 8, "yazi_tipi": "arial", "punto": 14, "satir_araligi": 1.5, "renkli_hece": false, "opendyslexic": false }
+{ "max_kelime": 8, "yazi_tipi": "arial", "punto": 14, "satir_araligi": 1.5, "renkli_hece": false, "opendyslexic": false, "harf_araligi": false, "kalin_sayilar": false, "cumle_boslugu": false }
 ```
 `POST /ogrenciler/{id}/bep` (`dosya`) → 201 ve `bep` nesnesi. `GET /ogrenciler/{id}/bep` → dosyanın kendisi. `DELETE /ogrenciler/{id}/bep` → 204.
 
@@ -358,7 +358,7 @@ Uyarlanmış kâğıdın metni sonradan değiştirilirse **bütün uyarlamaları
   "kagit": { "id": "kagit-001", "baslik": "Çıkarma Problemleri", "sinif": 3 },
   "isaret": "□",
   "isaret_no": 1,
-  "ayarlar": { "profil": "okuma_destegi", "max_kelime": 10, "yazi_tipi": "arial", "punto": 14, "satir_araligi": 1.5, "renkli_hece": false, "opendyslexic": false },
+  "ayarlar": { "profil": "okuma_destegi", "max_kelime": 10, "yazi_tipi": "arial", "punto": 14, "satir_araligi": 1.5, "renkli_hece": false, "opendyslexic": false, "harf_araligi": false, "kalin_sayilar": false, "cumle_boslugu": false },
   "sorular": [
     { "soru_id": "soru-1", "sira": 1, "etiket": "1.", "degisti": true, "cumleler": ["Ali'nin 48 cevizi var.", "15 cevizi kardeşine verdi.", "Kaç cevizi kaldı?"] },
     { "soru_id": "soru-2", "sira": 2, "etiket": "2.", "degisti": false, "cumleler": null }
@@ -380,7 +380,7 @@ Sınıf öğretmenin özgün kâğıdını kullanır; sınıf için çıktı ür
 ```
 → 200, öğrencinin güncel ayarları. İki durumda da işaretler silinir.
 ```json
-{ "durum": "kabul_edildi", "ayarlar": { "profil": "okuma_destegi", "max_kelime": 8, "yazi_tipi": "arial", "punto": 14, "satir_araligi": 1.5, "renkli_hece": false, "opendyslexic": false } }
+{ "durum": "kabul_edildi", "ayarlar": { "profil": "okuma_destegi", "max_kelime": 8, "yazi_tipi": "arial", "punto": 14, "satir_araligi": 1.5, "renkli_hece": false, "opendyslexic": false, "harf_araligi": false, "kalin_sayilar": false, "cumle_boslugu": false } }
 ```
 
 ## 13. Dışarı giden veri
