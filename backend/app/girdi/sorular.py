@@ -167,6 +167,15 @@ def kisisel_mi(metin: str) -> bool:
 _CEVAP_ALANI = re.compile(r"^\s*(?:cevap|yan[ıi]t|[iı]şlem|[iı]slem|çözüm)\s*(?::|\.{2,}|_|…|$)")
 
 
+_SEKIL_ETIKETI = re.compile(r"[A-ZÇĞİÖŞÜ]{1,2}")
+
+
+def sekil_etiketi_mi(metin: str) -> bool:
+    """Seklin kosesindeki harf ("P", "AB"): soru metninin devami degildir."""
+
+    return _SEKIL_ETIKETI.fullmatch(metin.strip()) is not None
+
+
 def cevap_alani_mi(metin: str) -> bool:
     """"Cevap: ....", "Islem:" gibi ogrencinin yazacagi yerin etiketi."""
 

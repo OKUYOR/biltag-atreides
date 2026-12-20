@@ -72,3 +72,43 @@ def test_webp_kabul_edilir():
     tamam, veri = cv2.imencode(".webp", np.full((600, 500), 255, dtype=np.uint8))
     assert tamam
     assert okuyucu.dosya_turunu_bul("kagit.webp", veri.tobytes()) == "webp"
+
+
+def test_alt_alta_kesrin_paydasi_payina_baglanir_ve_soru_elle_kalir():
+    # Kelimeler arasi 30 px: PDF kelime kutulari gibi ayni satirda, sutun sayilmaz.
+    pay = 200 + _genislik("1. Sinifin") + 30
+    sayfa = _sayfa(
+        [
+            ("1. Sinifin", 200, 300),
+            ("3", pay, 300),
+            ("si geldi.", pay + _genislik("3") + 30, 300),
+            ("8", pay, 362),
+            ("Kac kisi geldi?", 260, 430),
+        ]
+    )
+    sonuc = yerlesim.sayfalari_coz([sayfa])
+    assert sonuc.sorular[0].asil_metin == "Sinifin 3/8 si geldi. Kac kisi geldi?"
+    assert sonuc.sorular[0].elle_kontrol
+
+
+def test_resimle_ayni_bloktaki_numara_dizideki_boslugu_doldurur():
+    sayfa = _sayfa(
+        [
+            ("1. Ali kac ceviz aldi?", 200, 300),
+            ("2) Tarih yazisi", 200, 900),
+            ("Buna gore kac gun kaldi?", 260, 1300),
+            ("3. Ece kac kalem aldi?", 200, 2000),
+        ]
+    )
+    # Resim numarali satira bitisik ve altina sarkiyor: blok saf metin degildir.
+    sol = 200 + _genislik("2) Tarih yazisi") + 20
+    cv2.rectangle(sayfa.goruntu, (sol, 880), (sol + 250, 1150), 90, -1)
+    sonuc = yerlesim.sayfalari_coz([sayfa])
+    assert [s.etiket for s in sonuc.sorular] == ["1.", "2)", "3."]
+    assert sonuc.sorular[1].asil_metin == "Tarih yazisi Buna gore kac gun kaldi?"
+    assert sonuc.sorular[1].elle_kontrol
+
+
+def test_sekil_kosesindeki_harf_soru_metnine_girmez():
+    sonuc = yerlesim.sayfalari_coz([_sayfa([("1. Dikdortgeni adlandiriniz.", 200, 300), ("P", 220, 362)])])
+    assert sonuc.sorular[0].asil_metin == "Dikdortgeni adlandiriniz."
