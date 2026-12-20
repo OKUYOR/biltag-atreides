@@ -46,5 +46,37 @@
       "cumleler": ["I. 36 çift sayıdır.", "II. 25 tek sayıdır.", "Yukarıdakilerden hangileri doğru?"],
       "siklar": ["A) Yalnız I", "B) I ve II", "C) II ve III", "D) I, II ve III"]
     }
+  },
+  {
+    "id": "g04",
+    "sinif": 4,
+    "metin": "I. 36 çift sayıdır. II. 25 tek sayıdır. III. 18 tek sayıdır. Yukarıdaki ifadelerden hangileri doğrudur?",
+    "siklar": ["A) Yalnız I", "B) I ve II", "C) II ve III", "D) I, II ve III"],
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Yukarıdakilerden hangileri doğru?", "I. 36 çift sayıdır.", "II. 25 tek sayıdır.", "III. 18 tek sayıdır."],
+      "siklar": ["A) Yalnız I", "B) I ve II", "C) II ve III", "D) I, II ve III"]
+    },
+    "bozuk": {
+      "tur": "oncul",
+      "cumleler": ["I. 36 çift sayıdır.", "II. 25 çift sayıdır.", "III. 18 tek sayıdır.", "Yukarıdakilerden hangileri doğru?"],
+      "siklar": ["A) Yalnız I", "B) I ve II", "C) II ve III", "D) I, II ve III"]
+    }
+  },
+  {
+    "id": "g05",
+    "sinif": 4,
+    "metin": "I. 36 çift sayıdır. II. 25 tek sayıdır. III. 18 tek sayıdır. Yukarıdaki ifadelerden hangileri doğrudur?",
+    "siklar": ["A) Yalnız I", "B) I ve II", "C) II ve III", "D) I, II ve III"],
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Yukarıdakilerden hangileri doğru?", "I. 36 çift sayıdır.", "II. 25 tek sayıdır.", "III. 18 tek sayıdır."],
+      "siklar": ["A) Yalnız I", "B) I ve II", "C) II ve III", "D) I, II ve III"]
+    },
+    "bozuk": {
+      "tur": "oncul",
+      "cumleler": ["I. 18 çift sayıdır.", "II. 25 tek sayıdır.", "III. 36 tek sayıdır.", "Yukarıdakilerden hangileri doğru?"],
+      "siklar": ["A) Yalnız I", "B) I ve II", "C) II ve III", "D) I, II ve III"]
+    }
   }
 ]

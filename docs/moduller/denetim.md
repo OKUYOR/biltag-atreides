@@ -16,7 +16,7 @@
 ## Cevabı görsele bağlı soru (#58)
 Soru bir görsele gönderme yapıyorsa ("grafik", "şekil", "tablo", "sayı doğrusu", "aşağıdaki"…) ya da öncül içeriyorsa (I, II, III), cevap metinden hesaplanamaz (`girdi.sorular.cevap_hesaplanamaz_mi`). Bu soruda:
 - İşlem çıkarma çağrısı gitmez; işlem ve cevap karşılaştırılmaz (`hesaplanmadi: true`, "doğru" denmez).
-- Onun yerine **gönderme** kontrolü: asıldaki her gönderme sözü (grafik, şekil, tablo, çizelge, resim, görsel, sayı doğrusu, saat) yenide de geçer; yalnızca yön sözü varsa ("aşağıda verilen") yenide herhangi bir gönderme kalması yeter. Öncüller eksiksiz ve aynı sırada olur. Tutmazsa durur: "Asıl metinde "grafik" geçiyor, yenisinde yok."
+- Onun yerine **gönderme** kontrolü: asıldaki her gönderme sözü (grafik, şekil, tablo, çizelge, resim, görsel, sayı doğrusu, saat) yenide de geçer; yalnızca yön sözü varsa ("aşağıda verilen") yenide herhangi bir gönderme kalması yeter. Öncüller eksiksiz, aynı sırada ve kelimesi kelimesine aynı içerikte olur (büyük-küçük harf ve noktalama sayılmaz). Tutmazsa durur: "Asıl metinde "grafik" geçiyor, yenisinde yok."
 - Sayı, olumsuzluk/koşul ve şık kontrolleri aynen çalışır. Geçerse gerekçe: "Cevap görsele bağlı, hesaplanmadı; metin denetlendi."
 - Grafik okunmaz, görsel dışarı gitmez.
 

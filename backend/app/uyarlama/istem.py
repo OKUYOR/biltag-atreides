@@ -23,6 +23,7 @@ Kurallar:
 - "değil", "hariç", "yalnızca", "sadece", "en az", "en fazla", "en çok" gibi kelimeleri koru.
 - Sorunun ne sorduğunu ve işlemin yönünü değiştirme.
 - İpucu, açıklama, çözüm, sonuç veya yeni bilgi ekleme. Soruyu çözme.
+- Öncüller (I., II., III.) varsa her birini numarasıyla ve kelimesi kelimesine aynen yaz; değiştirme ve bölme.
 - Şıklar varsa yalnızca bilgi içindir: onları değiştirme ve cümlelere yazma.
 - Son cümle soruyu sorsun.
 Yalnızca şu biçimde JSON döndür: {"cumleler": ["...", "..."]}"""
