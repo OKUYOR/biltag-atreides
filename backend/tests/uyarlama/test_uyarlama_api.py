@@ -510,3 +510,48 @@ def test_gorsele_bagli_soruda_grafik_silinen_duzeltme_durur_asli_kullan_gecer(
     assert asli["durum"] == "gecti"
     assert asli["denetim"]["cevap"]["hesaplanmadi"] is True
     assert [i for i in sahte.istekler if i.amac == "islem_cikarma"] == []
+
+
+# --- üst sorunun görseline bağlı alt soru (#81) ---------------------------------
+
+
+UST_GRAFIK = "Aşağıdaki sütun grafiğinde bir kantinde aylara göre satılan simit sayıları verilmiştir."
+ALT = "En çok simit satılan ay ile en az simit satılan ay arasındaki farkı bulunuz."
+ALT_DOGRU = ["En çok simit satılan ayı bul.", "En az simit satılan ayı bul.", "Aradaki farkı bul."]
+
+
+def _alt_soruyu_uyarla(istemci, uygulama, ogretmen, model, ust, alt, *, ust_atla=False) -> dict:
+    model.uyarlamalar.update({ust: [ust], alt: ALT_DOGRU if alt == ALT else [alt]})
+    model.islemler.update({ust: "1", alt: "1", " ".join(ALT_DOGRU): "1"})
+    kagit_id, (_, alt_id) = _kagit(uygulama, ogretmen, [(ust, None, ust_atla), (alt, None, False)])
+    with _db(uygulama) as db:
+        db.get(Soru, alt_id).etiket = "1-b)"
+        db.commit()
+    ogr = _ogrenci(uygulama, ogretmen)
+    assert _uyarla(istemci, kagit_id, [ogr]).status_code == 202
+    return next(s for s in _uk(_sonuc(istemci, kagit_id), ogr)["sorular"] if s["soru_id"] == alt_id)
+
+
+@pytest.mark.parametrize("ust_atla", [False, True])
+def test_ustu_grafikli_alt_soru_islem_cagrisi_olmadan_gecer(
+    istemci, uygulama, ogretmen, sahte, model, ust_atla
+):
+    soru = _alt_soruyu_uyarla(istemci, uygulama, ogretmen, model, UST_GRAFIK, ALT, ust_atla=ust_atla)
+
+    assert soru["durum"] == "gecti", soru["gerekce"]
+    assert soru["denetim"]["cevap"]["hesaplanmadi"] is True
+    assert [i for i in sahte.istekler if i.amac == "islem_cikarma"] == []
+
+
+@pytest.mark.parametrize("ust, alt", [
+    ("Aşağıdaki soruları cevaplayınız.", ALT),  # yalnız yön sözü: görsel yok
+    ("Bir işçi günde kaç saat çalıştığını yazıyor.", ALT),  # "saat" tek başına görsel değil
+    (UST_GRAFIK, "Bir ayda 45 simit satan kantin 3 ayda kaç simit satar?"),  # alt soruda rakam var
+])
+def test_gorsele_bagli_sayilmayan_alt_sorunun_islemi_denetlenir(
+    istemci, uygulama, ogretmen, sahte, model, ust, alt
+):
+    soru = _alt_soruyu_uyarla(istemci, uygulama, ogretmen, model, ust, alt)
+
+    assert "hesaplanmadi" not in soru["denetim"]["cevap"]
+    assert [i for i in sahte.istekler if i.amac == "islem_cikarma"] != []
