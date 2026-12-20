@@ -6,6 +6,7 @@ import { YAZI_TIPLERI } from "./yaziTipi";
 import { ISARET } from "./yerlesim";
 
 const pt = (mm: number) => mm / PUNTO_MM;
+const DIP_PAYI_PT = 0.5;
 
 /** Yazı tipi dosyası ancak kullanılınca okunur. `kok`: `public/` klasörünün adresi veya yolu. */
 export function yaziTipleriniKaydet(kok = "") {
@@ -25,7 +26,9 @@ export function KagitPdf({ kagitlar }: { kagitlar: HazirKagit[] }) {
               left: pt(oge.x_mm),
               top: pt(oge.y_mm),
               width: pt(oge.genislik_mm),
-              height: pt(oge.yukseklik_mm),
+              // Sayfa kenarında biten parçayı (çerçeve çizgisi) react-pdf kayan nokta payıyla taşma
+              // sayıp sayfa bölmeye girer ve dönmez; kutu dibin hemen üstünde kesilir.
+              height: Math.min(pt(oge.yukseklik_mm), pt(sayfa.yukseklik_mm - oge.y_mm) - DIP_PAYI_PT),
             };
             if (oge.tur === "goruntu") return <Image key={j} src={oge.src} style={kutu} />;
             const { metin } = oge;
