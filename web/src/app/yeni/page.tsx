@@ -56,8 +56,8 @@ export default function YeniKagit() {
             <section aria-label="Kâğıt dosyası" className="flex flex-col gap-2.5">
               <h2 className={BOLUM}>Kâğıdı ekle</h2>
               <div className="grid grid-cols-3 gap-2.5">
-                <DosyaSecici etiket="Fotoğraf çek" simge="kamera" kabul="image/jpeg,image/png" kamera sec={setDosya} />
-                <DosyaSecici etiket="Görsel seç" simge="gorsel" kabul="image/jpeg,image/png" sec={setDosya} />
+                <DosyaSecici etiket="Fotoğraf çek" simge="kamera" kabul="image/jpeg,image/png,image/webp" kamera sec={setDosya} />
+                <DosyaSecici etiket="Görsel seç" simge="gorsel" kabul="image/jpeg,image/png,image/webp" sec={setDosya} />
                 <DosyaSecici etiket="PDF veya Word seç" simge="belge-yukle" kabul=".pdf,.docx" sec={setDosya} />
               </div>
               <div aria-live="polite">

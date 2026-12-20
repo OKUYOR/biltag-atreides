@@ -34,7 +34,7 @@ SAHIPSIZ_KLASOR_SN = 3600.0
 """Veritabaninda kaydi olmayan klasor (yarida kalmis yukleme) bu kadar eskiyse silinir."""
 
 _KIMLIK = re.compile(r"^[0-9a-fA-F-]{1,64}$")
-_UZANTILAR = {"pdf": "pdf", "png": "png", "jpeg": "jpg", "docx": "docx"}
+_UZANTILAR = {"pdf": "pdf", "png": "png", "jpeg": "jpg", "webp": "webp", "docx": "docx"}
 
 gunluk = logging.getLogger(__name__)
 

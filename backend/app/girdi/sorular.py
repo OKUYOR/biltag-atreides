@@ -34,8 +34,8 @@ def turkce_kucuk(metin: str) -> str:
 
 # --- Soru numarasi -------------------------------------------------------------------------
 
-# "1." / "1)" / "1 -" degil; ardindan rakam gelmemeli ("1.5 kg" bir numara degildir).
-_NUMARA = re.compile(r"^\s*(?P<etiket>(?P<no>\d{1,3})\s?[.)])(?!\d)")
+# "1." / "1)" / "1.)" / "1-)"; tek basina "1 -" degil. Ardindan rakam gelmemeli ("1.5 kg" degildir).
+_NUMARA = re.compile(r"^\s*(?P<etiket>(?P<no>\d{1,3})\s?(?:[.\-]\s?\)|[.)]))(?!\d)")
 # "Soru 1", "SORU 1:", "soru 1." (kucuk harfe cevrilmis metinde aranir).
 _SORU_NUMARA = re.compile(r"^\s*(?P<etiket>soru\s*(?P<no>\d{1,3})(?:\s?[.):\-])?)(?!\d)")
 
@@ -103,10 +103,10 @@ def soru_zinciri_sec(numaralar: list[int]) -> list[int]:
 
 # --- Siklar --------------------------------------------------------------------------------
 
-# Satir basinda: "A)", "a)", "A.", "A -" degil. Ardindan metin gelmeli.
-_SIK_BASI = re.compile(r"^\s*[A-Ea-e]\s?[).](?=\s|$)")
+# Satir basinda: "A)", "a)", "C)Eleştiri", "A."; "A -" degil. Noktali yazimda bosluk sart ("A.B.").
+_SIK_BASI = re.compile(r"^\s*[A-Ea-e]\s?(?:\)|\.(?=\s|$))")
 # Satir icinde ikinci, ucuncu sik: yalnizca parantezli yazim ("B)"), once bosluk.
-_SIK_ICERDE = re.compile(r"(?<=\s)[A-Ea-e]\s?\)(?=\s|$)")
+_SIK_ICERDE = re.compile(r"(?<=\s)[A-Ea-e]\s?\)")
 
 
 def sik_mi(metin: str) -> bool:
@@ -167,6 +167,15 @@ def kisisel_mi(metin: str) -> bool:
 _CEVAP_ALANI = re.compile(r"^\s*(?:cevap|yan[ıi]t|[iı]şlem|[iı]slem|çözüm)\s*(?::|\.{2,}|_|…|$)")
 
 
+_SEKIL_ETIKETI = re.compile(r"[A-ZÇĞİÖŞÜ]{1,2}")
+
+
+def sekil_etiketi_mi(metin: str) -> bool:
+    """Seklin kosesindeki harf ("P", "AB"): soru metninin devami degildir."""
+
+    return _SEKIL_ETIKETI.fullmatch(metin.strip()) is not None
+
+
 def cevap_alani_mi(metin: str) -> bool:
     """"Cevap: ....", "Islem:" gibi ogrencinin yazacagi yerin etiketi."""
 
@@ -188,6 +197,15 @@ def kesir_var_mi(metin: str) -> bool:
 # sayi veya kesir metinde yok (ayri kutuda, cizimde ya da alt alta yazilmis kesirde); metin
 # yeniden yazilirsa soru bozulur.
 _KOPUK_EK = re.compile(r"(?:^|\s)['‘’`]\w")
+
+
+# Islecten sonra yan yana iki kisa sayi ("5×4 10"): OCR aradaki isleci (cogu zaman eksi) dusurmustur.
+# Uc basamakli gruplar ("+ 84 589") binlik yazimidir.
+_DUSEN_ISLEC = re.compile(r"[+×÷*]\s*\d{1,2}\s+\d{1,2}(?![\d.,])")
+
+
+def dusen_islec_var_mi(metin: str) -> bool:
+    return _DUSEN_ISLEC.search(metin) is not None
 
 
 def kopuk_ek_var_mi(metin: str) -> bool:

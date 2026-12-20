@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -38,6 +39,23 @@ class IslemSonucu:
         """Denetime verilecek işlem; metin çözülemiyorsa `None`."""
         islem = self.islem.strip()
         return islem if self.cozulebilir and islem else None
+
+
+# Sorunun sonundaki puan yazisi: cumle sonundan sonra "10 puan" ya da parantezli "(10 puan)".
+# "Ali sinavda 80 puan" gibi sorunun parcasi olan sayi eslesmez.
+_PUAN = re.compile(
+    r"(?:(?<=[.?!\u2026])\s*\(?\s*(\d{1,3}\s*puan)\s*\)?|\s*\(\s*(\d{1,3}\s*puan)\s*\))\s*[.!]?\s*$",
+    re.IGNORECASE,
+)
+
+
+def puan_ayir(metin: str) -> tuple[str, str | None]:
+    """Metni puan yazisindan ayirir. Puan sorunun parcasi degildir: modele gonderilirse atilip
+    soru durduruluyor ya da ogrenciye gereksiz cumle oluyor; kod sonradan geri ekler."""
+    eslesme = _PUAN.search(metin)
+    if eslesme is None or not metin[: eslesme.start()].strip():
+        return metin, None
+    return metin[: eslesme.start()].rstrip(), eslesme.group(1) or eslesme.group(2)
 
 
 def _json_oku(ham: str) -> object:
@@ -78,7 +96,7 @@ def uyarla(
 
 def islem_cikar(saglayici: LlmSaglayici, metin: str) -> IslemSonucu:
     """Tek bir metnin işlemini çıkarır (bölüm 3). Asıl ve yeni metin için ayrı ayrı çağrılır."""
-    ham = saglayici.tamamla(islem_istegi(metin))
+    ham = saglayici.tamamla(islem_istegi(puan_ayir(metin)[0]))
     try:
         yanit = IslemCikarmaYaniti.model_validate(_json_oku(ham))
     except ValidationError:
@@ -129,6 +147,7 @@ def soru_uyarla(
     (uyarlanmış soru nesnesinin bu alanları, bölüm 4-5) ve modelin hata kayıtları `hatalar`.
     Hiç yanıt alınamazsa `cumleler` ve `denetim` `None` olur, soru "Üretilemedi" gerekçesiyle durur.
     """
+    soru_metni, puan = puan_ayir(soru_metni)
     asil_kullanilir = hesaplanamaz or _hesaplanir(asil_islem)
     hatalar: list[str] = []
     gerekce: str | None = None
@@ -156,7 +175,7 @@ def soru_uyarla(
         )
         aday = {"cumleler": cumleler, "islem": yeni_islem, **sonuc}
         if sonuc["durum"] == "gecti" and sonuc["denetim"]["cumle_uzunlugu"]["gecti"]:
-            return _sonuc(aday, deneme, hatalar)
+            return _sonuc(aday, deneme, hatalar, puan)
 
         # Yalnızca cümlesi uzun kalan deneme, sonradan duran denemeden iyidir.
         if secilen is None or aday["durum"] == "gecti" or secilen["durum"] != "gecti":
@@ -177,12 +196,12 @@ def soru_uyarla(
             "gerekce": f"Üretilemedi: {deneme} denemede modelden geçerli yanıt alınamadı.",
             "hatalar": hatalar,
         }
-    return _sonuc(secilen, deneme, hatalar)
+    return _sonuc(secilen, deneme, hatalar, puan)
 
 
-def _sonuc(aday: dict, deneme: int, hatalar: list[str]) -> dict:
+def _sonuc(aday: dict, deneme: int, hatalar: list[str], puan: str | None) -> dict:
     return {
-        "cumleler": aday["cumleler"],
+        "cumleler": aday["cumleler"] + ([puan] if puan else []),
         "islem": aday["islem"],
         "cevap": aday["cevap"],
         "denetim": aday["denetim"],

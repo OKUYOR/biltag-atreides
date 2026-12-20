@@ -11,6 +11,7 @@ import pytest
 
 from app.llm import LlmGecersizYanit, LlmIstegi, LlmUlasilamadi, LlmZamanAsimi, SahteSaglayici
 from app.uyarlama import islem_cikar, soru_uyarla, uyarla
+from app.uyarlama.soru import puan_ayir
 
 ASIL = "48 cevizi olan Ali, cevizlerinin 15'ini kardeşine verdiğine göre geriye kaç cevizi kalmıştır?"
 ASIL_ISLEM = "48 - 15"
@@ -349,3 +350,30 @@ def test_gorsel_gondermesi_hep_silinirse_soru_durur():
 
     assert (sonuc["durum"], sonuc["deneme"]) == ("durduruldu", 3)
     assert sonuc["gerekce"] == 'Asıl metinde "grafik" geçiyor, yenisinde yok.'
+
+
+# --- puan yazisi (#69) ------------------------------------------------------
+
+
+def test_puan_modele_gitmez_ve_sona_geri_eklenir():
+    sahte = SahteSaglayici([_cumleler(DOGRU), _islem(ASIL_ISLEM)])
+
+    sonuc = soru_uyarla(sahte, f"{ASIL} 10 puan", None, 10, ASIL_ISLEM)
+
+    assert sonuc["durum"] == "gecti"
+    assert sonuc["cumleler"] == [*DOGRU, "10 puan"]
+    assert all("10 puan" not in _giden_metin(i) for i in sahte.istekler)
+
+
+@pytest.mark.parametrize(
+    ("metin", "govde", "puan"),
+    [
+        ("Kaç kaldı? 10 puan", "Kaç kaldı?", "10 puan"),
+        ("İsimlendiriniz. (5 Puan)", "İsimlendiriniz.", "5 Puan"),
+        ("Toplamı bulunuz (5 puan).", "Toplamı bulunuz", "5 puan"),
+        ("Ali sınavda 80 puan", "Ali sınavda 80 puan", None),
+        ("10 puan", "10 puan", None),
+    ],
+)
+def test_puan_yalniz_soru_sonundaysa_ayrilir(metin, govde, puan):
+    assert puan_ayir(metin) == (govde, puan)

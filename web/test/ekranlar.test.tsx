@@ -49,7 +49,7 @@ test("yükle, metni onayla, karşılaştır, onayla akışı tıklanarak biter",
   expect([kamera.type, kamera.getAttribute("capture")]).toEqual(["file", "environment"]);
   // Hazır görsel galeriden veya bilgisayardan seçilir: kamera zorlanmaz.
   const gorsel = screen.getByLabelText<HTMLInputElement>("Görsel seç");
-  expect([gorsel.accept, gorsel.getAttribute("capture")]).toEqual(["image/jpeg,image/png", null]);
+  expect([gorsel.accept, gorsel.getAttribute("capture")]).toEqual(["image/jpeg,image/png,image/webp", null]);
   await k.upload(kamera, new File(["x"], "kagit.jpg", { type: "image/jpeg" }));
   await k.click(await screen.findByRole("checkbox", { name: /Öğrenci A/ }));
   await k.click(screen.getByRole("checkbox", { name: /Öğrenci B/ }));

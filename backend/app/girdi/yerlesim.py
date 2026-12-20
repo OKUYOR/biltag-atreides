@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import re
 import statistics
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import cv2
 import numpy as np
@@ -68,11 +68,18 @@ SAF_ORAN = 0.97
 KORU_BIRLESTIRME_MM = 3.0
 """Ayni sutunda arka arkaya gelen koru yapraklari bu araliktan yakinsa tek parca olur."""
 CIPLAK_NUMARA_EN_COK_MM = 15.0
+YASLI_SATIR_BOSLUK_KAT = 1.0
+"""Tek yazi satirinda komsu metin kutulari satir boyunun bu katindan yakinsa satir bolunmez."""
+CERCEVE_EN_AZ_ORAN = 0.6
+"""Sayfa cercevesi sayilan cizginin, sayfanin o yondeki boyuna en kucuk orani."""
+YARIM_CUMLE_BOY_ORANI = 0.6
+"""Cumle yarimken devam satirinin, sorunun satir boyuna en kucuk orani (cumle bittiyse 0.7)."""
 SATIR_BOSLUGU_KAT = 1.2
 """Soru metni, onceki satirla arasindaki bosluk metin satiri boyunun bu katini asmadikca surer."""
 
 _CUMLE_SONU = re.compile(r"[.?!:]\s*$")
-_CIPLAK_NUMARA = re.compile(r"^\s*(?:\d{1,3}\s?[.)]|soru\s*\d{1,3}\s?[.):\-]?)\s*$")
+_KESIR_SAYISI = re.compile(r"\d{1,3}")
+_CIPLAK_NUMARA = re.compile(r"^\s*(?:\d{1,3}\s?(?:[.\-]\s?\)|[.)])|soru\s*\d{1,3}\s?[.):\-]?)\s*$")
 _TIRNAKLAR = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "`": "'", "\u201c": '"', "\u201d": '"'})
 
 
@@ -163,6 +170,10 @@ class _Soru:
     siklar: list[str] = field(default_factory=list)
     metin_acik: bool = True
     elle_kontrol: bool = False
+    resimli: bool = False
+    """Numarasi resimle ayni bloktadir: sutundaki butun yazi bilgi icin toplanir, soru elle kalir."""
+    paydalar: list[tuple[_Satir, _Yaprak]] = field(default_factory=list)
+    """Alt alta yazilmis kesirlerin payda satirlari (metne "pay/payda" olarak islenir)."""
 
 
 # --- Iz maskesi ve ayirma cizgileri ----------------------------------------------------------
@@ -222,6 +233,45 @@ def _ayirma_cizgilerini_at(maske: np.ndarray, dpi: int) -> list[_Kutu]:
             continue
         maske[y : y + h, x0:x1] = False
         atilan.append(_Kutu(x0, y, x1, y + h))
+    return atilan
+
+
+def _cerceveyi_at(maske: np.ndarray, dpi: int) -> list[_Kutu]:
+    """Sayfa cercevesinin kenarlarini maskeden siler (yerinde) ve kutularini dondurur.
+
+    Cerceve her satira ve sutuna iz biraktigi icin yerlesim kesmesi hic yapilamaz. Kenar sayilan
+    cizgi uzun ve incedir ve sayfa kenarina dogru otesinde hic iz yoktur; boylece tablo ve sutun
+    cizgileri dokunulmadan kalir. Silinen kenarlar ciktida sabit parca olarak korunur."""
+    yk, gk = maske.shape
+    kalinlik = _mm_px(AYIRMA_CIZGISI_EN_COK_KALINLIK_MM, dpi)
+    atilan: list[_Kutu] = []
+    for _ in range(3):  # ic ice cift cizgili cerceve
+        bulunan: list[_Kutu] = []
+        for dikey in (True, False):
+            uzun = yk if dikey else gk
+            cekirdek = cv2.getStructuringElement(
+                cv2.MORPH_RECT, (1, round(uzun * CERCEVE_EN_AZ_ORAN)) if dikey else (round(uzun * CERCEVE_EN_AZ_ORAN), 1)
+            )
+            cizgiler = cv2.morphologyEx(maske.astype(np.uint8), cv2.MORPH_OPEN, cekirdek)
+            sayi, _etiket, istatistik, _ = cv2.connectedComponentsWithStats(cizgiler, connectivity=8)
+            for i in range(1, sayi):
+                x, y, g, h = (int(v) for v in istatistik[i, :4])
+                if (g if dikey else h) > kalinlik:
+                    continue
+                x0, y0 = max(0, x - 2), max(0, y - 2)
+                x1, y1 = min(gk, x + g + 2), min(yk, y + h + 2)
+                if dikey:
+                    once, sonra = maske[y0:y1, :x0], maske[y0:y1, x1:]
+                else:
+                    once, sonra = maske[:y0, x0:x1], maske[y1:, x0:x1]
+                if once.any() and sonra.any():
+                    continue
+                bulunan.append(_Kutu(x0, y0, x1, y1))
+        if not bulunan:
+            break
+        for k in bulunan:
+            maske[k.y0 : k.y1, k.x0 : k.x1] = False
+        atilan.extend(bulunan)
     return atilan
 
 
@@ -345,7 +395,7 @@ class _Kesici:
     def _dikey_parcalar(self, bolge: _Kutu, kutu: _Kutu) -> list[_Kutu]:
         profil = self.maske[kutu.y0 : kutu.y1, kutu.x0 : kutu.x1].any(axis=0)
         araliklar = [(kutu.x0 + a, kutu.x0 + b) for a, b in _dolu_araliklar(profil, self.dikey_bosluk)]
-        if len(araliklar) < 2:
+        if len(araliklar) < 2 or self._yasli_satir_mi(kutu):
             return [bolge]
         # Numarasi metninden genis bir aralikla ayrilmis soru ("1.      Ali'nin ...") bolunmez.
         ilk = _Kutu(araliklar[0][0], kutu.y0, araliklar[0][1], kutu.y1)
@@ -356,6 +406,21 @@ class _Kesici:
                 if len(araliklar) < 2:
                     return [bolge]
         return [_Kutu(a, bolge.y0, b, bolge.y1) for a, b in _ortalar(araliklar, bolge.x0, bolge.x1)]
+
+    def _yasli_satir_mi(self, kutu: _Kutu) -> bool:
+        """Iki yana yasli satirda kelime araligi sutun araligi kadar acilabilir. Butun iz tek bir
+        yazi satiriysa ve OCR/PDF kutulari birbirine yakinsa (araya resim veya sik girmemis) bolunmez."""
+        ogeler = _ogeler_icinde(self.ogeler, kutu)
+        if not ogeler or len(satirlara_ayir(ogeler)) != 1:
+            return False
+        sirali = sorted(ogeler, key=lambda o: o.kutu.x0)
+        boy = statistics.median(o.kutu.yukseklik for o in sirali)
+        sag = sirali[0].kutu.x1
+        for o in sirali[1:]:
+            if o.kutu.x0 - sag > YASLI_SATIR_BOSLUK_KAT * boy or kural.numara_bul(o.metin) is not None:
+                return False
+            sag = max(sag, o.kutu.x1)
+        return sirali[0].kutu.x0 - kutu.x0 <= boy and kutu.x1 - sag <= boy
 
     # -- yatay bantlar ve sutun gruplari
     def _yatay(self, bolge: _Kutu, bantlar: list[tuple[int, int]], sutun: int) -> None:
@@ -541,10 +606,12 @@ class _SayfaCozumu:
     maske: np.ndarray
     yapraklar: list[_Yaprak]
     atilan: list[_Kutu]
+    cerceve: list[_Kutu]
 
 
 def _sayfayi_ayristir(sayfa: HamSayfa) -> _SayfaCozumu:
     maske = iz_maskesi(sayfa.goruntu)
+    cerceve = _cerceveyi_at(maske, sayfa.dpi)
     atilan = _ayirma_cizgilerini_at(maske, sayfa.dpi)
     kesici = _Kesici(maske, sayfa.dpi, sayfa.satirlar, sayfa.no, atilan)
     yapraklar = kesici.kes()
@@ -564,7 +631,7 @@ def _sayfayi_ayristir(sayfa: HamSayfa) -> _SayfaCozumu:
         y.sabit = y.kutu.y0 >= alt_y and y.kutu.yukseklik <= alt_boy
         if y.saf and len(y.satirlar) == 1:
             y.x_yuksekligi = _x_yuksekligi(maske, y.kutu)
-    return _SayfaCozumu(sayfa, maske, sonuc, atilan)
+    return _SayfaCozumu(sayfa, maske, sonuc, atilan, cerceve)
 
 
 # --- Sorular ---------------------------------------------------------------------------------
@@ -597,7 +664,25 @@ def _sorulari_bul(yapraklar: list[_Yaprak]) -> list[_Soru]:
             continue
         adaylar.append(i)
         numaralar.append(numara.no)
-    baslangiclar = {adaylar[j] for j in kural.soru_zinciri_sec(numaralar)}
+    secilen = [j for j in kural.soru_zinciri_sec(numaralar)]
+    baslangiclar = {adaylar[j] for j in secilen}
+    # Dizide atlanan numara resimli bir blokta olabilir ("9) [sut kutusu] Uretim Tarihi ...").
+    # Yalnizca iki komsu soru arasindaki bosluk doldurulur; boylece resimdeki rakam soru sayilmaz.
+    resimliler: set[int] = set()
+    for once, sonra in zip(secilen, secilen[1:]):
+        aranan = numaralar[once] + 1
+        for i in range(adaylar[once] + 1, adaylar[sonra]):
+            if aranan >= numaralar[sonra]:
+                break
+            satir, yaprak = akis[i]
+            if yaprak.saf or satir is not yaprak.satirlar[0]:
+                continue
+            numara = kural.numara_bul(satir.metin)
+            if numara is None or numara.no != aranan or satir.kutu.x0 - yaprak.kutu.x0 > 0.5 * satir.yukseklik:
+                continue
+            resimliler.add(i)
+            aranan += 1
+    baslangiclar |= resimliler
 
     sorular: list[_Soru] = []
     soru: _Soru | None = None
@@ -609,11 +694,26 @@ def _sorulari_bul(yapraklar: list[_Yaprak]) -> list[_Soru]:
             soru = _Soru([(satir, yaprak)], numara.etiket, numara.kalan)
             if satir.guven < kural.GUVEN_ESIGI:
                 soru.elle_kontrol = True
+            if i in resimliler:
+                soru.resimli = soru.elle_kontrol = True
             sorular.append(soru)
             continue
         if soru is None:
             continue
-        ozel = kural.sik_mi(metin) or kural.kisisel_mi(metin) or kural.cevap_alani_mi(metin)
+        ozel = (
+            kural.sik_mi(metin)
+            or kural.kisisel_mi(metin)
+            or kural.cevap_alani_mi(metin)
+            or kural.sekil_etiketi_mi(metin)
+        )
+        if soru.resimli and soru.metin_acik:
+            ilk_yaprak = soru.satirlar[0][1]
+            if not ozel and (yaprak.sayfa, yaprak.sutun) == (ilk_yaprak.sayfa, ilk_yaprak.sutun):
+                soru.satirlar.append((satir, yaprak))
+                continue
+            soru.metin_acik = False
+        if soru.metin_acik and _paydayi_ekle(soru, satir, yaprak):
+            continue
         if soru.metin_acik:
             karar = None if ozel else _devam_mi(soru, satir, yaprak, ilk_sira, son_sira)
             if karar is True:
@@ -630,6 +730,32 @@ def _sorulari_bul(yapraklar: list[_Yaprak]) -> list[_Soru]:
     return sorular
 
 
+def _paydayi_ekle(soru: _Soru, satir: _Satir, yaprak: _Yaprak) -> bool:
+    """Yalniz bir sayidan olusan satir, onceki satirdaki bir sayinin hemen altindaysa kesrin
+    paydasidir: sayi "pay/payda" yapilir. Soru kesirli oldugundan zaten elle kontrole duser."""
+    if not _KESIR_SAYISI.fullmatch(satir.metin):
+        return False
+    onceki_satir, onceki = soru.satirlar[-1]
+    if (yaprak.sayfa, yaprak.sutun) != (onceki.sayfa, onceki.sutun):
+        return False
+    payda = satir.kutu
+    for sira, oge in enumerate(onceki_satir.ogeler):
+        k = oge.kutu
+        if not _KESIR_SAYISI.fullmatch(oge.metin) or min(k.x1, payda.x1) <= max(k.x0, payda.x0):
+            continue
+        if not (payda.y0 > (k.y0 + k.y1) / 2 and payda.y0 - k.y1 < k.yukseklik):
+            continue
+        onceki_satir.ogeler[sira] = replace(oge, metin=f"{oge.metin}/{satir.metin}")
+        if len(soru.satirlar) == 1:
+            numara = kural.numara_bul(onceki_satir.metin)
+            assert numara is not None
+            soru.ilk_metin = numara.kalan
+        soru.paydalar.append((satir, yaprak))
+        soru.elle_kontrol = True
+        return True
+    return False
+
+
 def _devam_mi(
     soru: _Soru,
     satir: _Satir,
@@ -641,16 +767,23 @@ def _devam_mi(
     onceki_satir, onceki = soru.satirlar[-1]
     ilk_satir, _ = soru.satirlar[0]
     h = onceki_satir.yukseklik
-    if not 0.7 <= satir.yukseklik / max(h, 1e-6) <= 1.4:
+    # OCR kutusu kisa satirda ("olur?") dar cikar: boy sorunun ortanca satir boyuyla kiyaslanir,
+    # cumle yarim kaldiysa alt sinir gevser.
+    boy = statistics.median(s.yukseklik for s, _ in soru.satirlar)
+    en_az = 0.7 if _CUMLE_SONU.search(_soru_metni(soru)) else YARIM_CUMLE_BOY_ORANI
+    if not en_az <= satir.yukseklik / max(boy, 1e-6) <= 1.4:
         return None
     ayni_sutun = (yaprak.sayfa, yaprak.sutun) == (onceki.sayfa, onceki.sutun)
     if ayni_sutun:
-        if yaprak.sira not in (onceki.sira, onceki.sira + 1):
+        son = max([onceki.sira, *(p.sira for _, p in soru.paydalar)])
+        if yaprak.sira not in (onceki.sira, son, son + 1):
             return None
         if yaprak is onceki:
             bosluk = satir.kutu.y0 - onceki_satir.kutu.y1
         else:
-            bosluk = yaprak.kutu.y0 - onceki.kutu.y1
+            # Alt alta kesirde bosluk paydanin altindan olculur.
+            alt = max([onceki.kutu.y1, *(p.kutu.y1 for _, p in soru.paydalar if (p.sayfa, p.sutun) == (yaprak.sayfa, yaprak.sutun))])
+            bosluk = yaprak.kutu.y0 - alt
         # Izden ize bosluk; 1,5 satir araligi (~1 satir boyu bosluk) da ayni paragraftir.
         if bosluk > SATIR_BOSLUGU_KAT * h:
             return None
@@ -744,6 +877,14 @@ def _parcalari_kur(cozum: _SayfaCozumu, soru_yapragi: dict[int, int], punto: dic
                 ozgun_punto=punto.get(t.soru_sira) if t.soru_sira is not None else None,
             )
         )
+    for c in cozum.cerceve:
+        x0, y0, x1, y1 = _mm_kutu(c, dpi)
+        parcalar.append(
+            HamParca(
+                tur="koru", x_mm=x0, y_mm=y0, genislik_mm=round(x1 - x0, 2), yukseklik_mm=round(y1 - y0, 2),
+                sabit=True, soru_sira=None, ozgun_punto=None,
+            )
+        )
     atilan = []
     for c in cozum.atilan:
         x0, y0, x1, y1 = _mm_kutu(c, dpi)
@@ -777,10 +918,17 @@ def sayfalari_coz(sayfalar: list[HamSayfa]) -> OkumaSonucu:
     sonuc_sorular: list[BulunanSoru] = []
     for sira, soru in enumerate(bulunan, start=1):
         metin = _soru_metni(soru)
-        elle = soru.elle_kontrol or not metin or kural.kesir_var_mi(metin) or kural.kopuk_ek_var_mi(metin)
+        elle = (
+            soru.elle_kontrol
+            or not metin
+            or kural.kesir_var_mi(metin)
+            or kural.kopuk_ek_var_mi(metin)
+            or (kural.dusen_islec_var_mi(metin) and any(y.ocr for _, y in soru.satirlar))
+        )
         # Yaprak ancak butun satirlari bu sorunun metniyse soru parcasidir.
-        soru_satirlari = {id(s) for s, _ in soru.satirlar}
-        yapraklar = {id(y): y for _, y in soru.satirlar}
+        butun = soru.satirlar + soru.paydalar
+        soru_satirlari = {id(s) for s, _ in butun}
+        yapraklar = {id(y): y for _, y in butun}
         x_boylari: list[float] = []
         for y in yapraklar.values():
             if all(id(s) in soru_satirlari for s in y.satirlar) and y.saf:

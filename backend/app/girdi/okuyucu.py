@@ -13,18 +13,18 @@ from app.girdi import ocr, pdf, yerlesim
 from app.girdi.tipler import HamSayfa, OkumaSonucu
 from app.semalar import ApiHatasi
 
-DosyaTuru = Literal["pdf", "png", "jpeg", "docx"]
+DosyaTuru = Literal["pdf", "png", "jpeg", "webp", "docx"]
 
 EN_FAZLA_BAYT = 20 * 1024 * 1024
 """Yuklenebilecek en buyuk dosya (20 MB). Telefon fotografi ve cok sayfali PDF sigar."""
 
 WORD_MESAJI = "Yalnızca .docx Word dosyası yüklenebilir. Dosyayı .docx veya PDF olarak kaydedip yükleyin."
-TUR_MESAJI = "Yalnızca JPG, PNG, PDF veya Word (.docx) dosyası yüklenebilir."
+TUR_MESAJI = "Yalnızca JPG, PNG, WebP, PDF veya Word (.docx) dosyası yüklenebilir."
 BOYUT_MESAJI = f"Dosya en çok {EN_FAZLA_BAYT // (1024 * 1024)} MB olabilir."
 BOS_DOSYA_MESAJI = "Dosya boş."
 SORU_YOK_MESAJI = "Soru bulunamadı. Soruların numaralı (1. veya 1) gibi) olduğundan emin olun."
 
-_UZANTILAR: dict[str, DosyaTuru] = {".pdf": "pdf", ".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".docx": "docx"}
+_UZANTILAR: dict[str, DosyaTuru] = {".pdf": "pdf", ".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".webp": "webp", ".docx": "docx"}
 _ESKI_WORD_UZANTILARI = {".doc", ".docm", ".dotx", ".odt", ".rtf"}
 
 _PNG_IMZASI = b"\x89PNG\r\n\x1a\n"
@@ -39,6 +39,8 @@ def _imzadan_tur(icerik: bytes) -> DosyaTuru | None:
         return "png"
     if icerik.startswith(_JPEG_IMZASI):
         return "jpeg"
+    if icerik[:4] == b"RIFF" and icerik[8:12] == b"WEBP":
+        return "webp"
     # PDF basligi ilk 1024 baytta herhangi bir yerde olabilir (PDF 1.7, 7.5.2 notu).
     if _PDF_IMZASI in icerik[:1024]:
         return "pdf"
@@ -48,7 +50,7 @@ def _imzadan_tur(icerik: bytes) -> DosyaTuru | None:
 
 
 def _aile(tur: str) -> str:
-    return "resim" if tur in ("png", "jpeg") else tur
+    return "resim" if tur in ("png", "jpeg", "webp") else tur
 
 
 def dosya_turunu_bul(dosya_adi: str | None, icerik: bytes) -> DosyaTuru:
