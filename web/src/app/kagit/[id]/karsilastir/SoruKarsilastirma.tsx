@@ -135,12 +135,12 @@ export function SoruKarsilastirma({ asil, yeni, mesgul, yap, vazgec, degisti }: 
 
 /** Sunucunun durdurma gerekçesi; işlem ve cevap biliniyorsa iki sonuç alt alta. */
 function Durdurma({ yeni, children }: { yeni: UyarlanmisSoru; children: React.ReactNode }) {
-  const { islem, cevap, sayilar, olumsuzluk_kosul: kosul, siklar } = yeni.denetim;
+  const { islem, cevap, sayilar, olumsuzluk_kosul: kosul, siklar, gonderme } = yeni.denetim;
   const satirlar = (!islem.gecti || !cevap.gecti) && islem.asil && islem.yeni && cevap.asil && cevap.yeni
     ? { asil: [islem.asil, cevap.asil] as const, yeni: [islem.yeni, cevap.yeni] as const }
     : null;
   const neden = !islem.gecti ? "işlem değişti" : !cevap.gecti ? "cevap değişti" : !sayilar.gecti ? "sayılar değişti"
-    : !kosul.gecti ? "olumsuzluk veya koşul değişti" : !siklar.gecti ? "şıklar değişti" : null;
+    : !kosul.gecti ? "olumsuzluk veya koşul değişti" : !siklar.gecti ? "şıklar değişti" : gonderme?.gecti === false ? "görsele gönderme veya öncül değişti" : null;
   // Sayı satırlarının anlatmadığı bir sorun varsa sunucunun cümlesi de yazılır.
   const gerekceYaz = !satirlar || !sayilar.gecti || !kosul.gecti || !siklar.gecti;
   const parcala = (i: string, c: string) => `${islemYaz(i)} = ${c}`.split(" ");
@@ -181,17 +181,19 @@ function Durdurma({ yeni, children }: { yeni: UyarlanmisSoru; children: React.Re
 }
 
 function DenetimKutulari({ yeni, sikli }: { yeni: UyarlanmisSoru; sikli: boolean }) {
-  const { sayilar, islem, cevap, olumsuzluk_kosul: kosul, siklar, cumle_uzunlugu: uzunluk } = yeni.denetim;
+  const { sayilar, islem, cevap, olumsuzluk_kosul: kosul, siklar, cumle_uzunlugu: uzunluk, gonderme } = yeni.denetim;
   const sonuc = (gecti: boolean) => (gecti ? "Eşleşiyor" : "Değişti");
   const kutular = [
     ["Sayılar", sayilar.gecti, sonuc(sayilar.gecti)],
-    ["İşlem", islem.gecti, sonuc(islem.gecti)],
-    ["Cevap", cevap.gecti, sonuc(cevap.gecti)],
+    ["İşlem", islem.gecti, islem.hesaplanmadi ? "Hesaplanmadı" : sonuc(islem.gecti)],
+    ["Cevap", cevap.gecti, cevap.hesaplanmadi ? "Hesaplanmadı" : sonuc(cevap.gecti)],
     ["Olumsuzluk ve koşul", kosul.gecti, sonuc(kosul.gecti)],
     ["Şıklar", siklar.gecti, sikli ? sonuc(siklar.gecti) : "Şık yok"],
     ["Cümle uzunluğu", uzunluk.gecti, `En uzun ${uzunluk.en_uzun} / ${uzunluk.sinir} kelime`],
+    ...(gonderme ? [["Görsel ve öncüller", gonderme.gecti, gonderme.gecti ? "Korundu" : "Değişti"] as const] : []),
   ] as const;
   return (
+    <>
     <ul aria-label="Denetim" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {kutular.map(([ad, gecti, aciklama]) => (
         <li key={ad} className="flex min-h-12 flex-wrap items-center gap-x-2 rounded-[9px] border border-cizgi px-3 py-2 text-[13px]">
@@ -202,5 +204,7 @@ function DenetimKutulari({ yeni, sikli }: { yeni: UyarlanmisSoru; sikli: boolean
         </li>
       ))}
     </ul>
+    {cevap.hesaplanmadi && <p className="text-[13px] font-medium">Cevap görsele bağlı, hesaplanmadı; metin denetlendi.</p>}
+    </>
   );
 }
