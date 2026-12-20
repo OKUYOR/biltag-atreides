@@ -52,7 +52,7 @@ def a4_piksel(dpi: int = VARSAYILAN_DPI) -> tuple[int, int]:
 
 
 def goruntuyu_coz(icerik: bytes) -> np.ndarray:
-    """JPEG/PNG baytlarini EXIF yonune gore dondurulmus gri goruntuye cevirir."""
+    """JPEG/PNG/WebP baytlarini EXIF yonune gore dondurulmus gri goruntuye cevirir."""
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)

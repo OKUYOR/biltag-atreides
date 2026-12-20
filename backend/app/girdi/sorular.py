@@ -34,8 +34,8 @@ def turkce_kucuk(metin: str) -> str:
 
 # --- Soru numarasi -------------------------------------------------------------------------
 
-# "1." / "1)" / "1 -" degil; ardindan rakam gelmemeli ("1.5 kg" bir numara degildir).
-_NUMARA = re.compile(r"^\s*(?P<etiket>(?P<no>\d{1,3})\s?[.)])(?!\d)")
+# "1." / "1)" / "1.)" / "1-)"; tek basina "1 -" degil. Ardindan rakam gelmemeli ("1.5 kg" degildir).
+_NUMARA = re.compile(r"^\s*(?P<etiket>(?P<no>\d{1,3})\s?(?:[.\-]\s?\)|[.)]))(?!\d)")
 # "Soru 1", "SORU 1:", "soru 1." (kucuk harfe cevrilmis metinde aranir).
 _SORU_NUMARA = re.compile(r"^\s*(?P<etiket>soru\s*(?P<no>\d{1,3})(?:\s?[.):\-])?)(?!\d)")
 
@@ -103,10 +103,10 @@ def soru_zinciri_sec(numaralar: list[int]) -> list[int]:
 
 # --- Siklar --------------------------------------------------------------------------------
 
-# Satir basinda: "A)", "a)", "A.", "A -" degil. Ardindan metin gelmeli.
-_SIK_BASI = re.compile(r"^\s*[A-Ea-e]\s?[).](?=\s|$)")
+# Satir basinda: "A)", "a)", "C)Eleştiri", "A."; "A -" degil. Noktali yazimda bosluk sart ("A.B.").
+_SIK_BASI = re.compile(r"^\s*[A-Ea-e]\s?(?:\)|\.(?=\s|$))")
 # Satir icinde ikinci, ucuncu sik: yalnizca parantezli yazim ("B)"), once bosluk.
-_SIK_ICERDE = re.compile(r"(?<=\s)[A-Ea-e]\s?\)(?=\s|$)")
+_SIK_ICERDE = re.compile(r"(?<=\s)[A-Ea-e]\s?\)")
 
 
 def sik_mi(metin: str) -> bool:

@@ -15,7 +15,7 @@
 ## Girdi
 | ID | Gereksinim | Ö |
 |---|---|---|
-| FR-10 | Boş kâğıdın fotoğrafı (.jpg, .png) düzleştirilir, gölgesi temizlenir ve sunucudaki OCR ile okunur; metinle birlikte yeri de alınır | M |
+| FR-10 | Boş kâğıdın fotoğrafı (.jpg, .png, .webp) düzleştirilir, gölgesi temizlenir ve sunucudaki OCR ile okunur; metinle birlikte yeri de alınır | M |
 | FR-11 | Metin içeren PDF'te metin ve yeri doğrudan dosyadan alınır | M |
 | FR-12 | Taranmış (metin içermeyen) PDF, OCR hattına yönlendirilir | S |
 | FR-13 | Metin sorulara bölünür; öğretmen okunan metni düzeltip onaylar. Onaydan önce dış API'ye hiçbir şey gitmez | M |

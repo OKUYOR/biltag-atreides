@@ -171,9 +171,9 @@ export const sahteApi: Api = {
   }),
   kagitYukle: async ({ dosya, baslik, sinif }) => {
     const uzanti = dosya.name.split(".").at(-1)?.toLowerCase() ?? "";
-    const kaynak = { docx: "docx", pdf: "pdf", jpg: "fotograf", jpeg: "fotograf", png: "fotograf" }[uzanti] as
+    const kaynak = { docx: "docx", pdf: "pdf", jpg: "fotograf", jpeg: "fotograf", png: "fotograf", webp: "fotograf" }[uzanti] as
       | "docx" | "pdf" | "fotograf" | undefined;
-    if (!kaynak) throw new ApiHatasi(415, "DOSYA_TURU", "Yalnızca fotoğraf (.jpg, .png), PDF veya Word (.docx) yüklenebilir.");
+    if (!kaynak) throw new ApiHatasi(415, "DOSYA_TURU", "Yalnızca fotoğraf (.jpg, .png, .webp), PDF veya Word (.docx) yüklenebilir.");
     // Hangi dosya seçilirse seçilsin uydurma örnek kâğıt "okunmuş" gibi döner.
     const ornek = structuredClone(ornekKagitlar.find((k) => k.sonuc.kagit.id === (kaynak === "docx" ? "kagit-003" : "kagit-001"))!);
     const simdi = new Date();
