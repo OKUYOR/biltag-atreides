@@ -9,7 +9,7 @@ import { Karsilastir } from "../src/app/kagit/[id]/karsilastir/Karsilastir";
 import { MetinOnayi } from "../src/app/kagit/[id]/metin/MetinOnayi";
 import { Yazdir } from "../src/app/kagit/[id]/yazdir/Yazdir";
 import YeniKagit from "../src/app/yeni/page";
-import { GidenVeriPaneli } from "../src/arayuz/GidenVeriPaneli";
+import { GidenVeriPaneli, okunurHale } from "../src/arayuz/GidenVeriPaneli";
 
 const push = vi.fn<(adres: string) => void>();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -46,20 +46,42 @@ async function uyarlanmis() {
   return id;
 }
 
-test("giden veri paneli metni ve bayt sayısını aynen gösterir, Escape ile kapanır", async () => {
+test("giden veri paneli metni okunur gösterir, ham metni ve bayt sayısını saklamaz, Escape ile kapanır", async () => {
   const k = userEvent.setup();
   render(<GidenVeriPaneli />);
   const dugme = screen.getByRole("button", { name: "Dışarı giden veri" });
   expect(dugme.getAttribute("aria-expanded")).toBe("false");
   await k.click(dugme);
   const panel = await screen.findByRole("region", { name: "Dışarı giden veri" });
-  const { kayitlar } = await sahteApi.gidenVeri();
-  expect(await within(panel).findByText(kayitlar[0]!.giden_metin)).toBeTruthy();
+  const { kayitlar, toplam_bayt } = await sahteApi.gidenVeri();
+  const ham = kayitlar[0]!.giden_metin;
+  const { soru_metni } = JSON.parse(ham) as { soru_metni: string };
+  expect(await within(panel).findByText(soru_metni)).toBeTruthy();
+  expect(within(panel).getByText("Soru")).toBeTruthy();
+  expect(within(panel).getByText("Cümle başına en fazla kelime").nextElementSibling?.textContent).toBe("10");
+  expect(within(panel).queryByText("gorev", { exact: false, ignore: "pre" })).toBeNull();
+  expect(within(panel).getByText(ham, { selector: "pre" })).toBeTruthy();
   expect(panel.textContent).toMatch(/Öğrenci adı\s*✓ Gönderilmedi/);
-  expect(panel.textContent).toContain("214 bayt");
+  expect(panel.textContent).toContain(`${toplam_bayt.toLocaleString("tr-TR")} bayt`);
   await k.keyboard("{Escape}");
   expect(screen.queryByRole("region")).toBeNull();
   expect(document.activeElement).toBe(dugme);
+});
+
+test("giden metin: her görev başlıklı alanlara çevrilir, çözülemeyen metin olduğu gibi kalır", () => {
+  expect(okunurHale('{"gorev": "uyarlama", "soru_metni": "Hangisi?", "siklar": ["3", "5"], "ayarlar": {"max_kelime": 6}}\nÖnceki yanıtın denetimden geçmedi.')).toEqual([
+    { ad: "Soru", deger: "Hangisi?" },
+    { ad: "Şıklar", deger: "A) 3\nB) 5" },
+    { ad: "Cümle başına en fazla kelime", deger: "6" },
+    { ad: "Düzeltme notu", deger: "Önceki yanıtın denetimden geçmedi." },
+  ]);
+  expect(okunurHale('{"gorev": "islem_cikarma", "metin": "48 - 15"}')).toEqual([{ ad: "Metin", deger: "48 - 15" }]);
+  expect(okunurHale('{"gorev": "uyari", "asil_metin": "Uzun.", "yeni_metin": "Kısa."}')).toEqual([
+    { ad: "Asıl metin", deger: "Uzun." },
+    { ad: "Sadeleştirilmiş metin", deger: "Kısa." },
+  ]);
+  expect(okunurHale("düz metin")).toBeNull();
+  expect(okunurHale("[1, 2]")).toBeNull();
 });
 
 test("giden veri paneli: hiç gönderim yoksa ve istek düşerse bunu söyler", async () => {
