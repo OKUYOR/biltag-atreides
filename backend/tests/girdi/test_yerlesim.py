@@ -339,3 +339,137 @@ def test_onculler_soru_metninde_sirasiyla_kalir():
         "ifadelerinden hangileri doğrudur?"
     )
     assert soru.siklar == ["A) Yalnız I", "B) I ve II"]
+
+
+# --- #69: iki yana yaslı satır ------------------------------------------------------------
+
+
+def _yasli_satir(y_mm: float, x_mm: float, kelimeler: str, aralik_mm: float) -> list[Yazi]:
+    """Kelimeleri aralarında geniş boşlukla dizer (12 punto Arial/DejaVu için yaklaşık genişlik)."""
+    yazilar, x = [], x_mm
+    for kelime in kelimeler.split():
+        yazilar.append(Yazi(x, y_mm, kelime, 12))
+        x += len(kelime) * 2.3 + aralik_mm
+    return yazilar
+
+
+def test_iki_yana_yasli_satir_kelime_arasindan_bolunmez():
+    yazilar = _yasli_satir(40, 20, "1. Ali'nin 48 cevizi vardır. Kardeşine 15 tane", 7.0)
+    yazilar.append(Yazi(25.5, 46.5, "verdi. Geriye kaç cevizi kalır?"))
+
+    sonuc, sayfalar = _coz([SayfaTasarimi(yazilar=yazilar)])
+
+    _ortak_denetimler(sonuc, sayfalar)
+    assert [s.asil_metin for s in sonuc.sorular] == [
+        "Ali'nin 48 cevizi vardır. Kardeşine 15 tane verdi. Geriye kaç cevizi kalır?"
+    ]
+    assert sonuc.sorular[0].elle_kontrol is False
+
+
+def test_birlestirilemeyecek_kadar_acik_satir_elle_kontrole_duser():
+    yazilar = [Yazi(20, 40, "1. Ali 48 cevizinin 15 tanesini")]
+    yazilar += _yasli_satir(46.5, 25.5, "kardeşine verirse geriye", 35.0)
+
+    sonuc, _ = _coz([SayfaTasarimi(yazilar=yazilar)])
+
+    assert sonuc.sorular[0].elle_kontrol is True
+
+
+def test_yan_yana_iki_soru_birlestirilmez():
+    yazilar = [Yazi(20, 40, "1. 5 ile 3 kaç eder?"), Yazi(75, 40, "2. 9 ile 6 kaç eder?")]
+
+    sonuc, _ = _coz([SayfaTasarimi(yazilar=yazilar)])
+
+    assert [s.asil_metin for s in sonuc.sorular] == ["5 ile 3 kaç eder?", "9 ile 6 kaç eder?"]
+
+
+@pytest.mark.parametrize("not_", ["(10 puan)", "(5 P)", "10 puan"])
+def test_sagdaki_puan_notu_soru_metnine_katilmaz(not_):
+    yazilar = [Yazi(20, 40, "1. 5 ile 3 kaç eder?"), Yazi(68, 40, not_)]
+
+    sonuc, _ = _coz([SayfaTasarimi(yazilar=yazilar)])
+
+    assert sonuc.sorular[0].asil_metin == "5 ile 3 kaç eder?"
+    assert sonuc.sorular[0].elle_kontrol is False
+
+
+# --- #69: sayfa çerçevesi -----------------------------------------------------------------
+
+
+def _cerceve(x0: float = 8, y0: float = 8, x1: float = 202, y1: float = 289, kalinlik: float = 0.5) -> list[Sekil]:
+    return [
+        Sekil(x0, y0, x1 - x0, kalinlik, 0),
+        Sekil(x0, y1, x1 - x0, kalinlik, 0),
+        Sekil(x0, y0, kalinlik, y1 - y0, 0),
+        Sekil(x1, y0, kalinlik, y1 - y0 + kalinlik, 0),
+    ]
+
+
+@pytest.mark.parametrize(
+    "sekiller",
+    [_cerceve(), _cerceve() + _cerceve(10, 10, 200, 287), _cerceve(y0=30)],
+    ids=["tek cerceve", "cift cizgili", "basligin altindan baslayan"],
+)
+def test_sayfa_cercevesi_sorulari_gizlemez(sekiller):
+    tasarim = ceviz_sayfasi()
+    tasarim.yazilar.append(Yazi(20, 80, "2. 9 ile 6'nın toplamı kaçtır?"))
+    tasarim.sekiller = sekiller
+
+    sonuc, sayfalar = _coz([tasarim])
+
+    _ortak_denetimler(sonuc, sayfalar)
+    assert [s.etiket for s in sonuc.sorular] == ["1.", "2."]
+    assert sonuc.sorular[0].asil_metin == CEVIZ_SORUSU.removeprefix("1. ")
+    assert not any(s.elle_kontrol for s in sonuc.sorular)
+
+
+@pytest.mark.parametrize("aci", [0.2, 0.4, 1.0, -0.6])
+def test_hafif_egik_cerceve_sorulari_gizlemez(aci):
+    tasarim = ceviz_sayfasi()
+    tasarim.sekiller = _cerceve()
+    s = pdf_sayfalari(metinli_pdf([tasarim]))[0]
+    yk, gk = s.goruntu.shape
+    donusum = cv2.getRotationMatrix2D((gk / 2, yk / 2), aci, 1.0)
+    egik = cv2.warpAffine(s.goruntu, donusum, (gk, yk), borderValue=255)
+
+    sonuc = sayfalari_coz([HamSayfa(1, egik, s.dpi, s.satirlar or [], "pdf_metin")])
+
+    assert [q.asil_metin for q in sonuc.sorular] == [CEVIZ_SORUSU.removeprefix("1. ")]
+    # Cerceve ciktida korunur ama butun sayfayi kaplayan tek parca olmaz.
+    assert all(p.genislik_mm < 15 or p.yukseklik_mm < 15 for p in sonuc.sayfalar[0].parcalar if p.sabit)
+
+
+def test_sayfayi_kaplamayan_tablonun_cizgileri_atilmaz():
+    tasarim = SayfaTasarimi(
+        yazilar=[Yazi(20, 40, "1. Tabloya göre kaç elma vardır?")], sekiller=_cerceve(20, 60, 120, 110)
+    )
+
+    sonuc, sayfalar = _coz([tasarim])
+
+    _ortak_denetimler(sonuc, sayfalar)
+    assert sonuc.sayfalar[0].atilan_cizgiler == []
+
+
+@pytest.mark.parametrize("sagdaki", ["Cevap: ........", "B) 15", "Ad Soyad: ......"])
+def test_genis_araligin_ardindaki_ayri_oge_soru_metnine_katilmaz(sagdaki):
+    yazilar = [Yazi(20, 40, "1. 5 ile 3 kaç eder?"), Yazi(68, 40, sagdaki)]
+
+    sonuc, _ = _coz([SayfaTasarimi(yazilar=yazilar)])
+
+    assert sonuc.sorular[0].asil_metin == "5 ile 3 kaç eder?"
+    assert sonuc.sorular[0].elle_kontrol is False
+
+
+def test_genis_araliktaki_cizim_yaziyi_birlestirmez():
+    # "eder?" ile sagdaki yazi arasinda kucuk bir sekil var: iki yazi ayni satir degildir.
+    # Yazinin genisligi yazi tipine gore degisir (CI: DejaVu, Windows: Arial): konumlar olculur.
+    soru = Yazi(20, 40, "1. 5 ile 3 kaç eder?")
+    olcum = pdf_sayfalari(metinli_pdf([SayfaTasarimi(yazilar=[soru])]))[0]
+    son_mm = max(o.kutu.x1 for o in olcum.satirlar) * 25.4 / olcum.dpi
+    tasarim = SayfaTasarimi(
+        yazilar=[soru, Yazi(son_mm + 12.5, 40, "Kutu")], sekiller=[Sekil(son_mm + 5, 39, 3, 5, 60)]
+    )
+
+    sonuc, _ = _coz([tasarim])
+
+    assert [s.asil_metin for s in sonuc.sorular] == ["5 ile 3 kaç eder?"]

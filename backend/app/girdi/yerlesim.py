@@ -68,8 +68,18 @@ SAF_ORAN = 0.97
 KORU_BIRLESTIRME_MM = 3.0
 """Ayni sutunda arka arkaya gelen koru yapraklari bu araliktan yakinsa tek parca olur."""
 CIPLAK_NUMARA_EN_COK_MM = 15.0
-YASLI_SATIR_BOSLUK_KAT = 1.0
+YASLI_SATIR_BOSLUK_KAT = 3.0
 """Tek yazi satirinda komsu metin kutulari satir boyunun bu katindan yakinsa satir bolunmez."""
+YASLI_SATIR_DAR_BOSLUK_KAT = 1.0
+"""Bundan genis bosluk ancak sagdaki yazi yeni bir oge degilse ve arada cizim yoksa kelime arasidir."""
+CERCEVE_KENAR_MM = 25.0
+"""Egik cerceve: iki yani sayfa kenarina bu kadardan yakin, ..."""
+CERCEVE_BOY_ORANI = 0.5
+"""... boyu sayfanin en az bu orani olan cizim."""
+CERCEVE_SERIT_MM = 8.0
+"""Egik cercevenin kutu kenarindan bu kadar icerideki duz parcalar silinir."""
+CERCEVE_CIZGI_EN_AZ_MM = 15.0
+"""Bundan kisa duz parca cizgi sayilmaz (harfler korunur)."""
 CERCEVE_EN_AZ_ORAN = 0.6
 """Sayfa cercevesi sayilan cizginin, sayfanin o yondeki boyuna en kucuk orani."""
 YARIM_CUMLE_BOY_ORANI = 0.6
@@ -275,6 +285,50 @@ def _cerceveyi_at(maske: np.ndarray, dpi: int) -> list[_Kutu]:
     return atilan
 
 
+def _egik_cerceveyi_at(maske: np.ndarray, dpi: int) -> list[_Kutu]:
+    """Sayfayi kusatan cercevenin kenarlarini, hafif egik olsa da siler (yerinde).
+
+    `_cerceveyi_at` sayfa boyunca tek piksel sutununda kalan cizgi arar; tarama birkac onda bir
+    derece egikse bulamaz. Burada once iki yani sayfa kenarina yakin bilesen bulunur, sonra
+    yalnizca kenar seritlerindeki kisa duz parcalar silinir. Her kenar icin ayri kutu doner.
+    """
+    yk, gk = maske.shape
+    kenar, serit = _mm_px(CERCEVE_KENAR_MM, dpi), _mm_px(CERCEVE_SERIT_MM, dpi)
+    boy = _mm_px(CERCEVE_CIZGI_EN_AZ_MM, dpi)
+    sayi, etiket, istatistik, _ = cv2.connectedComponentsWithStats(maske.astype(np.uint8), connectivity=8)
+    atilan: list[_Kutu] = []
+    for i in range(1, sayi):
+        x, y, g, h = (int(v) for v in istatistik[i, :4])
+        if x > kenar or x + g < gk - kenar or h < CERCEVE_BOY_ORANI * yk:
+            continue
+        bilesen = (etiket[y : y + h, x : x + g] == i).astype(np.uint8)
+        dikey = cv2.morphologyEx(bilesen, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, boy)))
+        yatay = cv2.morphologyEx(bilesen, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (boy, 1)))
+        dikey[:, serit:-serit] = 0
+        yatay[serit:-serit, :] = 0
+        # Cizginin yumusak kenari da gitsin.
+        dikey, yatay = (cv2.dilate(m, np.ones((3, 3), np.uint8)) & bilesen for m in (dikey, yatay))
+
+        def kutu(m: np.ndarray, x0: int = 0, y0: int = 0) -> _Kutu | None:
+            ys, xs = np.nonzero(m)
+            if not ys.size:
+                return None
+            return _Kutu(x + x0 + int(xs.min()), y + y0 + int(ys.min()), x + x0 + int(xs.max()) + 1, y + y0 + int(ys.max()) + 1)
+
+        sol, sag = kutu(dikey[:, :serit]), kutu(dikey[:, -serit:], x0=max(0, g - serit))
+        if sol is None or sag is None:
+            continue
+        maske[y : y + h, x : x + g][(dikey | yatay).astype(bool)] = False
+        ust, alt = kutu(yatay[:serit]), kutu(yatay[-serit:], y0=max(0, h - serit))
+        # Kutular ust uste binmesin: ust ve alt kenar koseleri alir, yanlar aralarinda kalir.
+        ust = ust and _Kutu(min(ust.x0, sol.x0), ust.y0, max(ust.x1, sag.x1), ust.y1)
+        alt = alt and _Kutu(min(alt.x0, sol.x0), alt.y0, max(alt.x1, sag.x1), alt.y1)
+        y0, y1 = ust.y1 if ust else 0, alt.y0 if alt else yk
+        yanlar = [_Kutu(k.x0, max(k.y0, y0), k.x1, min(k.y1, y1)) for k in (sol, sag)]
+        atilan.extend(k for k in (ust, alt, *yanlar) if k is not None and k.yukseklik > 0)
+    return atilan
+
+
 # --- Yardimcilar -----------------------------------------------------------------------------
 
 
@@ -416,10 +470,21 @@ class _Kesici:
         sirali = sorted(ogeler, key=lambda o: o.kutu.x0)
         boy = statistics.median(o.kutu.yukseklik for o in sirali)
         sag = sirali[0].kutu.x1
-        for o in sirali[1:]:
-            if o.kutu.x0 - sag > YASLI_SATIR_BOSLUK_KAT * boy or kural.numara_bul(o.metin) is not None:
+        genis_aralik = False
+        for sira, o in enumerate(sirali[1:], start=1):
+            bosluk = o.kutu.x0 - sag
+            if bosluk > YASLI_SATIR_BOSLUK_KAT * boy or kural.numara_bul(o.metin) is not None:
                 return False
+            if bosluk > YASLI_SATIR_DAR_BOSLUK_KAT * boy:
+                genis_aralik = True
+                if _yeni_oge_mi(" ".join(k.metin for k in sirali[sira:])):
+                    return False
             sag = max(sag, o.kutu.x1)
+        if genis_aralik:
+            # Aradaki iz yaziya ait degilse (sekil, kutu) iki yan ayri ogedir.
+            yaprak = _Yaprak(self.sayfa, kutu, kutu, 0, 0, satirlar=satirlara_ayir(ogeler))
+            if _saflik(self.maske, yaprak) < SAF_ORAN:
+                return False
         return sirali[0].kutu.x0 - kutu.x0 <= boy and kutu.x1 - sag <= boy
 
     # -- yatay bantlar ve sutun gruplari
@@ -511,6 +576,17 @@ class _Kesici:
             if kural.numara_bul(satir.metin) is not None:
                 return True
         return False
+
+
+def _yeni_oge_mi(metin: str) -> bool:
+    """Ayni hizada sagda duran bu yazi, soldakinin devami degil ayri bir ogedir."""
+    return (
+        kural.numara_bul(metin) is not None
+        or kural.sik_mi(metin)
+        or kural.kisisel_mi(metin)
+        or kural.cevap_alani_mi(metin)
+        or kural.puan_notu_mu(metin)
+    )
 
 
 # --- Yapraklari metinle eslestirme -----------------------------------------------------------
@@ -611,7 +687,8 @@ class _SayfaCozumu:
 
 def _sayfayi_ayristir(sayfa: HamSayfa) -> _SayfaCozumu:
     maske = iz_maskesi(sayfa.goruntu)
-    cerceve = _cerceveyi_at(maske, sayfa.dpi)
+    cerceve = _egik_cerceveyi_at(maske, sayfa.dpi)
+    cerceve += _cerceveyi_at(maske, sayfa.dpi)  # sayfayi kusatmayan tek kenar cizgileri
     atilan = _ayirma_cizgilerini_at(maske, sayfa.dpi)
     kesici = _Kesici(maske, sayfa.dpi, sayfa.satirlar, sayfa.no, atilan)
     yapraklar = kesici.kes()
@@ -767,6 +844,15 @@ def _devam_mi(
     onceki_satir, onceki = soru.satirlar[-1]
     ilk_satir, _ = soru.satirlar[0]
     h = onceki_satir.yukseklik
+    # Ayni hizada, sagda ayri kalmis yazi: satir bolunmus olabilir, ogretmen baksin.
+    ortak = min(satir.kutu.y1, onceki_satir.kutu.y1) - max(satir.kutu.y0, onceki_satir.kutu.y0)
+    if (
+        (yaprak.sayfa, yaprak.sutun) == (onceki.sayfa, onceki.sutun)
+        and ortak >= 0.5 * min(satir.kutu.yukseklik, onceki_satir.kutu.yukseklik)
+        and satir.kutu.x0 > onceki_satir.kutu.x1
+        and not _yeni_oge_mi(satir.metin)
+    ):
+        return "belirsiz"
     # OCR kutusu kisa satirda ("olur?") dar cikar: boy sorunun ortanca satir boyuyla kiyaslanir,
     # cumle yarim kaldiysa alt sinir gevser.
     boy = statistics.median(s.yukseklik for s, _ in soru.satirlar)
