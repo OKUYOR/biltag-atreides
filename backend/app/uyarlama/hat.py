@@ -10,6 +10,7 @@ Akış: asıl metnin işlemi soru başına bir kez → her öğrenci × soru iç
 from __future__ import annotations
 
 import os
+import re
 import threading
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -20,6 +21,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.denetim import GecersizIfade, cevap_yaz, denetle, hesapla
+from app.denetim.metin import YON_ADI, gonderme_sozleri, sayilari_bul
 from app.girdi.sorular import cevap_hesaplanamaz_mi
 from app.llm import LlmGecersizYanit, LlmSaglayici, LlmUlasilamadi, LlmZamanAsimi, saglayici_olustur
 from app.llm.kayit import KAYIT_SAGLAYICI_ADI
@@ -36,7 +38,7 @@ from app.modeller import (
 from app.semalar import ApiHatasi
 
 from .kayit import KayitliSaglayici
-from .soru import islem_cikar, soru_uyarla, uyari_notu_al
+from .soru import islem_cikar, puan_ayir, soru_uyarla, uyari_notu_al
 
 VARSAYILAN_ES_ZAMANLI = 4
 GIDEN_VERI_SINIRI = 100
@@ -249,9 +251,31 @@ def _asil_islem_cikar(saglayici: LlmSaglayici, metin: str) -> str | None:
         return None
 
 
+# Word okumasının numarasız metin kutusundaki alt soruya verdiği etiket: "1-b)".
+_ALT_SORU_ETIKETI = re.compile(r"\d+-[a-z]+\)")
+
+
+def _ust_sorunun_gorseline_bagli(soru: Soru) -> bool:
+    """Alt soru, görseli adlandıran üst soruya mı bağlı (#81)?
+
+    "Grafik" sözü yalnızca üst soruda kalır. Yön sözü ("aşağıdaki işlemleri yapınız") ve "saat"
+    görsel saymaya yetmez; rakam taşıyan alt soru metninden hesaplanabilir, denetimi tam kalır.
+    """
+    if not _ALT_SORU_ETIKETI.fullmatch(soru.etiket) or sayilari_bul(puan_ayir(soru.asil_metin)[0]):
+        return False
+    ust = next(
+        (
+            s for s in reversed(soru.kagit.sorular)
+            if s.sira < soru.sira and not _ALT_SORU_ETIKETI.fullmatch(s.etiket)
+        ),
+        None,
+    )
+    return ust is not None and bool(set(gonderme_sozleri(ust.asil_metin)) - {YON_ADI, "saat"})
+
+
 def _hesaplanamaz(soru: Soru) -> bool:
     """Cevap görsele bağlı mı (#58)? Kaydedilmez; öğretmen metni düzeltince de güncel kalır."""
-    return cevap_hesaplanamaz_mi(soru.asil_metin)
+    return cevap_hesaplanamaz_mi(soru.asil_metin) or _ust_sorunun_gorseline_bagli(soru)
 
 
 def _asil_islemi_hazirla(saglayici: LlmSaglayici, soru: Soru) -> None:

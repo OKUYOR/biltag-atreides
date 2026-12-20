@@ -19,6 +19,7 @@ Soru bir görsele gönderme yapıyorsa ("grafik", "şekil", "tablo", "sayı doğ
 - Onun yerine **gönderme** kontrolü: asıldaki her gönderme sözü (grafik, şekil, tablo, çizelge, resim, görsel, sayı doğrusu, saat) yenide de geçer; yalnızca yön sözü varsa ("aşağıda verilen") yenide herhangi bir gönderme kalması yeter. Öncüller eksiksiz, aynı sırada ve kelimesi kelimesine aynı içerikte olur (büyük-küçük harf ve noktalama sayılmaz). Tutmazsa durur: "Asıl metinde "grafik" geçiyor, yenisinde yok."
 - Sayı, olumsuzluk/koşul ve şık kontrolleri aynen çalışır. Geçerse gerekçe: "Cevap görsele bağlı, hesaplanmadı; metin denetlendi."
 - Grafik okunmaz, görsel dışarı gitmez.
+- Alt soru ("1-b)") da görsele bağlı sayılır: üst sorusu bir görseli adlandırıyorsa (yalnız "aşağıdaki" ya da "saat" yetmez) ve alt soru metninde rakam yoksa (#81).
 
 İşlem kontrolü neden böyle: `48-(10+5)` ile `48-10-5` aynı işlemdir, geçmeli. `2+2` ile `2*2` aynı cevabı (4) verir ama farklı sorudur, durmalı.
 
