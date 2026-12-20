@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiAl, type Api } from "@/api/istemci";
 import type { AyarIstegi, Ogrenci } from "@/api/tipler";
 import { BasiliTut } from "@/arayuz/BasiliTut";
@@ -39,6 +39,10 @@ function Icerik({ ogrenci, yenile }: Bolum) {
   const kayit = useIslem();
   const silme = useIslem();
   const yonlendir = useRouter();
+  const [belge, setBelge] = useState<AcikBelge | null>(null);
+  // Kapanınca, başka belge açılınca veya sayfadan çıkınca bellekteki kopya bırakılır.
+  useEffect(() => () => void (belge && URL.revokeObjectURL(belge.adres)), [belge]);
+  const acik = belge && belge.yukleme === ogrenci.bep?.yukleme ? belge : null;
   const uyari = `${ogrenci.ad} silinsin mi? Ayarları, BEP belgesi ve uyarlanmış kâğıtları da silinir, geri alınamaz.`;
   return (
     <>
@@ -46,7 +50,7 @@ function Icerik({ ogrenci, yenile }: Bolum) {
         <div className="flex min-w-0 flex-col gap-4">
           <div className="kart flex flex-col gap-4 p-[22px]">
             <h2 className="text-lg font-semibold">Okuma ayarları</h2>
-            <BepBelgesi ogrenci={ogrenci} yenile={yenile} />
+            <BepBelgesi ogrenci={ogrenci} yenile={yenile} acik={!!acik} goster={setBelge} />
             <AyarFormu ayar={ayar} kayitli={ogrenci.ayarlar} degistir={(yeni) => { setAyar({ ...ayar, ...yeni }); kayit.temizle(); }} />
           </div>
           <Bilgiler ogrenci={ogrenci} yenile={yenile} />
@@ -54,7 +58,7 @@ function Icerik({ ogrenci, yenile }: Bolum) {
             Öğrenci silinince ayarları, BEP belgesi ve uyarlanmış kâğıtları da silinir, geri alınamaz.
           </p>
         </div>
-        <OrnekKagit ayar={ayar} />
+        {acik ? <BelgePaneli belge={acik} kapat={() => setBelge(null)} /> : <OrnekKagit ayar={ayar} />}
       </div>
       <AltCubuk
         sol={<GeriBaglantisi href="/ogrenciler" />}
@@ -113,6 +117,29 @@ function useIslem() {
   return { mesgul, yap, sonuc, uyar: setHata, temizle: () => setBitti(null) };
 }
 
+/** Açık BEP belgesi. `yukleme`, belge değişince eski görüntünün gösterilmemesi içindir. */
+interface AcikBelge {
+  adres: string;
+  ad: string;
+  yukleme: string;
+}
+
+/** Geniş ekranda belge sayfanın yanında açılır; dar ekranda (telefon) PDF yeni sekmede daha iyi okunur. */
+const yanYana = () => !!window.matchMedia?.("(min-width: 1024px)").matches;
+
+/** Örnek kâğıdın yerinde BEP belgesi. Tür sabitlenir: dosyanın içi başka olsa da sayfa olarak çalışmaz. */
+function BelgePaneli({ belge, kapat }: { belge: AcikBelge; kapat: () => void }) {
+  return (
+    <figure className="flex min-w-0 flex-col gap-3 rounded-[15px] bg-bar p-4 lg:sticky lg:top-4">
+      <figcaption className="flex flex-wrap items-center justify-between gap-3">
+        <span className="min-w-0 text-[13px] font-semibold wrap-anywhere">BEP belgesi · {belge.ad}</span>
+        <button type="button" onClick={kapat} className={dugmeSinifi("yan", "kucuk")}>Örnek kâğıda dön</button>
+      </figcaption>
+      <iframe src={belge.adres} title={`BEP belgesi: ${belge.ad}`} className="h-[calc(100vh-13rem)] min-h-[440px] w-full rounded-[8px] bg-white" />
+    </figure>
+  );
+}
+
 const TARIH = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long" });
 const MB = 1024 * 1024;
 const boyutYaz = (bayt: number) =>
@@ -121,7 +148,7 @@ const boyutYaz = (bayt: number) =>
 const BAGLANTI = "min-h-11 cursor-pointer text-[13px] font-semibold hover:underline";
 
 /** Belge yalnızca saklanır ve sahibine gösterilir; içeriği kodla okunmaz. */
-function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
+function BepBelgesi({ ogrenci: { id, bep }, yenile, acik, goster }: Bolum & { acik: boolean; goster: (belge: AcikBelge | null) => void }) {
   const { mesgul, yap, sonuc } = useIslem();
   return (
     <section aria-labelledby="bep-baslik" className="flex flex-col items-start gap-3">
@@ -139,6 +166,13 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
                   type="button"
                   disabled={mesgul}
                   onClick={() => {
+                    if (yanYana()) {
+                      if (acik) return goster(null);
+                      return void yap(async (api) => {
+                        const blob = new Blob([await api.bepIndir(id)], { type: "application/pdf" });
+                        goster({ adres: URL.createObjectURL(blob), ad: bep.dosya_adi, yukleme: bep.yukleme });
+                      });
+                    }
                     // Sekme tıklama anında açılır; istek bittikten sonra açılsaydı açılır pencere engellenirdi.
                     const sekme = window.open("", "_blank");
                     void yap(async (api) => {
@@ -154,7 +188,7 @@ function BepBelgesi({ ogrenci: { id, bep }, yenile }: Bolum) {
                   }}
                   className={BAGLANTI}
                 >
-                  Görüntüle
+                  {acik ? "Belgeyi kapat" : "Görüntüle"}
                 </button>
               )}
               <button type="button" disabled={mesgul} onClick={() => void yap(async (api) => dosyaIndir(await api.bepIndir(id), bep.dosya_adi))} className={BAGLANTI}>İndir</button>

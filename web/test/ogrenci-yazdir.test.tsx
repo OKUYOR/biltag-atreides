@@ -135,7 +135,8 @@ test("BEP belgesi eklenir, indirilir, onayla silinir; içeriği okunmaz", async 
   for (const o of okuma) expect(o).not.toHaveBeenCalled();
   await k.click(screen.getByRole("button", { name: "İndir" }));
   await waitFor(() => expect(dosyaIndir).toHaveBeenCalledWith(expect.any(Blob), "bep.pdf"));
-  // PDF yeni sekmede açılır; sekme, açan sayfaya erişemez.
+  // Dar ekranda (telefon) PDF yeni sekmede açılır; sekme, açan sayfaya erişemez.
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }));
   const sekme = { opener: window as Window | null, location: { href: "" }, close: vi.fn() };
   const ac = vi.spyOn(window, "open").mockReturnValue(sekme as unknown as Window);
   await k.click(screen.getByRole("button", { name: "Görüntüle" }));
@@ -160,6 +161,27 @@ test("BEP belgesi eklenir, indirilir, onayla silinir; içeriği okunmaz", async 
   expect((await sahteApi.ogrenci("ogr-b")).bep).not.toBeNull();
   await basiliTut(k, screen.getByRole("button", { name: /Belgeyi sil/ }), () => expect(screen.queryByText("bep.pdf")).toBeNull());
   expect((await sahteApi.ogrenci("ogr-b")).bep).toBeNull();
+});
+
+test("geniş ekranda BEP belgesi örnek kâğıdın yerinde açılır, kapanınca kâğıt geri gelir", async () => {
+  const k = userEvent.setup();
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width"), addEventListener: () => undefined, removeEventListener: () => undefined }));
+  const olustur = vi.fn<(b: Blob) => string>(() => "blob:belge");
+  const birak = vi.fn();
+  URL.createObjectURL = olustur;
+  URL.revokeObjectURL = birak;
+  const ac = vi.spyOn(window, "open");
+  render(<OgrenciDetayi ogrenciId="ogr-b" />);
+  await k.upload(await screen.findByLabelText("Belge ekle"), new File(["x"], "bep.pdf", { type: "application/pdf" }));
+  await k.click(await screen.findByRole("button", { name: "Görüntüle" }));
+  expect((await screen.findByTitle("BEP belgesi: bep.pdf")).getAttribute("src")).toBe("blob:belge");
+  expect(olustur.mock.calls.at(-1)![0].type).toBe("application/pdf");
+  expect(screen.queryByText("Örnek kâğıt")).toBeNull();
+  expect(ac).not.toHaveBeenCalled();
+  await k.click(screen.getByRole("button", { name: "Örnek kâğıda dön" }));
+  expect(screen.getByText("Örnek kâğıt")).toBeTruthy();
+  expect(screen.queryByTitle("BEP belgesi: bep.pdf")).toBeNull();
+  expect(birak).toHaveBeenCalledWith("blob:belge");
 });
 
 test("görüntülenen belge her zaman PDF türüyle açılır", async () => {
