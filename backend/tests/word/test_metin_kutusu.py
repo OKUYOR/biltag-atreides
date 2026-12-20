@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import copy
 import io
 
 import pytest
 from docx import Document
 from docx.oxml.ns import qn
-from docx.shared import RGBColor
+from docx.shared import Pt, RGBColor
+from docx.text.paragraph import Paragraph
+from docx.text.run import Run
 from lxml import etree
 
 from app.word import belge, okuma, servis, yazma
@@ -226,3 +229,77 @@ def test_kirmizi_numara_etiketinin_rengi_metne_gecmez():
     yeni = belge.paragraflar(Document(io.BytesIO(cikti)))[i]
     assert belge.paragraf_metni(yeni) == "5) Bahçede 24 gül var."
     assert not yeni.xpath(".//w:color")
+
+
+# --- Numarasız alt sorular ve görünüm ---------------------------------------------------------
+
+_YONERGE = "Aşağıdaki soruları grafiğe göre cevaplayınız."
+_ALT = "Beş ayda satılan toplam kitap sayısı kaçtır?"
+
+
+def _alt_sorulu_kagit() -> Document:
+    d = kutulu_kagidi_kur()
+    vml_kutu_ekle(d, [_YONERGE, "", _ALT, "", "", "", "Grafik: Kitap Sayıları"])
+    return d
+
+
+def test_numarasiz_kutudaki_alt_sorular_ust_sorunun_ardina_eklenir():
+    sonuc = okuma.sorulari_cikar(bayta(_alt_sorulu_kagit()))
+    assert [s.etiket for s in sonuc.sorular] == ["1)", "2)", "2-a)", "2-b)", "3)", "4."]
+    assert [s.asil_metin for s in sonuc.sorular][2:4] == [_YONERGE, _ALT]  # başlık alınmaz
+    assert [s.sira for s in sonuc.sorular] == [1, 2, 3, 4, 5, 6]
+    assert not any(s.elle_kontrol for s in sonuc.sorular)
+
+
+def test_alt_soru_etiketsiz_yazilir_cevap_boslugundan_yer_alir():
+    ozgun = bayta(_alt_sorulu_kagit())
+    sonuc = okuma.sorulari_cikar(ozgun)
+    cikti = yazma.word_olustur(ozgun, _eslesme(sonuc), {"4": ["Beş aya bak.", "Toplam kaç kitap?"]}, _AYAR, 1)
+    onceki, sonraki = Document(io.BytesIO(ozgun)), Document(io.BytesIO(cikti))
+    metinler = [belge.paragraf_metni(p) for p in belge.paragraflar(sonraki)]
+    assert "Beş aya bak.\nToplam kaç kitap?" in metinler
+    # Bir satır uzadı, altındaki boşluktan bir satır silindi: kutunun yüksekliği aynı.
+    assert len(belge.paragraflar(sonraki)) == len(belge.paragraflar(onceki)) - 1
+    assert "Grafik: Kitap Sayıları" in metinler and _YONERGE in metinler
+
+
+def test_kutuda_numara_etiketi_bicimini_korur_punto_metinden_alinir():
+    d = Document()
+    vml_kutu_ekle(d, [f"1) {S5}"])
+    vml_kutu_ekle(d, [f"2) {S1}"])
+    p = next(p for p in belge.paragraflar(d) if belge.paragraf_metni(p).startswith("1)"))
+    metin_run = p.find(qn("w:r"))
+    etiket_run = copy.deepcopy(metin_run)
+    metin_run.find(qn("w:t")).text = S5
+    metin_run.addprevious(etiket_run)
+    etiket_run.find(qn("w:t")).text = "1) "
+    etiket = Run(etiket_run, Paragraph(p, None))
+    etiket.font.color.rgb, etiket.font.size = RGBColor(0xC0, 0, 0), Pt(14)
+    ozgun = bayta(d)
+    sonuc = okuma.sorulari_cikar(ozgun)
+
+    cikti = yazma.word_olustur(ozgun, _eslesme(sonuc), {"1": ["12 kız var.", "Kaç öğrenci?"]}, _AYAR, 1)
+
+    yeni = belge.paragraflar(Document(io.BytesIO(cikti)))[sonuc.word_eslesme["sorular"][1]["paragraflar"][0]["i"]]
+    assert belge.paragraf_metni(yeni) == "1) 12 kız var.\nKaç öğrenci?"
+    ilk, ikinci = yeni.findall(qn("w:r"))
+    assert ilk.find(f"{qn('w:rPr')}/{qn('w:color')}").get(qn("w:val")) == "C00000"
+    assert ilk.find(f"{qn('w:rPr')}/{qn('w:sz')}").get(qn("w:val")) == "28"
+    assert ikinci.find(f"{qn('w:rPr')}/{qn('w:color')}") is None
+    assert ikinci.find(f"{qn('w:rPr')}/{qn('w:sz')}").get(qn("w:val")) != "28"
+
+
+def test_bos_alt_bilgideki_isaret_govdeyi_itmez():
+    d = kutulu_kagidi_kur()
+    bolum = d.sections[0]
+    bolum.bottom_margin, bolum.footer_distance = Pt(14), Pt(36)
+    ozgun = bayta(d)
+    sonuc = okuma.sorulari_cikar(ozgun)
+
+    sonraki = Document(io.BytesIO(yazma.word_olustur(ozgun, _eslesme(sonuc), {}, _AYAR, 1)))
+
+    bolum = sonraki.sections[0]
+    assert bolum.footer_distance < bolum.bottom_margin == Pt(14)
+    isaret, son = bolum.footer.paragraphs
+    assert isaret.text == "\u25a1 1" and isaret._p.find(f"{qn('w:pPr')}/{qn('w:framePr')}") is not None
+    assert son.text == ""
