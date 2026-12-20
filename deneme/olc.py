@@ -32,6 +32,7 @@ from aday_dene import KOK, _oku, env_yukle  # aynı klasör; backend'i de yola e
 
 from app.ayarlar import ayarlari_oku
 from app.denetim import GecersizIfade, ayni_islem, denetle, hesapla
+from app.girdi.sorular import cevap_hesaplanamaz_mi
 from app.llm import (
     LlmGecersizYanit,
     LlmIstegi,
@@ -298,6 +299,34 @@ def canli_saglayici() -> LlmSaglayici:
     return saglayici_olustur(ayarlari_oku())
 
 
+def gorsel_olc(kayitlar: list[dict]) -> list[tuple[str, str, str, str | None]]:
+    """Cevabı görsele bağlı sorular (#58, deneme/bozuk_gorsel.json). İşlem çağrısı gitmez;
+    karar tamamen koddadır, model gerekmez. Dönüş: (soru, beklenen, durum, gerekçe)."""
+    sonuclar = []
+    for kayit in kayitlar:
+        for beklenen in ("dogru", "bozuk"):
+            u = kayit[beklenen]
+            sonuc = denetle(
+                kayit["metin"], None, u["cumleler"], None, kayit["siklar"], u["siklar"], kayit["max_kelime"],
+                hesaplanamaz=cevap_hesaplanamaz_mi(kayit["metin"]),
+            )
+            sonuclar.append((kayit["id"], beklenen, sonuc["durum"], sonuc["gerekce"]))
+    return sonuclar
+
+
+def gorsel_raporu(sonuclar: list[tuple[str, str, str, str | None]]) -> str:
+    bozuk = [s for s in sonuclar if s[1] == "bozuk"]
+    dogru = [s for s in sonuclar if s[1] == "dogru"]
+    yakalanan = sum(1 for s in bozuk if s[2] == "durduruldu")
+    bosuna = sum(1 for s in dogru if s[2] == "durduruldu")
+    return "\n".join([
+        "",
+        f"Cevabı görsele bağlı sorular (`deneme/bozuk_gorsel.json`, {len(dogru)} soru, model çağrısı yok): "
+        f"yakalanan bozuk {_oran(yakalanan, len(bozuk))}, boşuna durdurulan doğru {_oran(bosuna, len(dogru))}.",
+        "",
+    ])
+
+
 def main(argv: list[str] | None = None) -> int:
     ayristirici = argparse.ArgumentParser(description="Denetimi bozma setiyle ölçer.")
     ayristirici.add_argument("--yaz", action="store_true", help="sonucu docs/olcum.md sonuna ekle")
@@ -337,6 +366,7 @@ def main(argv: list[str] | None = None) -> int:
         sayfa=sayfa,
         bekleme=bekleme,
     )
+    bolum = bolum.rstrip("\n") + "\n" + gorsel_raporu(gorsel_olc(_oku("bozuk_gorsel.json")))
     if args.sahte:
         print("SAHTE SAĞLAYICI: aşağıdaki sayılar model ölçümü değildir, yalnızca akış denemesidir.\n")
     print(bolum)

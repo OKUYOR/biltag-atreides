@@ -81,3 +81,37 @@ def test_bozuk_uyarlama_durur_ve_dogru_kontrol_yakalar(bozma):
     assert sonuc["durum"] == "durduruldu"
     yakalayan = YAKALAYAN[bozma["bozuk"]["tur"]]
     assert sonuc["denetim"][yakalayan]["gecti"] is False, sonuc["denetim"]
+
+
+# --- Cevabı görsele bağlı sorular (#58): deneme/bozuk_gorsel.json --------------
+
+from app.girdi.sorular import cevap_hesaplanamaz_mi  # noqa: E402
+
+GORSEL = oku("bozuk_gorsel.json")
+GORSEL_YAKALAYAN = {"gonderme": "gonderme", "sayi": "sayilar", "oncul": "gonderme"}
+
+
+def _gorsel_denetle(kayit, beklenen):
+    u = kayit[beklenen]
+    return denetle(
+        kayit["metin"], None, u["cumleler"], None, kayit["siklar"], u["siklar"], kayit["max_kelime"],
+        hesaplanamaz=True,
+    )
+
+
+def test_gorsel_seti_uydurma_ve_gorsele_bagli_sorulardan_olusur():
+    assert len(GORSEL) >= 3
+    assert {k["bozuk"]["tur"] for k in GORSEL} == set(GORSEL_YAKALAYAN)
+    for kayit in GORSEL:
+        assert cevap_hesaplanamaz_mi(kayit["metin"]), kayit["id"]
+
+
+@pytest.mark.parametrize("kayit", GORSEL, ids=lambda k: k["id"])
+def test_gorsel_setinde_dogru_gecer_bozuk_durur(kayit):
+    dogru = _gorsel_denetle(kayit, "dogru")
+    assert dogru["durum"] == "gecti", dogru["gerekce"]
+    assert dogru["denetim"]["cumle_uzunlugu"]["gecti"]
+
+    bozuk = _gorsel_denetle(kayit, "bozuk")
+    assert bozuk["durum"] == "durduruldu"
+    assert not bozuk["denetim"][GORSEL_YAKALAYAN[kayit["bozuk"]["tur"]]]["gecti"]
