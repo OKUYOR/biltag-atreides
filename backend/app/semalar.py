@@ -279,11 +279,28 @@ class SayiDenetimi(_Sema):
 
 
 class IfadeDenetimi(_Sema):
-    """Bolum 4-5: denetim.islem ve denetim.cevap (islem cikarilamazsa null)."""
+    """Bolum 4-5: denetim.islem ve denetim.cevap (islem cikarilamazsa null).
+
+    `hesaplanmadi`: cevap gorsele bagli, karsilastirma yapilmadi (#58). O zaman `gecti`
+    "dogru" demek degildir; asil ve yeni null'dir.
+    """
 
     gecti: StrictBool
     asil: str | None
     yeni: str | None
+    hesaplanmadi: StrictBool = Field(default=False, exclude_if=lambda v: not v)
+
+
+class GondermeDenetimi(_Sema):
+    """Bolum 4-5: denetim.gonderme, yalnizca cevabi hesaplanamayan soruda (#58).
+
+    Asil metindeki gorsel gonderme sozleri (`eksik`: yenide olmayanlar) ve oncul numaralari.
+    """
+
+    gecti: StrictBool
+    eksik: list[str]
+    asil_oncul: list[str]
+    yeni_oncul: list[str]
 
 
 class OlumsuzlukKosulDenetimi(_Sema):
@@ -317,6 +334,7 @@ class Denetim(_Sema):
     olumsuzluk_kosul: OlumsuzlukKosulDenetimi
     siklar: SikDenetimi
     cumle_uzunlugu: CumleUzunluguDenetimi
+    gonderme: GondermeDenetimi | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class UyarlanmisSoruYaniti(_Sema):
