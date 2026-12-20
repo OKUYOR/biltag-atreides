@@ -107,6 +107,27 @@ def test_yonerge_paragrafi_soruya_katilmaz(ogretmen_istemci):
     assert soru["asil_metin"] == "Bir bahçede 24 gül var."
 
 
+def test_buna_gore_ile_baslayan_soru_koku_soruya_katilir(ogretmen_istemci):
+    """Önceki cümle noktayla bitse de "Buna göre ..." sorunun kendisidir; düşerse soru sorusuz kalır."""
+    d = kagidi_kur()
+    for metin in ("5. Aşağıdaki saatlerden biri sabah, diğeri öğleden", "sonrayı göstermektedir.",
+                  "Buna göre iki saat arasında geçen süre kaç", "dakikadır?"):
+        d.add_paragraph(metin)
+    soru = yukle(ogretmen_istemci, bayta(d)).json()["sorular"][-1]
+    assert soru["asil_metin"] == (
+        "Aşağıdaki saatlerden biri sabah, diğeri öğleden sonrayı göstermektedir. "
+        "Buna göre iki saat arasında geçen süre kaç dakikadır?"
+    )
+
+
+def test_bos_satirdan_sonraki_buna_gore_soruya_katilmaz(ogretmen_istemci):
+    d = kagidi_kur()
+    for metin in ("5. Bir bahçede 24 gül var.", "", "Buna göre aşağıdaki soruları cevaplayınız."):
+        d.add_paragraph(metin)
+    soru = yukle(ogretmen_istemci, bayta(d)).json()["sorular"][-1]
+    assert soru["asil_metin"] == "Bir bahçede 24 gül var."
+
+
 def test_soru_veritabanina_yazilir(ogretmen_istemci, uygulama):
     govde = yukle(ogretmen_istemci, bayta(kagidi_kur())).json()
     with uygulama.state.oturum_fabrikasi() as db:

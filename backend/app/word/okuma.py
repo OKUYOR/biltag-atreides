@@ -46,15 +46,6 @@ class _Paragraf:
         return " ".join(" ".join(self.satirlar).split())
 
 
-# Kesmeyle başlayan, önünde kelime olmayan ek: " ‘ü basketbol", " 'si voleybol". Ekin bağlandığı
-# sayı veya kesir metinde yok (ayrı kutuda ya da çizimde); yeniden yazılırsa soru bozulur.
-_KOPUK_EK = re.compile(r"(?:^|\s)['‘’`]\w")
-
-
-def _kopuk_ek_var_mi(metin: str) -> bool:
-    return _KOPUK_EK.search(metin) is not None
-
-
 def _karisik_mi(p: _Paragraf) -> bool:
     """Paragrafın ilk satırından sonra şık, numara veya cevap alanı varsa tek soru değildir."""
     for satir in p.satirlar[1:]:
@@ -150,10 +141,12 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
                 continue  # şıklardan sonra gelen başıboş metin soruya katılmaz
             # "9." ya da "Soru 9:" de noktalamayla biter; metin henüz yoksa ilk metin soruya katılır.
             # Öncül ("I. ...") ve öncüllerden hemen sonraki soru kökü ("ifadelerinden hangileri
-            # doğrudur?") önceki satır noktalamayla bitse de sorunun parçasıdır.
+            # doğrudur?") önceki satır noktalamayla bitse de sorunun parçasıdır. "Buna göre ..."
+            # ile başlayan bitişik paragraf da sorunun kendisidir.
             oncul = kurallar.oncul_mu(t)
+            kok = kurallar.soru_koku_mu(t)
             cumle_bitti = son_satir.rstrip().endswith(_CUMLE_SONU)
-            if not bitisik or (not metin_yok and cumle_bitti and not oncul and not onceki_oncul):
+            if not bitisik or (not metin_yok and cumle_bitti and not oncul and not onceki_oncul and not kok):
                 bitisik = False
                 continue
             onceki_oncul = oncul
@@ -165,7 +158,7 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
         if not asil_metin:
             continue
         # Kopuk ekin bağlandığı sayı ayrı bir şekilde durur; metin değişirse ona uymaz.
-        guvenli = guvenli and not _kopuk_ek_var_mi(asil_metin)
+        guvenli = guvenli and not kurallar.kopuk_ek_var_mi(asil_metin)
         elle_kontrol = kurallar.kesir_var_mi(asil_metin) or not guvenli or bas in tekrar_edenler
         sira = len(sorular) + 1
         sorular.append(

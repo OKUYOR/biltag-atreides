@@ -192,6 +192,8 @@ def _ayirma_cizgilerini_at(maske: np.ndarray, dpi: int) -> list[_Kutu]:
     dikey = cv2.morphologyEx(maske.astype(np.uint8), cv2.MORPH_OPEN, cekirdek)
     sayi, _etiket, istatistik, _ = cv2.connectedComponentsWithStats(dikey, connectivity=8)
     atilan: list[_Kutu] = []
+    butun_etiket: np.ndarray | None = None
+    butun_istatistik: np.ndarray | None = None
     for i in range(1, sayi):
         x, y, g, h = (int(v) for v in istatistik[i, :4])
         if g > kalinlik or h < boy:
@@ -203,7 +205,18 @@ def _ayirma_cizgilerini_at(maske: np.ndarray, dpi: int) -> list[_Kutu]:
             continue
         # Iki yani bos olmali (tablo kenari degil) ...
         if sol.mean() > 0.005 or sag.mean() > 0.005:
-            continue
+            # ... ya da bir yani bos ve cizgi tek basina duruyor olmali: yazisi cizgiye yakin
+            # baslayan sutun. Tablo kenari yatay cizgilere bitisiktir, tek basina durmaz.
+            if min(sol.mean(), sag.mean()) > 0.005:
+                continue
+            if butun_etiket is None:
+                _, butun_etiket, butun_istatistik, _ = cv2.connectedComponentsWithStats(
+                    maske.astype(np.uint8), connectivity=8
+                )
+            assert butun_istatistik is not None
+            bilesen = int(butun_etiket[y + h // 2, x + g // 2])
+            if bilesen == 0 or int(butun_istatistik[bilesen, cv2.CC_STAT_WIDTH]) > g + 4:
+                continue
         # ... ve iki yaninda da icerik olmali (sayfa cercevesi degil).
         if not maske[y : y + h, : max(0, x0 - aciklik)].any() or not maske[y : y + h, x1 + aciklik :].any():
             continue
@@ -764,7 +777,7 @@ def sayfalari_coz(sayfalar: list[HamSayfa]) -> OkumaSonucu:
     sonuc_sorular: list[BulunanSoru] = []
     for sira, soru in enumerate(bulunan, start=1):
         metin = _soru_metni(soru)
-        elle = soru.elle_kontrol or not metin or kural.kesir_var_mi(metin)
+        elle = soru.elle_kontrol or not metin or kural.kesir_var_mi(metin) or kural.kopuk_ek_var_mi(metin)
         # Yaprak ancak butun satirlari bu sorunun metniyse soru parcasidir.
         soru_satirlari = {id(s) for s, _ in soru.satirlar}
         yapraklar = {id(y): y for _, y in soru.satirlar}
