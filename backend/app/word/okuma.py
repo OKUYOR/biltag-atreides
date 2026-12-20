@@ -7,6 +7,9 @@ eklenip aynı kurallardan geçirilir.
 Yeniden yazılması güvenli olmayan soru (resim, formül, alan, şıkların aynı paragrafta
 olması...) ``elle_kontrol`` ve ``atla`` ile başlar; eşlemede ``guvenli: false`` olur ve
 öğretmen ``atla`` değerini kapatsa bile Word çıktısında asla değiştirilmez.
+
+Numarasız alt sorular (madde imli, ayrı bir metin kutusunda) ait oldukları sorunun ardına
+ayrı maddeler olarak eklenir ("1-a)"). Bu etiket kâğıtta yoktur, çıktıya yazılmaz.
 """
 
 from __future__ import annotations
@@ -18,9 +21,11 @@ from dataclasses import dataclass
 from app.girdi import sorular as kurallar
 from app.girdi.tipler import BulunanSoru, OkumaSonucu
 from app.semalar import ApiHatasi
-from app.word import belge
+from app.word import belge, yazma
 
 _CUMLE_SONU = (".", "?", "!", ":", "…")
+_EMIR_SONU = re.compile(r"(?:n[ıiuü]z|[ae]y[ıiuü]n)\.$")
+"""Yönerge cümlesinin sonu: "bulunuz.", "yazınız.", "tamamlayın."."""
 SORU_YOK_MESAJI = "Soru bulunamadı. Soruların numaralı (1. veya 1) gibi) olduğundan emin olun."
 
 
@@ -89,6 +94,86 @@ def _sorulari_sec(paragraflar: list[_Paragraf]) -> tuple[list[tuple[int, kuralla
     return secilen, {i for i, n in secilen if sayac[n.no] > 1}
 
 
+def _alt_soru_mu(metin: str) -> bool:
+    """Numarasız bloktaki metin kendi başına bir soru ya da yönerge mi (başlık, veri satırı değil)."""
+    if len(metin.split()) < 3 or kurallar.cevap_alani_mi(metin):
+        return False
+    return metin.endswith("?") or _EMIR_SONU.search(metin.lower()) is not None
+
+
+def _alt_soru_bloklari(paragraflar: list[_Paragraf]) -> list[list[int]]:
+    """Hiç numara taşımayan metin kutularındaki soru blokları (paragraf adresleri).
+
+    Boş satır ya da cümle sonu bloğu kapatır. Numaralı bir satır bulunan kutu alınmaz: oradaki
+    metin o sorunundur ya da hangi soruya ait olduğu bilinemez.
+    """
+    kutular: dict[object, list[int]] = {}
+    for i, p in enumerate(paragraflar):
+        if p.kutu is not None:
+            kutular.setdefault(p.kutu, []).append(i)
+
+    bloklar: list[list[int]] = []
+    for adresler in kutular.values():
+        if any(kurallar.numara_bul(paragraflar[i].tam) for i in adresler if paragraflar[i].tam):
+            continue
+        blok: list[int] = []
+        for i in [*adresler, None]:
+            t = "" if i is None else paragraflar[i].tam
+            ayrac = not t or kurallar.kisisel_mi(t) or kurallar.cevap_alani_mi(t) or kurallar.sik_mi(t)
+            if blok and (
+                ayrac
+                or (paragraflar[blok[-1]].tam.endswith(_CUMLE_SONU) and not kurallar.soru_koku_mu(t))
+            ):
+                if _alt_soru_mu(kurallar.satirlari_birlestir([paragraflar[k].tam for k in blok])):
+                    bloklar.append(blok)
+                blok = []
+            if not ayrac:
+                blok.append(i)
+    return bloklar
+
+
+def _ust_soru(kagit, paragraflar: list[_Paragraf], baslar: list[int], alt_bas: int) -> int | None:
+    """Alt sorunun ait olduğu soru (``baslar`` içindeki sırası).
+
+    Belgede kutudan önce gelen sorulardan, aynı sütundakilerin en yakını; sütun bilinemiyorsa
+    en yakını.
+    """
+    bolum = kagit.sections[0]
+    yazi_alani = (bolum.page_width or 0) - (bolum.left_margin or 0) - (bolum.right_margin or 0)
+    yari = yazi_alani / 12700 / 2
+
+    def sagda(i: int) -> bool | None:
+        orta = yazma.kutu_orta_pt(paragraflar[i].kutu) if paragraflar[i].kutu is not None else None
+        return None if orta is None or yari <= 0 else orta > yari
+
+    once = [k for k, bas in enumerate(baslar) if bas < alt_bas]
+    sutun = sagda(alt_bas)
+    ayni = [k for k in once if sutun is not None and sagda(baslar[k]) == sutun]
+    return max(ayni or once, key=lambda k: baslar[k], default=None)
+
+
+def _alt_soruyu_kur(paragraflar: list[_Paragraf], blok: list[int], etiket: str) -> tuple[dict, dict]:
+    asil_metin = kurallar.satirlari_birlestir([paragraflar[i].tam for i in blok])
+    guvenli = all(paragraflar[i].guvenli and not _karisik_mi(paragraflar[i]) for i in blok)
+    guvenli = guvenli and not kurallar.kopuk_ek_var_mi(asil_metin)
+    soru = {
+        "etiket": etiket,
+        "asil_metin": asil_metin,
+        "siklar": None,
+        "elle_kontrol": kurallar.kesir_var_mi(asil_metin) or not guvenli,
+    }
+    kayit = {
+        "etiket": etiket,
+        "otomatik": False,
+        "ayirici": "",
+        "guvenli": guvenli,
+        "ciplak": False,
+        "etiketsiz": True,
+        "paragraflar": [{"i": i, "ozet": belge.metin_ozeti(paragraflar[i].metin)} for i in blok],
+    }
+    return soru, kayit
+
+
 def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
     """Dosyayı okur. Hiç soru yoksa 422 SORU_BULUNAMADI, bozuksa 422 OKUNAMADI."""
     kagit = belge.belgeyi_ac(icerik)
@@ -97,8 +182,7 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
     secilen, tekrar_edenler = _sorulari_sec(paragraflar)
     baslangiclar = {i for i, _ in secilen}
 
-    sorular: list[BulunanSoru] = []
-    eslesme: dict[int, dict] = {}
+    bulunanlar: list[tuple[int, int, dict, dict]] = []  # (bas, soru no, soru, eşleme)
     for bas, numara in secilen:
         ilk = paragraflar[bas]
         parcalar = [numara.kalan]
@@ -160,19 +244,15 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
         # Kopuk ekin bağlandığı sayı ayrı bir şekilde durur; metin değişirse ona uymaz.
         guvenli = guvenli and not kurallar.kopuk_ek_var_mi(asil_metin)
         elle_kontrol = kurallar.kesir_var_mi(asil_metin) or not guvenli or bas in tekrar_edenler
-        sira = len(sorular) + 1
-        sorular.append(
-            BulunanSoru(
-                sira=sira,
-                etiket=numara.etiket,
-                asil_metin=asil_metin,
-                siklar=siklar or None,
-                elle_kontrol=elle_kontrol,
-            )
-        )
+        soru = {
+            "etiket": numara.etiket,
+            "asil_metin": asil_metin,
+            "siklar": siklar or None,
+            "elle_kontrol": elle_kontrol,
+        }
         otomatik = ilk.etiket is not None
         ayirici = "" if otomatik else _ayirici(ilk.metin, numara.etiket)
-        eslesme[sira] = {
+        kayit = {
             "etiket": numara.etiket,
             "otomatik": otomatik,
             "ayirici": ayirici,
@@ -183,9 +263,26 @@ def sorulari_cikar(icerik: bytes) -> OkumaSonucu:
                 {"i": i, "ozet": belge.metin_ozeti(paragraflar[i].metin)} for i in paragraf_adresleri
             ],
         }
+        bulunanlar.append((bas, numara.no, soru, kayit))
 
-    if not sorular:
+    if not bulunanlar:
         raise ApiHatasi(422, "SORU_BULUNAMADI", SORU_YOK_MESAJI)
+
+    baslar = [bas for bas, *_ in bulunanlar]
+    altlar: dict[int | None, list[list[int]]] = {}
+    for blok in _alt_soru_bloklari(paragraflar):
+        altlar.setdefault(_ust_soru(kagit, paragraflar, baslar, blok[0]), []).append(blok)
+
+    sirali: list[tuple[dict, dict]] = []
+    for k, (_, no, soru, kayit) in enumerate(bulunanlar):
+        sirali.append((soru, kayit))
+        for n, blok in enumerate(altlar.get(k, []), 1):
+            etiket = f"{no}-{belge.numarayi_bicimle(n, 'lowerLetter')})"
+            sirali.append(_alt_soruyu_kur(paragraflar, blok, etiket))
+    sirali.extend(_alt_soruyu_kur(paragraflar, blok, "•") for blok in altlar.get(None, []))
+
+    sorular = [BulunanSoru(sira=sira, **soru) for sira, (soru, _) in enumerate(sirali, 1)]
+    eslesme = {sira: kayit for sira, (_, kayit) in enumerate(sirali, 1)}
     return OkumaSonucu(
         sayfalar=[],
         sorular=sorular,

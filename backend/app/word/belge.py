@@ -278,14 +278,15 @@ def _stil_zinciri(stiller: dict, stil_kimligi: str | None):
         stil_kimligi = _val(s, "w:basedOn")
 
 
-def ozgun_yarim_punto(belge: BelgeTipi, p) -> float:
-    """İlk run'ın boyutu: run → karakter stili → paragraf stili zinciri → belge varsayılanı → 10 pt.
+def ozgun_yarim_punto(belge: BelgeTipi, p, run=None) -> float:
+    """``run``'ın (verilmezse paragrafın ilk run'ının) boyutu: run → karakter stili → paragraf stili zinciri → belge varsayılanı → 10 pt.
 
     Dönüş yarım puntodur (Word ``w:sz`` biriminde). python-docx miras alınan boyutu
     ``None`` döndürür; bu yüzden zincir elle gezilir.
     """
     stiller = {s.get(qn("w:styleId")): s for s in belge.styles.element.findall(qn("w:style"))}
-    run = next(iter(p.xpath(_OKUNUR_RUN_YOLLARI)), None)
+    if run is None:
+        run = next(iter(p.xpath(_OKUNUR_RUN_YOLLARI)), None)
     rpr = run.find(qn("w:rPr")) if run is not None else None
     deger = _val(rpr, "w:sz")
     if deger is None and rpr is not None:
