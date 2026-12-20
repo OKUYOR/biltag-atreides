@@ -9,19 +9,24 @@ import { Hata, Yukleniyor } from "./parcalar";
  */
 const BOS_SAYFA = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">`;
 
+const DUZEN = "body{margin:0}.docx-wrapper{background:#fff;padding:0;display:block}.docx-wrapper>section.docx{padding:16px!important;margin:0;box-shadow:none}";
+
 async function ciz(belge: Blob, cerceve: HTMLIFrameElement) {
   const sayfa = cerceve.contentDocument!;
   // Kitaplık yalnızca belge açılınca indirilir.
   const { renderAsync } = await import("docx-preview");
+  // Kâğıt ölçüsü yerine panel genişliği kullanılır: yazı okunur boyda kalır.
   await renderAsync(belge, sayfa.body, sayfa.head, {
     useBase64URL: true,
     renderAltChunks: false,
+    ignoreWidth: true,
+    ignoreHeight: true,
   });
   sayfa.querySelectorAll("a[href]").forEach((a) => a.removeAttribute("href"));
-  // Sayfa panelden genişse küçültülür; yana kaydırmak gerekmez.
-  const genislik = sayfa.querySelector<HTMLElement>("section.docx")?.offsetWidth ?? 0;
-  const oran = cerceve.clientWidth / (genislik + 40);
-  if (genislik > 0 && oran > 0 && oran < 1) sayfa.body.style.setProperty("zoom", String(oran));
+  sayfa.head.insertAdjacentHTML("beforeend", `<style>${DUZEN}</style>`);
+  // Sabit genişlikli bir tablo yine de taşıyorsa tümü küçültülür; yana kaydırmak gerekmez.
+  const oran = cerceve.clientWidth / sayfa.documentElement.scrollWidth;
+  if (oran > 0 && oran < 1) sayfa.body.style.setProperty("zoom", String(oran));
 }
 
 /** Word (.docx) belgesini yalnızca göstermek için tarayıcıda çizer. */
