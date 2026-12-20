@@ -13,6 +13,58 @@ const AMAC: Record<GidenVeri["kayitlar"][number]["amac"], string> = {
 };
 const ZAMAN = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
+/** Gönderilen govdedeki alanların öğretmene gösterilen adları. */
+const ALAN: Record<string, string> = {
+  soru_metni: "Soru",
+  siklar: "Şıklar",
+  metin: "Metin",
+  asil_metin: "Asıl metin",
+  yeni_metin: "Sadeleştirilmiş metin",
+  max_kelime: "Cümle başına en fazla kelime",
+};
+
+export interface OkunurAlan {
+  ad: string;
+  deger: string;
+}
+
+function degerYazisi(deger: unknown): string {
+  if (Array.isArray(deger)) return deger.map((d, i) => `${String.fromCharCode(65 + i)}) ${degerYazisi(d)}`).join("\n");
+  if (deger !== null && typeof deger === "object") return JSON.stringify(deger);
+  return String(deger);
+}
+
+/**
+ * Sunucunun kaydettiği giden metni (ilk satır görevin JSON govdesi, varsa sonraki satırlar düzeltme
+ * notu; bkz. backend/app/uyarlama/kayit.py) başlıklı alanlara çevirir. Çözülemezse `null` döner ve
+ * metin olduğu gibi gösterilir. Yalnızca görünümü değiştirir; ham metin panelde açılabilir kalır.
+ */
+export function okunurHale(metin: string): OkunurAlan[] | null {
+  const satirSonu = metin.indexOf("\n");
+  const govde = satirSonu === -1 ? metin : metin.slice(0, satirSonu);
+  const duzeltme = satirSonu === -1 ? "" : metin.slice(satirSonu + 1).trim();
+  let nesne: unknown;
+  try {
+    nesne = JSON.parse(govde);
+  } catch {
+    return null;
+  }
+  if (nesne === null || typeof nesne !== "object" || Array.isArray(nesne)) return null;
+  const alanlar: OkunurAlan[] = [];
+  const ekle = (anahtar: string, deger: unknown) => {
+    if (anahtar === "gorev" || deger === null || deger === undefined || deger === "") return;
+    if (Array.isArray(deger) && deger.length === 0) return;
+    if (typeof deger === "object" && !Array.isArray(deger)) {
+      for (const [a, d] of Object.entries(deger)) ekle(a, d);
+      return;
+    }
+    alanlar.push({ ad: ALAN[anahtar] ?? anahtar, deger: degerYazisi(deger) });
+  };
+  for (const [anahtar, deger] of Object.entries(nesne)) ekle(anahtar, deger);
+  if (duzeltme) alanlar.push({ ad: "Düzeltme notu", deger: duzeltme });
+  return alanlar;
+}
+
 /** Üst çubuktaki "Dışarı giden veri" düğmesi ve açılan paneli (FR-61). */
 export function GidenVeriPaneli() {
   return (
@@ -33,6 +85,27 @@ const Satir = ({ ad, deger, koyu }: { ad: string; deger: string; koyu?: boolean 
     <dd className="text-right font-semibold">{deger}</dd>
   </div>
 );
+
+function GidenMetin({ metin }: { metin: string }) {
+  const alanlar = okunurHale(metin);
+  if (!alanlar) return <p className="kart mt-2 p-5 text-sm whitespace-pre-wrap wrap-anywhere">{metin}</p>;
+  return (
+    <div className="kart mt-2 p-5 text-sm">
+      <dl className="flex flex-col gap-3">
+        {alanlar.map((a, i) => (
+          <div key={i}>
+            <dt className="text-xs text-ikincil">{a.ad}</dt>
+            <dd className="mt-0.5 whitespace-pre-wrap wrap-anywhere">{a.deger}</dd>
+          </div>
+        ))}
+      </dl>
+      <details className="mt-3 text-xs text-ikincil">
+        <summary className="cursor-pointer">Gönderilen ham metni göster</summary>
+        <pre className="mt-2 font-mono whitespace-pre-wrap wrap-anywhere">{metin}</pre>
+      </details>
+    </div>
+  );
+}
 
 /** Her açılışta sunucudan yeniden alınır. */
 function Icerik({ kapat }: { kapat: () => void }) {
@@ -58,7 +131,7 @@ function Icerik({ kapat }: { kapat: () => void }) {
               <p className="text-xs font-semibold text-ikincil">
                 {ZAMAN.format(new Date(k.zaman))} · {AMAC[k.amac] ?? k.amac} · {k.giden_bayt.toLocaleString("tr-TR")} bayt · {k.model}
               </p>
-              <p className="kart mt-2 p-5 text-sm whitespace-pre-wrap wrap-anywhere">{k.giden_metin}</p>
+              <GidenMetin metin={k.giden_metin} />
             </li>
           ))}
         </ol>

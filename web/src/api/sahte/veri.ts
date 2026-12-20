@@ -199,14 +199,23 @@ export function baskiKur({ kagit, sorular }: KagitSonucu, uk: UyarlanmisKagit): 
   };
 }
 
+/** Sunucudaki gibi: görevin JSON gövdesi (docs/11 bölüm 1). */
+const sahteGidenMetin = JSON.stringify({
+  gorev: "uyarlama",
+  soru_metni: metinler["kagit-001"][0]!.asil_metin,
+  siklar: null,
+  ayarlar: { max_kelime: 10 },
+});
+const sahteGidenBayt = new TextEncoder().encode(sahteGidenMetin).length;
+
 export const gidenVeri: GidenVeri = {
-  toplam_bayt: 214,
+  toplam_bayt: sahteGidenBayt,
   kayitlar: [
     {
       zaman: "2026-12-19T10:06:00Z",
       amac: "uyarlama",
-      giden_metin: metinler["kagit-001"][0]!.asil_metin,
-      giden_bayt: 214,
+      giden_metin: sahteGidenMetin,
+      giden_bayt: sahteGidenBayt,
       model: "SECILMEDI",
     },
   ],
