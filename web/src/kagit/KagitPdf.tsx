@@ -1,7 +1,7 @@
 import { Document, Font, Image, Page, Text, View } from "@react-pdf/renderer";
 import type { HazirKagit } from "./hazirla";
-import { heceParcalari } from "./hece";
-import { PUNTO_MM } from "./olcum";
+import { cizimParcalari } from "./hece";
+import { HARF_EM, KELIME_EM, PUNTO_MM } from "./olcum";
 import { YAZI_TIPLERI } from "./yaziTipi";
 import { ISARET } from "./yerlesim";
 
@@ -9,7 +9,7 @@ const pt = (mm: number) => mm / PUNTO_MM;
 
 /** Yazı tipi dosyası ancak kullanılınca okunur. `kok`: `public/` klasörünün adresi veya yolu. */
 export function yaziTipleriniKaydet(kok = "") {
-  for (const { aile, yol } of Object.values(YAZI_TIPLERI)) Font.register({ family: aile, src: kok + yol });
+  for (const { aile, yol, kalin } of Object.values(YAZI_TIPLERI)) Font.register({ family: aile, fonts: [{ src: kok + yol }, { src: kok + kalin, fontWeight: 700 }] });
   Font.registerHyphenationCallback((kelime) => [kelime]);
 }
 
@@ -29,10 +29,11 @@ export function KagitPdf({ kagitlar }: { kagitlar: HazirKagit[] }) {
             };
             if (oge.tur === "goruntu") return <Image key={j} src={oge.src} style={kutu} />;
             const { metin } = oge;
-            const satir = (x_mm: number, no: number) => ({
+            const satir = (x_mm: number, y_mm: number) => ({
+              ...(kagit.harf_araligi ? { letterSpacing: metin.punto * HARF_EM, wordSpacing: metin.punto * KELIME_EM } : {}),
               position: "absolute" as const,
               left: pt(x_mm),
-              top: pt(no * metin.satir_boyu_mm),
+              top: pt(y_mm),
               // Satırlar ölçülürken bölündü; pay, react-pdf'in yeniden bölmesini önler.
               width: pt(oge.genislik_mm - x_mm) + metin.punto,
               fontSize: metin.punto,
@@ -43,9 +44,9 @@ export function KagitPdf({ kagitlar }: { kagitlar: HazirKagit[] }) {
               <View key={j} style={kutu}>
                 {metin.etiket ? <Text style={satir(0, 0)}>{metin.etiket}</Text> : null}
                 {metin.satirlar.map((s, no) => (
-                  <Text key={no} style={satir(s.x_mm, no)}>
-                    {kagit.renkli_hece
-                      ? heceParcalari(s.metin).map((p, n) => <Text key={n} style={p.renk ? { color: p.renk } : {}}>{p.metin}</Text>)
+                  <Text key={no} style={satir(s.x_mm, s.y_mm)}>
+                    {kagit.renkli_hece || kagit.kalin_sayilar
+                      ? cizimParcalari(s.metin, kagit).map((p, n) => <Text key={n} style={{ ...(p.renk ? { color: p.renk } : {}), ...(p.kalin ? { fontWeight: 700 } : {}) }}>{p.metin}</Text>)
                       : s.metin}
                   </Text>
                 ))}

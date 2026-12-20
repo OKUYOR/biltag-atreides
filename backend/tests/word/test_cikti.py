@@ -286,3 +286,19 @@ def test_ogrenci_silinince_word_ucu_404(ogretmen_istemci, uygulama, ogrenci):
     ozgun, govde, uk_id = _hazirla(ogretmen_istemci, uygulama, ogrenci)
     assert ogretmen_istemci.delete(f"/api/v1/ogrenciler/{ogrenci['id']}").status_code == 204
     hata(ogretmen_istemci.get(_yol(uk_id)), 404, "BULUNAMADI")
+
+
+def test_ek_okuma_ayarlari_worde_islenir(ogretmen_istemci, uygulama, ogrenci):
+    yanit = ogretmen_istemci.put(
+        f"/api/v1/ogrenciler/{ogrenci['id']}/ayarlar",
+        json={"max_kelime": 10, "yazi_tipi": "arial", "punto": 18, "satir_araligi": 2,
+              "renkli_hece": False, "opendyslexic": False,
+              "harf_araligi": True, "kalin_sayilar": True, "cumle_boslugu": True},
+    )
+    _, _, uk_id = _hazirla(ogretmen_istemci, uygulama, yanit.json())
+    cikti = Document(io.BytesIO(_word_al(ogretmen_istemci, uk_id)))
+    yazilan = [r for p in belge.paragraflar(cikti) for r in p.iter(qn("w:r")) if r.find(f"{qn('w:rPr')}/{qn('w:spacing')}") is not None]
+    assert yazilan, "harf aralığı yazılmadı"
+    kalin = ["".join(t.text or "" for t in r.iter(qn("w:t"))) for r in yazilan if r.find(f"{qn('w:rPr')}/{qn('w:b')}") is not None]
+    assert kalin and all(k.isdigit() for k in kalin)
+    assert any(len(list(r.iter(qn("w:br")))) >= 2 for r in yazilan), "cümle boşluğu yok"

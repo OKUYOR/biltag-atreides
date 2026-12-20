@@ -197,6 +197,16 @@ class OgrenciAyarlari(Taban):
     opendyslexic: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("0")
     )
+    # Sonradan eklenen sütunlar db.EKLENEN_SUTUNLAR listesinde de durur.
+    harf_araligi: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    kalin_sayilar: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    cumle_boslugu: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
     guncelleme: Mapped[datetime] = mapped_column(
         UtcZaman, nullable=False, default=simdi_utc, onupdate=simdi_utc
     )

@@ -45,7 +45,18 @@ def _tema_ozniteliklerini_at(rfonts) -> None:
             del rfonts.attrib[ad]
 
 
-def _run_ekle(p, metin: str, rpr_ornegi, yazi_tipi: str, yarim_punto: float) -> None:
+def _harf_araligi_ver(rpr, twip: int) -> None:
+    """``w:spacing`` şemada ``w:w``, ``w:kern``, ``w:position`` ve ``w:sz``'den önce durur."""
+    for eski in rpr.findall(qn("w:spacing")):
+        rpr.remove(eski)
+    aralik = OxmlElement("w:spacing")
+    aralik.set(qn("w:val"), str(twip))
+    next(e for e in rpr if e.tag in (qn("w:w"), qn("w:kern"), qn("w:position"), qn("w:sz"))).addprevious(aralik)
+
+
+def _run_ekle(
+    p, metin: str, rpr_ornegi, yazi_tipi: str, yarim_punto: float, *, kalin: bool = False, harf_twip: int = 0
+) -> None:
     run_elemani = OxmlElement("w:r")
     if rpr_ornegi is not None:
         run_elemani.append(copy.deepcopy(rpr_ornegi))
@@ -64,6 +75,10 @@ def _run_ekle(p, metin: str, rpr_ornegi, yazi_tipi: str, yarim_punto: float) -> 
     sz_cs = OxmlElement("w:szCs")
     sz_cs.set(qn("w:val"), sz.get(qn("w:val")))
     sz.addnext(sz_cs)
+    if kalin:
+        run.font.bold = True
+    if harf_twip:
+        _harf_araligi_ver(rpr, harf_twip)
     run.text = metin  # "\n" -> w:br, "\t" -> w:tab
 
 
@@ -168,6 +183,21 @@ def _ornek_rpr(p):
     return runlar[0].find(qn("w:rPr")) if runlar else None
 
 
+def _govdeye_yaz(p, on_ek: str, cumleler: list[str], rpr_ornegi, yazi_tipi: str, yarim_punto: float, ayarlar: dict) -> None:
+    """Öğrencinin ek okuma ayarlarıyla yazar. Numaradaki rakam kalınlaştırılmaz."""
+    govde = ("\n\n" if ayarlar.get("cumle_boslugu") else "\n").join(cumleler)
+    # Harf aralığı puntonun 0,12'si; Word birimi twip (puntonun 1/20'si).
+    harf_twip = round(yarim_punto / 2 * 0.12 * 20) if ayarlar.get("harf_araligi") else 0
+    if not ayarlar.get("kalin_sayilar"):
+        _run_ekle(p, on_ek + govde, rpr_ornegi, yazi_tipi, yarim_punto, harf_twip=harf_twip)
+        return
+    if on_ek:
+        _run_ekle(p, on_ek, rpr_ornegi, yazi_tipi, yarim_punto, harf_twip=harf_twip)
+    for sira, parca in enumerate(re.split(r"(\d+)", govde)):
+        if parca:
+            _run_ekle(p, parca, rpr_ornegi, yazi_tipi, yarim_punto, kalin=sira % 2 == 1, harf_twip=harf_twip)
+
+
 def _soruyu_yaz(kagit, paragraflar: list, kayit: dict, cumleler: list[str], ayarlar: dict) -> None:
     """Gövdede: büyük punto, 1,5 satır aralığı. Metin kutusunda: özgün punto ve aralık; yeni
     metin kutuya sığmıyorsa soru özgün kalır (kutu büyürse altındaki şeklin üstüne biner).
@@ -185,8 +215,10 @@ def _soruyu_yaz(kagit, paragraflar: list, kayit: dict, cumleler: list[str], ayar
     rpr_ornegi = _ornek_rpr(hedef)
 
     metin = "\n".join(cumleler)
+    on_ek = ""
     if not kayit["otomatik"] and not ciplak:
-        metin = f"{kayit['etiket']}{kayit['ayirici']}{metin}"
+        on_ek = f"{kayit['etiket']}{kayit['ayirici']}"
+        metin = f"{on_ek}{metin}"
 
     kutu = belge.kutusu(hedef)
     if kutu is None:
@@ -199,7 +231,9 @@ def _soruyu_yaz(kagit, paragraflar: list, kayit: dict, cumleler: list[str], ayar
     _paragrafi_bosalt(hedef)
     if kutu is None:
         Paragraph(hedef, None).paragraph_format.line_spacing = float(ayarlar.get("satir_araligi", 1.5))
-    _run_ekle(hedef, metin, rpr_ornegi, yazi_tipi, yarim_punto)
+        _govdeye_yaz(hedef, on_ek, cumleler, rpr_ornegi, yazi_tipi, yarim_punto, ayarlar)
+    else:
+        _run_ekle(hedef, metin, rpr_ornegi, yazi_tipi, yarim_punto)
 
     # Birden çok paragrafa yayılan soruda yeni metnin tamamı ilk paragrafa yazılır, kalanlar
     # boşaltılır (PDF kuralıyla aynı). Boş paragraf numara göstermesin diye numPr kaldırılır.

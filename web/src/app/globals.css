@@ -6,12 +6,27 @@
   src: url("/yazi-tipi/LiberationSans-Regular.ttf");
 }
 @font-face {
+  font-family: "Liberation Sans";
+  font-weight: 700;
+  src: url("/yazi-tipi/LiberationSans-Bold.ttf");
+}
+@font-face {
   font-family: "DejaVu Sans";
   src: url("/yazi-tipi/DejaVuSans.ttf");
 }
 @font-face {
+  font-family: "DejaVu Sans";
+  font-weight: 700;
+  src: url("/yazi-tipi/DejaVuSans-Bold.ttf");
+}
+@font-face {
   font-family: "OpenDyslexic";
   src: url("/yazi-tipi/OpenDyslexic-Regular.otf");
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  font-weight: 700;
+  src: url("/yazi-tipi/OpenDyslexic-Bold.otf");
 }
 
 /* Renkler: docs/moduller/arayuz-tasarimi.md "Temalar" tablosu. Buradaki değerler açık temadır. */

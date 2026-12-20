@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
+from app.db import motor_olustur, tablolari_olustur
 from app.modeller import Kagit, Ogrenci, OgrenciAyarlari, Soru, UyarlanmisKagit, UyarlanmisSoru
 from app.semalar import OgrenciListesiYaniti, OgrenciYaniti
 
@@ -18,6 +19,9 @@ VARSAYILAN = {
     "satir_araligi": 1.5,
     "renkli_hece": False,
     "opendyslexic": False,
+    "harf_araligi": False,
+    "kalin_sayilar": False,
+    "cumle_boslugu": False,
 }
 GECERLI_AYAR = {"max_kelime": 8, "yazi_tipi": "verdana", "punto": 16, "renkli_hece": True, "opendyslexic": True}
 
@@ -83,7 +87,7 @@ def test_duzenle_gecersiz_422(ogretmen_istemci, ogrenci, govde):
 def test_ayarlar_guncellenir(ogretmen_istemci, ogrenci):
     yanit = ogretmen_istemci.put(f"{OGRENCILER}/{ogrenci['id']}/ayarlar", json=GECERLI_AYAR)
     assert yanit.status_code == 200, yanit.text
-    assert yanit.json()["ayarlar"] == {**GECERLI_AYAR, "profil": "okuma_destegi", "satir_araligi": 1.5}
+    assert yanit.json()["ayarlar"] == {**VARSAYILAN, **GECERLI_AYAR}
     assert ogretmen_istemci.get(f"{OGRENCILER}/{ogrenci['id']}").json() == yanit.json()
 
 
@@ -113,6 +117,28 @@ def test_ayarlar_yeni_sinirlar_ve_satir_araligi(ogretmen_istemci, ogrenci):
     assert (ayarlar["max_kelime"], ayarlar["punto"], ayarlar["satir_araligi"]) == (4, 18, 2.0)
     # Satır aralığı gönderilmezse kayıtlı değer korunur.
     assert ogretmen_istemci.put(yol, json={**GECERLI_AYAR, "max_kelime": 12}).json()["ayarlar"]["satir_araligi"] == 2.0
+
+
+def test_ek_okuma_ayarlari_kaydedilir(ogretmen_istemci, ogrenci):
+    yol = f"{OGRENCILER}/{ogrenci['id']}/ayarlar"
+    ek = {"harf_araligi": True, "kalin_sayilar": True, "cumle_boslugu": True}
+    ayarlar = ogretmen_istemci.put(yol, json={**GECERLI_AYAR, **ek}).json()["ayarlar"]
+    assert {ad: ayarlar[ad] for ad in ek} == ek
+    # Gönderilmezse kayıtlı değer korunur.
+    assert ogretmen_istemci.put(yol, json=GECERLI_AYAR).json()["ayarlar"]["kalin_sayilar"] is True
+
+
+def test_eski_veritabanina_sutunlar_eklenir(tmp_path):
+    motor = motor_olustur(f"sqlite:///{tmp_path / 'eski.db'}")
+    with motor.begin() as baglanti:
+        baglanti.execute(text("CREATE TABLE ogrenci_ayarlari (ogrenci_id VARCHAR(36) PRIMARY KEY)"))
+        baglanti.execute(text("INSERT INTO ogrenci_ayarlari VALUES ('eski')"))
+    tablolari_olustur(motor)
+    tablolari_olustur(motor)  # ikinci açılış bir şey değiştirmez
+    with motor.connect() as baglanti:
+        satir = baglanti.execute(text("SELECT harf_araligi, kalin_sayilar, cumle_boslugu FROM ogrenci_ayarlari")).one()
+    assert tuple(satir) == (0, 0, 0)
+    motor.dispose()
 
 
 def test_ayarlar_eksik_alan_422(ogretmen_istemci, ogrenci):

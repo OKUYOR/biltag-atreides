@@ -47,6 +47,9 @@ VARSAYILAN_AYARLAR = {
     "satir_araligi": 1.5,
     "renkli_hece": False,
     "opendyslexic": False,
+    "harf_araligi": False,
+    "kalin_sayilar": False,
+    "cumle_boslugu": False,
 }
 
 BULUNAMADI = "Aradığınız kayıt bulunamadı."
@@ -337,6 +340,9 @@ def _ayar_kopyasi(ogrenci: Ogrenci) -> dict:
         "satir_araligi": ayar.satir_araligi,
         "renkli_hece": ayar.renkli_hece,
         "opendyslexic": ayar.opendyslexic,
+        "harf_araligi": ayar.harf_araligi,
+        "kalin_sayilar": ayar.kalin_sayilar,
+        "cumle_boslugu": ayar.cumle_boslugu,
     }
 
 

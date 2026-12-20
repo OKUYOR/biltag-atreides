@@ -12,8 +12,9 @@ import type { SayfaGoruntusu, TuvalAc } from "../src/kagit/kirp";
 import { kokKlasor } from "./kok";
 
 const kok = kokKlasor;
-const acik = (ad: KagitYaziTipi) => yaziTipiAc(readFileSync(path.join(kok, "public", YAZI_TIPLERI[ad].yol)));
+const acik = (ad: KagitYaziTipi, agirlik: "yol" | "kalin" = "yol") => yaziTipiAc(readFileSync(path.join(kok, "public", YAZI_TIPLERI[ad][agirlik])));
 export const fontlar = { arial: acik("arial"), verdana: acik("verdana"), opendyslexic: acik("opendyslexic") };
+export const kalinFontlar = { arial: acik("arial", "kalin"), verdana: acik("verdana", "kalin"), opendyslexic: acik("opendyslexic", "kalin") };
 export const font = fontlar.arial;
 export const tuvalAc = createCanvas as unknown as TuvalAc;
 yaziTipleriniKaydet(path.join(kok, "public"));
@@ -27,7 +28,7 @@ export async function goruntuleriAc(kagitId: string, sayfalar: Sayfa[]): Promise
 }
 
 export async function hazirla(baski: Baski, sayfalar: Sayfa[], kaynak: Kaynak = "pdf"): Promise<HazirKagit> {
-  return kagidiHazirla({ baski, kaynak, sayfalar, goruntuler: await goruntuleriAc(baski.kagit.id, sayfalar), font: fontlar[yaziTipiSec(baski.ayarlar)], tuvalAc });
+  return kagidiHazirla({ baski, kaynak, sayfalar, goruntuler: await goruntuleriAc(baski.kagit.id, sayfalar), font: fontlar[yaziTipiSec(baski.ayarlar)], kalin: kalinFontlar[yaziTipiSec(baski.ayarlar)], tuvalAc });
 }
 
 export const pdfUret = (...kagitlar: HazirKagit[]): Promise<Buffer> =>

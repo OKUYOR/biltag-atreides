@@ -164,6 +164,10 @@ class OgrenciAyarlariYaniti(_Sema):
     satir_araligi: float = Field(gt=0)
     renkli_hece: StrictBool
     opendyslexic: StrictBool
+    # Sonradan eklendi: eski kâğıtların ayar kopyasında yoktur.
+    harf_araligi: StrictBool = False
+    kalin_sayilar: StrictBool = False
+    cumle_boslugu: StrictBool = False
 
 
 class AyarGuncellemeIstegi(_Sema):
@@ -177,6 +181,9 @@ class AyarGuncellemeIstegi(_Sema):
     yazi_tipi: YaziTipi
     punto: Punto
     satir_araligi: float | None = None
+    harf_araligi: StrictBool | None = None
+    kalin_sayilar: StrictBool | None = None
+    cumle_boslugu: StrictBool | None = None
     renkli_hece: StrictBool
     opendyslexic: StrictBool
 

@@ -34,10 +34,13 @@ Görsel tasarım, temalar, yazı tipi ayarı, erişilebilirlik ölçütleri ve a
 | Yazı tipi | Arial / Verdana | Arial |
 | Punto | 14 / 16 / 18 | 14 |
 | Satır aralığı | 1,5 / 2 | 1,5 |
+| Harf ve kelime aralığı | Açık / kapalı (harf arası puntonun %12'si, kelime arası %30'u kadar artar) | Kapalı |
+| Cümleler arası boşluk | Açık / kapalı (yarım satır) | Kapalı |
+| Sayıları kalın yaz | Açık / kapalı | Kapalı |
 | Renkli hece | Açık / kapalı | Kapalı |
 | OpenDyslexic | Açık / kapalı | Kapalı |
 
-Formun üstünde üç ön ayar düğmesi vardır: **Az destek** (10 kelime, 14 punto, 1,5), **Orta destek** (8, 16, 1,5), **Çok destek** (6, 18, 2). Yalnızca alanları doldurur; seçilen düzey kaydedilmez, tanı sorulmaz.
+Formun üstünde üç ön ayar düğmesi vardır: **Az destek** (10 kelime, 14 punto, 1,5), **Orta destek** (8, 16, 1,5, harf ve kelime aralığı), **Çok destek** (6, 18, 2, harf ve kelime aralığı, cümleler arası boşluk). Sayıları kalın yazma hiçbir ön ayarda açılmaz. Yalnızca alanları doldurur; seçilen düzey kaydedilmez, tanı sorulmaz.
 
 Kelime sınırı dışındaki ayarlar varsayılandan saparsa "Bu kâğıt sınıfınkinden farklı görünecek" uyarısı çıkar.
 

@@ -31,6 +31,9 @@ export interface AyarIstegi {
   opendyslexic: boolean;
   /** 1,5 veya 2. */
   satir_araligi: number;
+  harf_araligi: boolean;
+  kalin_sayilar: boolean;
+  cumle_boslugu: boolean;
 }
 export interface Ayarlar extends AyarIstegi {
   profil: "okuma_destegi";
