@@ -22,6 +22,16 @@ KOSUL_GRUPLARI = {
 }
 
 
+# Öncül işareti "I." "II)" "III -"; `girdi.sorular.onculleri_bul` ile aynı kalıptır.
+_ONCUL_ISARETI = re.compile(r"(?:^|(?<=\s))(?P<no>I{1,3}|IV|V|VI)\s?[.)\-](?=\s)")
+# Son öncül noktasız bitiyorsa soru köküne karışır ("III. 4 tektir ifadelerinden hangileri ...").
+_SORU_KOKU_SOZU = re.compile(
+    r"(?<!\w)(?:yukarıda\w*|(?:bu\s+)?(?:ifade|yargı|öncül)\w*|verilenler\w*|hangi\w*|buna\s+göre|doğru\s+olan\w*)"
+)
+# Öncülde anlam taşıyan parçalar: kelime, sayı ve matematik işareti; noktalama sayılmaz.
+_PARCA = re.compile(r"\w+|[<>=+\-−×÷*/%≤≥≠√°]")
+
+
 def turkce_kucuk(metin: str) -> str:
     """Türkçeye göre küçük harf: önce İ→i, I→ı, sonra lower()."""
     return metin.replace("İ", "i").replace("I", "ı").lower()
@@ -90,3 +100,25 @@ def gonderme_sozleri(metin: str) -> list[str]:
     if not adlar and _var_mi(kucuk, YON_SOZLERI):
         adlar = [YON_ADI]
     return adlar
+
+
+def oncul_icerikleri(metin: str) -> list[tuple[str, list[str]]]:
+    """Her öncülün numarası ve içindeki kelime, sayı ve işaretler, sırasıyla.
+
+    Bir öncül sonraki numaraya kadar sürer; son öncül cümle sonunda, noktasızsa soru
+    kökünde biter. Büyük-küçük harf, noktalama ve kesme işareti fark sayılmaz (#70).
+    """
+    isaretler = list(_ONCUL_ISARETI.finditer(metin))
+    sonuc = []
+    for sira, isaret in enumerate(isaretler):
+        son = sira == len(isaretler) - 1
+        parca = metin[isaret.end() : None if son else isaretler[sira + 1].start()]
+        if son:
+            parca = next(iter(cumlelere_bol(parca)), "")
+        kucuk = turkce_kucuk(parca).replace("'", "").replace("’", "")
+        kok = _SORU_KOKU_SOZU.search(kucuk.strip()) if son else None
+        if kok and kok.start() > 0:  # başta geçen söz öncülün kendisidir
+            kucuk = kucuk.strip()[: kok.start()]
+        sonuc.append((isaret["no"], _PARCA.findall(kucuk)))
+    return sonuc
+

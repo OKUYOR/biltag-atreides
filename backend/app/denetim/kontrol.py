@@ -13,6 +13,7 @@ from .metin import (
     gonderme_sozleri,
     kelime_sayisi,
     kosullari_say,
+    oncul_icerikleri,
     onculleri_bul,
     sayilari_bul,
 )
@@ -159,7 +160,11 @@ def _gonderme_kontrolu(asil_metin: str, yeni_yazi: str) -> tuple[dict, str | Non
     eksik = [s for s in asil_soz if s not in yeni_soz and not (s == YON_ADI and yeni_soz)]
     asil_oncul, yeni_oncul = onculleri_bul(asil_metin), onculleri_bul(yeni_yazi)
     oncul_gecti = asil_oncul == yeni_oncul
-    gecti = not eksik and oncul_gecti
+    degisen = []
+    if oncul_gecti and {"I", "II"} <= set(asil_oncul):  # tek "I." kısaltma olabilir
+        ciftler = zip(oncul_icerikleri(asil_metin), oncul_icerikleri(yeni_yazi), strict=True)
+        degisen = [f"{no}." for (no, asil), (_, yeni) in ciftler if asil != yeni]
+    gecti = not eksik and oncul_gecti and not degisen
     parcalar = []
     if eksik:
         parcalar.append(f"Asıl metinde {_tirnakla(eksik)} geçiyor, yenisinde yok.")
@@ -167,6 +172,9 @@ def _gonderme_kontrolu(asil_metin: str, yeni_yazi: str) -> tuple[dict, str | Non
         parcalar.append(
             f"Öncüller değişti: asıl soruda {_oncul_yaz(asil_oncul)}; yeni hâlinde {_oncul_yaz(yeni_oncul)}."
         )
+    if degisen:
+        # Yeni metin gerekçeye yazılmaz: gerekçe asıl metinle aynı istekte modele geri gider.
+        parcalar.append(f"{' ve '.join(degisen)} öncülün içeriği değişti: öncüller aynen kalmalı.")
     return (
         {"gecti": gecti, "eksik": eksik, "asil_oncul": asil_oncul, "yeni_oncul": yeni_oncul},
         " ".join(parcalar) or None,

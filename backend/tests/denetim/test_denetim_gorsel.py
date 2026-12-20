@@ -119,3 +119,75 @@ def test_girdinin_her_gorsel_koku_bir_gonderme_adina_karsilik_gelir(kok):
 )
 def test_gonderme_sozleri(metin, beklenen):
     assert gonderme_sozleri(metin) == beklenen
+
+
+# --- #70: öncüllerin içeriği de aynı kalmalı -----------------------------------
+
+NOKTALI = "I. 36 çift sayıdır. II. 25 tek sayıdır. III. 18 tek sayıdır. Yukarıdaki ifadelerden hangileri doğrudur?"
+SORU_KOKU = "Yukarıdakilerden hangileri doğru?"
+
+
+def _onculler(birinci="36 çift sayıdır", ikinci="25 tek sayıdır", ucuncu="18 tek sayıdır"):
+    return [f"I. {birinci}.", f"II. {ikinci}.", f"III. {ucuncu}.", SORU_KOKU]
+
+
+@pytest.mark.parametrize(
+    ("yeni", "degisen"),
+    [
+        (_onculler(ikinci="25 çift sayıdır"), "II."),
+        (_onculler(birinci="18 çift sayıdır", ucuncu="36 tek sayıdır"), "I. ve III."),
+        (_onculler(ikinci="25 sayıdır"), "II."),
+        (_onculler(ucuncu="18"), "III."),
+    ],
+    ids=["kelime degisti", "sayilar yer degistirdi", "kelime silindi", "son oncul kisaldi"],
+)
+def test_oncul_icerigi_degisen_uyarlama_durur(yeni, degisen):
+    sonuc = _denetle(NOKTALI, yeni)
+
+    assert sonuc["durum"] == "durduruldu"
+    assert sonuc["denetim"]["gonderme"]["gecti"] is False
+    assert f"{degisen} öncülün içeriği değişti: öncüller aynen kalmalı." in sonuc["gerekce"]
+
+
+def test_gerekce_yeni_oncul_metnini_tasimaz():
+    # Gerekçe asıl metinle aynı istekte modele geri gider (AGENTS.md kural 2).
+    sonuc = _denetle(NOKTALI, _onculler(ikinci="25 kocaman sayıdır"))
+    assert "kocaman" not in sonuc["gerekce"]
+
+
+@pytest.mark.parametrize(
+    "yeni",
+    [
+        ["I. 8 tektir.", "II. 9 tektir.", "III. 4 tektir.", "Hangileri doğru?"],
+        ["I. 8 çifttir.", "II. 9 tektir.", "III. 4 çifttir.", "Hangileri doğru?"],
+    ],
+)
+def test_noktasiz_asil_metinde_de_oncul_icerigi_denetlenir(yeni):
+    assert _denetle(ONCUL, yeni)["durum"] == "durduruldu"
+
+
+@pytest.mark.parametrize(
+    ("asil", "yeni"),
+    [
+        (NOKTALI, [SORU_KOKU, *_onculler()[:3]]),
+        (NOKTALI, _onculler()),
+        (ONCUL, ["Hangileri doğru?", "I. 8 çifttir.", "II. 9 tektir.", "III. 4 tektir."]),
+        (
+            "I) Sayı 8'den büyüktür II) Sayı çifttir Buna göre hangisi doğrudur?",
+            ["I. Sayı 8’den büyüktür.", "II. sayı çifttir.", "Hangisi doğru?"],
+        ),
+        (
+            "I. 12 çifttir. II. 7 tektir. Bu ifadelerden hangileri doğrudur?",
+            ["I. 12 çifttir.", "II. 7 tektir.", "Hangileri doğru?"],
+        ),
+    ],
+    ids=["soru once", "soru sonda", "noktasiz asil", "isaret ve kesme farki", "bu ifadelerden"],
+)
+def test_oncul_icerigi_ayni_olan_uyarlama_gecer(asil, yeni):
+    sonuc = _denetle(asil, yeni)
+    assert sonuc["durum"] == "gecti", sonuc["gerekce"]
+
+
+def test_karsilastirma_isareti_degisen_oncul_durur():
+    asil = "I. 8 > 5 II. 3 < 2 Yukarıdakilerden hangileri doğrudur?"
+    assert _denetle(asil, ["I. 8 < 5.", "II. 3 > 2.", "Hangileri doğru?"])["durum"] == "durduruldu"

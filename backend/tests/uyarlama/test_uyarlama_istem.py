@@ -73,3 +73,10 @@ def test_islem_cikarma_istemi_cevap_istemez_uyarlama_istemi_kurallari_tasir():
     for alan in ('"islem"', '"soru_hedefi"', '"cozulebilir"'):
         assert alan in islem.sistem
     assert '"cevap"' not in uyarlama.sistem + islem.sistem
+
+
+def test_uyarlama_istemi_onculleri_aynen_yazdirir():
+    # Denetim öncül içeriğini kelimesi kelimesine karşılaştırır (#70).
+    sistem = uyarlama_istegi(ASIL, None, 10).sistem
+    assert "Öncüller" in sistem and "kelimesi kelimesine" in sistem
+
