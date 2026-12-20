@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.denetim import GecersizIfade, cevap_yaz, denetle, hesapla
+from app.girdi.sorular import cevap_hesaplanamaz_mi
 from app.llm import LlmGecersizYanit, LlmSaglayici, LlmUlasilamadi, LlmZamanAsimi, saglayici_olustur
 from app.llm.kayit import KAYIT_SAGLAYICI_ADI
 from app.modeller import (
@@ -248,8 +249,14 @@ def _asil_islem_cikar(saglayici: LlmSaglayici, metin: str) -> str | None:
         return None
 
 
+def _hesaplanamaz(soru: Soru) -> bool:
+    """Cevap görsele bağlı mı (#58)? Kaydedilmez; öğretmen metni düzeltince de güncel kalır."""
+    return cevap_hesaplanamaz_mi(soru.asil_metin)
+
+
 def _asil_islemi_hazirla(saglayici: LlmSaglayici, soru: Soru) -> None:
-    if soru.asil_islem is None:
+    """Görsele bağlı soruda işlem çıkarma çağrısı gitmez."""
+    if soru.asil_islem is None and not _hesaplanamaz(soru):
         soru.asil_islem = _asil_islem_cikar(saglayici, soru.asil_metin)
         soru.asil_cevap = _cevap(soru.asil_islem)
 
@@ -257,7 +264,10 @@ def _asil_islemi_hazirla(saglayici: LlmSaglayici, soru: Soru) -> None:
 def _soru_isi(saglayici: LlmSaglayici, soru: dict, max_kelime: int) -> dict:
     """Arka plan işinde bir öğrenci × soru. Ulaşılamama o soruyu "Üretilemedi" yapar."""
     try:
-        sonuc = soru_uyarla(saglayici, soru["metin"], soru["siklar"], max_kelime, soru["islem"])
+        sonuc = soru_uyarla(
+            saglayici, soru["metin"], soru["siklar"], max_kelime, soru["islem"],
+            hesaplanamaz=soru["hesaplanamaz"],
+        )
     except LlmUlasilamadi as hata:
         sonuc = {
             "cumleler": None,
@@ -276,7 +286,8 @@ def _uretilemediyse_asil_metin(sonuc: dict, soru: dict, max_kelime: int) -> dict
     if sonuc["cumleler"] is not None:
         return sonuc
     denetim = denetle(
-        soru["metin"], soru["islem"], [soru["metin"]], None, soru["siklar"], soru["siklar"], max_kelime
+        soru["metin"], soru["islem"], [soru["metin"]], None, soru["siklar"], soru["siklar"], max_kelime,
+        hesaplanamaz=soru["hesaplanamaz"],
     )["denetim"]
     return {**sonuc, "cumleler": [soru["metin"]], "denetim": denetim, "durum": "durduruldu"}
 
@@ -305,7 +316,13 @@ def _uk_durumunu_guncelle(uk: UyarlanmisKagit) -> None:
 
 
 def _soru_bilgisi(soru: Soru) -> dict:
-    return {"id": soru.id, "metin": soru.asil_metin, "siklar": soru.siklar, "islem": soru.asil_islem}
+    return {
+        "id": soru.id,
+        "metin": soru.asil_metin,
+        "siklar": soru.siklar,
+        "islem": soru.asil_islem,
+        "hesaplanamaz": _hesaplanamaz(soru),
+    }
 
 
 # --- Başlatma ve arka plan işi -------------------------------------------------
@@ -400,7 +417,11 @@ def uyarlama_isi(oturum_fabrikasi: sessionmaker, is_: UyarlamaIsi) -> None:
         sorular = [s for s in kagit.sorular if not s.atla]
         with ThreadPoolExecutor(max_workers=is_.es_zamanli) as havuz:
             # 1. Asıl metnin işlemi soru başına bir kez; öğrenciden bağımsızdır.
-            eksik = {havuz.submit(_asil_islem_cikar, saglayici, s.asil_metin): s for s in sorular if s.asil_islem is None}
+            eksik = {
+                havuz.submit(_asil_islem_cikar, saglayici, s.asil_metin): s
+                for s in sorular
+                if s.asil_islem is None and not _hesaplanamaz(s)
+            }
             for gelecek in as_completed(eksik):
                 soru = eksik[gelecek]
                 soru.asil_islem = gelecek.result()
@@ -534,13 +555,17 @@ def elle_duzelt(db: Session, ogretmen: Ogretmen, us_id: str, cumleler: list[str]
     with saglayici_baglami(durum) as saglayici:
         try:
             _asil_islemi_hazirla(saglayici, soru)
-            try:
-                yeni_islem = islem_cikar(saglayici, " ".join(cumleler)).ifade
-            except (LlmZamanAsimi, LlmGecersizYanit):
-                yeni_islem = None
+            hesaplanamaz = _hesaplanamaz(soru)
+            yeni_islem = None
+            if not hesaplanamaz:
+                try:
+                    yeni_islem = islem_cikar(saglayici, " ".join(cumleler)).ifade
+                except (LlmZamanAsimi, LlmGecersizYanit):
+                    yeni_islem = None
             sonuc = denetle(
                 soru.asil_metin, soru.asil_islem, cumleler, yeni_islem,
                 soru.siklar, soru.siklar, uk.ayarlar["max_kelime"],
+                hesaplanamaz=hesaplanamaz,
             )
             sonuc = _uyari_ekle(
                 saglayici,
@@ -562,7 +587,10 @@ def yeniden_uret(db: Session, ogretmen: Ogretmen, us_id: str, durum) -> dict:
     with saglayici_baglami(durum) as saglayici:
         try:
             _asil_islemi_hazirla(saglayici, soru)
-            sonuc = soru_uyarla(saglayici, soru.asil_metin, soru.siklar, max_kelime, soru.asil_islem)
+            sonuc = soru_uyarla(
+                saglayici, soru.asil_metin, soru.siklar, max_kelime, soru.asil_islem,
+                hesaplanamaz=_hesaplanamaz(soru),
+            )
             sonuc = _uretilemediyse_asil_metin(sonuc, _soru_bilgisi(soru), max_kelime)
             sonuc = _uyari_ekle(saglayici, soru.asil_metin, sonuc)
         finally:
@@ -585,6 +613,7 @@ def asli_kullan(db: Session, ogretmen: Ogretmen, us_id: str) -> dict:
         soru.siklar,
         soru.siklar,
         uk.ayarlar["max_kelime"],
+        hesaplanamaz=_hesaplanamaz(soru),
     )
     _us_doldur(
         us,

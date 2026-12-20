@@ -3,6 +3,8 @@
 import re
 from collections import Counter
 
+from app.girdi.sorular import onculleri_bul  # noqa: F401  (denetim buradan kullanır)
+
 # "1.250" gibi binlik noktalı sayı ya da "48", "2,5" gibi sayı (ondalık virgül)
 _SAYI = re.compile(r"\d{1,3}(?:\.\d{3})+(?!\d)(?:,\d+)?|\d+(?:,\d+)?")
 
@@ -55,3 +57,36 @@ def kosullari_say(metin: str) -> Counter:
         if adet:
             sayac[ad] = adet
     return sayac
+
+
+# Görsele gönderme sözleri (#58). Asıl metinde geçen her ad yenide de geçmelidir.
+# Kökler ek alınca değişir (grafiğe, şekle, resme): kelime başı kök aranır. Hangi sorunun
+# görsele bağlı olduğuna `girdi.sorular.GORSEL_SOZLERI` karar verir; bu tablo onun yön
+# sözleri dışındaki köklerini adlandırır, "saat" de eklenir (saat resmi).
+GONDERME_ADLARI = {
+    "grafik": ("grafi",),
+    "şekil": ("şekil", "şekl"),
+    "tablo": ("tablo",),
+    "çizelge": ("çizelge",),
+    "resim": ("resim", "resm"),
+    "görsel": ("görsel",),
+    "sayı doğrusu": ("sayı doğrusu",),
+    "saat": ("saat",),
+}
+# Yön sözü ("aşağıdaki şekil") tek başınaysa yenide herhangi bir gönderme kalması yeter.
+YON_SOZLERI = ("aşağı", "yukarı", "yandaki")
+YON_ADI = "aşağıdaki"
+
+
+def _var_mi(kucuk: str, kokler: tuple[str, ...]) -> bool:
+    return any(re.search(r"(?<!\w)" + re.escape(k), kucuk) for k in kokler)
+
+
+def gonderme_sozleri(metin: str) -> list[str]:
+    """Metindeki görsel gönderme adları, tablo sırasıyla. Somut ad yoksa yön sözü "aşağıdaki"
+    olarak döner (yalnızca gönderme olduğunu gösterir)."""
+    kucuk = turkce_kucuk(metin)
+    adlar = [ad for ad, kokler in GONDERME_ADLARI.items() if _var_mi(kucuk, kokler)]
+    if not adlar and _var_mi(kucuk, YON_SOZLERI):
+        adlar = [YON_ADI]
+    return adlar

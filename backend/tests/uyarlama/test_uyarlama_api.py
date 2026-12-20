@@ -23,6 +23,8 @@ ALDI_GEREKCE = "İşlem değişti: asıl soruda 48 - 15 = 33, yeni hâlinde 48 +
 ASIL2 = "Bir sınıfta 12 kız ve 9 erkek öğrenci vardır. Sınıfta toplam kaç öğrenci vardır?"
 DOGRU2 = ["Bir sınıfta 12 kız öğrenci var.", "9 erkek öğrenci var.", "Sınıfta toplam kaç öğrenci var?"]
 ATLANAN = "Aşağıdaki şekilde kaç üçgen vardır?"
+GRAFIKLI = "Aşağıdaki grafiğe göre en çok satılan ay ile en az satılan ay arasındaki fark kaçtır?"
+GRAFIKLI_DOGRU = ["Grafiğe bak.", "En çok ve en az satılan ayı bul.", "Aradaki fark kaç?"]
 OGRENCI_ADI = "Deniz Örnekoğlu"
 
 
@@ -31,7 +33,7 @@ class SahteModel:
     sorular için uyarlama hep zaman aşımına uğrar."""
 
     def __init__(self) -> None:
-        self.uyarlamalar = {ASIL: DOGRU, ASIL2: DOGRU2}
+        self.uyarlamalar = {ASIL: DOGRU, ASIL2: DOGRU2, GRAFIKLI: GRAFIKLI_DOGRU}
         self.islemler = {
             ASIL: "48 - 15",
             " ".join(DOGRU): "48 - 15",
@@ -475,3 +477,36 @@ def test_es_zamanli_cagri_sayisi_ortamdan_ayarlanir(monkeypatch, deger, beklenen
     else:
         monkeypatch.setenv("UYARLAMA_ES_ZAMANLI", deger)
     assert hat.es_zamanli_sayisi() == beklenen
+
+
+# --- cevabı görsele bağlı soru (#58) -------------------------------------------
+
+
+def test_gorsele_bagli_soru_islem_cagrisi_olmadan_gecer(istemci, uygulama, ogretmen, sahte):
+    kagit_id, ogr, uk = _hazir(istemci, uygulama, ogretmen, [(GRAFIKLI, None, False)])
+
+    soru = uk["sorular"][0]
+    assert soru["durum"] == "gecti", soru["gerekce"]
+    assert soru["gerekce"] == "Cevap görsele bağlı, hesaplanmadı; metin denetlendi."
+    assert soru["denetim"]["islem"]["hesaplanmadi"] is True
+    assert soru["denetim"]["gonderme"]["gecti"] is True
+    assert [i for i in sahte.istekler if i.amac == "islem_cikarma"] == []
+    assert _uk(_sonuc(istemci, kagit_id), ogr)["durum"] == "onaya_hazir"
+
+
+def test_gorsele_bagli_soruda_grafik_silinen_duzeltme_durur_asli_kullan_gecer(
+    istemci, uygulama, ogretmen, sahte
+):
+    _, _, uk = _hazir(istemci, uygulama, ogretmen, [(GRAFIKLI, None, False)])
+    us_id = uk["sorular"][0]["id"]
+
+    soru = istemci.patch(
+        f"{API}/uyarlanmis-sorular/{us_id}", json={"cumleler": ["En çok ve en az satılan ayın farkı kaç?"]}
+    ).json()
+    assert soru["durum"] == "durduruldu"
+    assert soru["gerekce"] == 'Asıl metinde "grafik" geçiyor, yenisinde yok.'
+
+    asli = istemci.post(f"{API}/uyarlanmis-sorular/{us_id}/asli-kullan").json()
+    assert asli["durum"] == "gecti"
+    assert asli["denetim"]["cevap"]["hesaplanmadi"] is True
+    assert [i for i in sahte.istekler if i.amac == "islem_cikarma"] == []

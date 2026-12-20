@@ -6,10 +6,21 @@ from collections.abc import Sequence
 from fractions import Fraction
 
 from .ifade import GecersizIfade, ayni_islem, cevap_yaz, hesapla
-from .metin import KOSUL_GRUPLARI, cumlelere_bol, kelime_sayisi, kosullari_say, sayilari_bul
+from .metin import (
+    KOSUL_GRUPLARI,
+    YON_ADI,
+    cumlelere_bol,
+    gonderme_sozleri,
+    kelime_sayisi,
+    kosullari_say,
+    onculleri_bul,
+    sayilari_bul,
+)
 
 # Cümle uzunluğu soruyu durdurmaz; geçmezse yalnızca `gecti = false` döner.
 DURDURAN_KONTROLLER = ("sayilar", "islem", "cevap", "olumsuzluk_kosul", "siklar")
+
+HESAPLANMADI_NOTU = "Cevap görsele bağlı, hesaplanmadı; metin denetlendi."
 
 
 def denetle(
@@ -20,11 +31,18 @@ def denetle(
     siklar_asil: Sequence[str] | None,
     siklar_yeni: Sequence[str] | None,
     max_kelime: int,
+    *,
+    hesaplanamaz: bool = False,
 ) -> dict:
     """Uyarlanmış soru asıl soruyla aynı soru mu?
 
     `yeni_metin` cümle listesi (`cumleler`) ya da düz yazı olabilir.
     İşlemi çıkarılamayan metin için (`cozulebilir: false`) işlem `None` verilir.
+
+    `hesaplanamaz`: cevap metinden hesaplanamaz (görsele gönderme ya da öncül,
+    `girdi.sorular.cevap_hesaplanamaz_mi`). İşlem ve cevap karşılaştırılmaz, verilen
+    işlemler yok sayılır; onun yerine görsele göndermenin ve öncüllerin korunduğu
+    denetlenir (`gonderme`). Geçerse gerekçe cevabın hesaplanmadığını söyler.
 
     Dönüş: `denetim` (docs/11-ornek-json.md içindeki nesne), `durum`
     ("gecti" / "durduruldu"), `cevap` (yeni hâlin cevabı) ve `gerekce`.
@@ -33,7 +51,13 @@ def denetle(
     yeni_yazi = " ".join(cumleler)
 
     sayilar, sayi_gerekce = _sayi_kontrolu(asil_metin, yeni_yazi)
-    islem, cevap, islem_gerekce = _islem_ve_cevap_kontrolu(asil_islem, yeni_islem)
+    gonderme = None
+    if hesaplanamaz:
+        islem = {"gecti": True, "asil": None, "yeni": None, "hesaplanmadi": True}
+        cevap = {"gecti": True, "asil": None, "yeni": None, "hesaplanmadi": True}
+        gonderme, islem_gerekce = _gonderme_kontrolu(asil_metin, yeni_yazi)
+    else:
+        islem, cevap, islem_gerekce = _islem_ve_cevap_kontrolu(asil_islem, yeni_islem)
     kosul, kosul_gerekce = _kosul_kontrolu(asil_metin, yeni_yazi)
     siklar, sik_gerekce = _sik_kontrolu(siklar_asil, siklar_yeni)
     uzunluk, uzunluk_gerekce = _uzunluk_kontrolu(cumleler, max_kelime)
@@ -46,10 +70,16 @@ def denetle(
         "siklar": siklar,
         "cumle_uzunlugu": uzunluk,
     }
+    durduranlar = DURDURAN_KONTROLLER
+    if gonderme is not None:
+        denetim["gonderme"] = gonderme
+        durduranlar = (*DURDURAN_KONTROLLER, "gonderme")
     gerekceler = [
         g for g in (sayi_gerekce, islem_gerekce, kosul_gerekce, sik_gerekce, uzunluk_gerekce) if g
     ]
-    durdu = not all(denetim[ad]["gecti"] for ad in DURDURAN_KONTROLLER)
+    durdu = not all(denetim[ad]["gecti"] for ad in durduranlar)
+    if hesaplanamaz and not durdu:
+        gerekceler.insert(0, HESAPLANMADI_NOTU)
     return {
         "denetim": denetim,
         "durum": "durduruldu" if durdu else "gecti",
@@ -120,6 +150,31 @@ def _islem_ve_cevap_kontrolu(
     elif not cevap["gecti"]:
         gerekce = f"Cevap değişti: asıl soruda {cevap['asil']}, yeni hâlinde {cevap['yeni']}."
     return islem, cevap, gerekce
+
+
+def _gonderme_kontrolu(asil_metin: str, yeni_yazi: str) -> tuple[dict, str | None]:
+    """Görsele gönderme ve öncüller korunmuş mu? Görseli okumaz; yalnızca metne bakar."""
+    asil_soz, yeni_soz = gonderme_sozleri(asil_metin), gonderme_sozleri(yeni_yazi)
+    # Yalnızca yön sözü olan asıl metinde yenide herhangi bir gönderme kalması yeter.
+    eksik = [s for s in asil_soz if s not in yeni_soz and not (s == YON_ADI and yeni_soz)]
+    asil_oncul, yeni_oncul = onculleri_bul(asil_metin), onculleri_bul(yeni_yazi)
+    oncul_gecti = asil_oncul == yeni_oncul
+    gecti = not eksik and oncul_gecti
+    parcalar = []
+    if eksik:
+        parcalar.append(f"Asıl metinde {_tirnakla(eksik)} geçiyor, yenisinde yok.")
+    if not oncul_gecti:
+        parcalar.append(
+            f"Öncüller değişti: asıl soruda {_oncul_yaz(asil_oncul)}; yeni hâlinde {_oncul_yaz(yeni_oncul)}."
+        )
+    return (
+        {"gecti": gecti, "eksik": eksik, "asil_oncul": asil_oncul, "yeni_oncul": yeni_oncul},
+        " ".join(parcalar) or None,
+    )
+
+
+def _oncul_yaz(onculler: list[str]) -> str:
+    return ", ".join(onculler) if onculler else "öncül yok"
 
 
 def _kosul_kontrolu(asil_metin: str, yeni_yazi: str) -> tuple[dict, str | None]:

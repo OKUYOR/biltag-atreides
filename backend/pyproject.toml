@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi",
     "uvicorn",
-    "pydantic",
+    "pydantic>=2.11",  # Field(exclude_if=...)
     "sqlalchemy>=2.0",
     "httpx",
     "argon2-cffi",

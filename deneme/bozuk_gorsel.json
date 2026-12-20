@@ -1,0 +1,50 @@
+[
+  {
+    "id": "g01",
+    "sinif": 4,
+    "metin": "Aşağıdaki sütun grafiğinde bir fırında günlere göre satılan ekmek sayıları verilmiştir. Buna göre en çok satış yapılan gün ile en az satış yapılan gün arasındaki fark kaçtır?",
+    "siklar": null,
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["Grafikte bir fırının ekmek satışları var.", "En çok satılan günü bul.", "En az satılan günü bul.", "Aradaki fark kaçtır?"],
+      "siklar": null
+    },
+    "bozuk": {
+      "tur": "gonderme",
+      "cumleler": ["Bir fırında ekmek satılıyor.", "En çok satılan günü bul.", "En az satılan günü bul.", "Aradaki fark kaçtır?"],
+      "siklar": null
+    }
+  },
+  {
+    "id": "g02",
+    "sinif": 3,
+    "metin": "Aşağıdaki saatlerden biri sabah 7.45'i, diğeri akşamı göstermektedir. Sabahı gösteren saat hangisidir?",
+    "siklar": null,
+    "max_kelime": 8,
+    "dogru": {
+      "cumleler": ["Saatlere bak.", "Biri sabah 7.45'i gösteriyor.", "Diğeri akşamı gösteriyor.", "Sabahı gösteren saat hangisi?"],
+      "siklar": null
+    },
+    "bozuk": {
+      "tur": "sayi",
+      "cumleler": ["Saatlere bak.", "Biri sabah 8.45'i gösteriyor.", "Diğeri akşamı gösteriyor.", "Sabahı gösteren saat hangisi?"],
+      "siklar": null
+    }
+  },
+  {
+    "id": "g03",
+    "sinif": 4,
+    "metin": "I. 36 çift sayıdır. II. 25 tek sayıdır. III. 18 tek sayıdır. Yukarıdaki ifadelerden hangileri doğrudur?",
+    "siklar": ["A) Yalnız I", "B) I ve II", "C) II ve III", "D) I, II ve III"],
+    "max_kelime": 10,
+    "dogru": {
+      "cumleler": ["I. 36 çift sayıdır.", "II. 25 tek sayıdır.", "III. 18 tek sayıdır.", "Yukarıdakilerden hangileri doğru?"],
+      "siklar": ["A) Yalnız I", "B) I ve II", "C) II ve III", "D) I, II ve III"]
+    },
+    "bozuk": {
+      "tur": "oncul",
+      "cumleler": ["I. 36 çift sayıdır.", "II. 25 tek sayıdır.", "Yukarıdakilerden hangileri doğru?"],
+      "siklar": ["A) Yalnız I", "B) I ve II", "C) II ve III", "D) I, II ve III"]
+    }
+  }
+]
