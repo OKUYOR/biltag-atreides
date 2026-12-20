@@ -24,6 +24,29 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  # Demo verisini sıfırlar: kayıtları, yüklenen kâğıtları ve BEP dosyalarını siler, internetsiz
+  # demo kaydını (llm_kayit*.json) bırakır, uydurma öğretmen ve iki öğrenciyi yeniden ekler.
+  # Yalnızca elle çalışır (docs/demo-akisi.md):
+  #   docker compose stop backend && docker compose run --rm sifirla && docker compose up -d
+  sifirla:
+    profiles: ["arac"]
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      VERI_KLASORU: /veri
+    volumes:
+      - veri:/veri
+      - ./deneme/ornek_veri.py:/arac/ornek_veri.py:ro
+    command:
+      - sh
+      - -c
+      - >-
+        if [ -z "$${BEP_SIFRE_ANAHTARI}" ]; then
+        echo "BEP_SIFRE_ANAHTARI tanımlı değil (.env); hiçbir şey silinmedi." >&2; exit 1; fi;
+        rm -rf /veri/bep.sqlite3 /veri/bep.sqlite3-journal /veri/bep.sqlite3-wal /veri/bep.sqlite3-shm /veri/ozgun /veri/bep && python /arac/ornek_veri.py
+
   web:
     build: ./web
     ports:
