@@ -311,3 +311,41 @@ def test_ogrenci_adi_sinifi_ve_bep_metni_hicbir_istekte_yoktur():
         assert "Örnekoğlu" not in giden
         assert ogrenci["bep"] not in giden
         assert "sinif" not in giden
+
+
+# --- cevabı görsele bağlı soru (#58) -------------------------------------------
+
+GRAFIKLI = "Aşağıdaki grafiğe göre en çok satılan ay ile en az satılan ay arasındaki fark kaçtır?"
+GRAFIKLI_DOGRU = ["Grafiğe bak.", "En çok ve en az satılan ayı bul.", "Aradaki fark kaç?"]
+GRAFIKSIZ = ["En çok ve en az satılan ayı bul.", "Aradaki fark kaç?"]
+
+
+def test_gorsele_bagli_soruda_islem_cagrisi_gitmez_ve_soru_gecer():
+    sahte = SahteSaglayici([_cumleler(GRAFIKLI_DOGRU)])
+
+    sonuc = soru_uyarla(sahte, GRAFIKLI, None, 10, None, hesaplanamaz=True)
+
+    assert sonuc["durum"] == "gecti"
+    assert sonuc["denetim"]["cevap"]["hesaplanmadi"] is True
+    assert (sonuc["islem"], sonuc["cevap"]) == (None, None)
+    assert _islemler(sahte) == []
+
+
+def test_gorsel_gondermesi_silinince_gerekceyle_yeniden_uretilir():
+    sahte = SahteSaglayici([_cumleler(GRAFIKSIZ), _cumleler(GRAFIKLI_DOGRU)])
+
+    sonuc = soru_uyarla(sahte, GRAFIKLI, None, 10, None, hesaplanamaz=True)
+
+    assert (sonuc["durum"], sonuc["deneme"]) == ("gecti", 2)
+    ikinci = _uyarlamalar(sahte)[1]
+    assert 'Asıl metinde "grafik" geçiyor, yenisinde yok.' in _giden_metin(ikinci)
+    assert _islemler(sahte) == []
+
+
+def test_gorsel_gondermesi_hep_silinirse_soru_durur():
+    sahte = SahteSaglayici([_cumleler(GRAFIKSIZ)] * 3)
+
+    sonuc = soru_uyarla(sahte, GRAFIKLI, None, 10, None, hesaplanamaz=True)
+
+    assert (sonuc["durum"], sonuc["deneme"]) == ("durduruldu", 3)
+    assert sonuc["gerekce"] == 'Asıl metinde "grafik" geçiyor, yenisinde yok.'

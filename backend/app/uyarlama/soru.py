@@ -113,8 +113,13 @@ def soru_uyarla(
     siklar: Sequence[str] | None,
     max_kelime: int,
     asil_islem: str | None,
+    *,
+    hesaplanamaz: bool = False,
 ) -> dict:
     """Soruyu uyarlar, denetler, gerekirse gerekçeyle en çok 2 kez yeniden üretir.
+
+    `hesaplanamaz`: cevap görsele bağlı (#58). Yeni metnin işlemi çıkarılmaz (çağrı gitmez),
+    denetim metnin korunduğuna bakar; durursa gerekçeyle yeniden üretilir.
 
     `asil_islem` asıl metnin işlemidir; soru başına bir kez `islem_cikar(...).ifade` ile
     çıkarılır ve her öğrenci için aynı kalır. Zaman aşımı ve geçersiz yanıt bir deneme
@@ -124,7 +129,7 @@ def soru_uyarla(
     (uyarlanmış soru nesnesinin bu alanları, bölüm 4-5) ve modelin hata kayıtları `hatalar`.
     Hiç yanıt alınamazsa `cumleler` ve `denetim` `None` olur, soru "Üretilemedi" gerekçesiyle durur.
     """
-    asil_kullanilir = _hesaplanir(asil_islem)
+    asil_kullanilir = hesaplanamaz or _hesaplanir(asil_islem)
     hatalar: list[str] = []
     gerekce: str | None = None
     secilen: dict | None = None
@@ -137,14 +142,18 @@ def soru_uyarla(
             hatalar.append(f"{deneme}. deneme, uyarlama: {hata}")
             continue
 
-        yeni_islem_hatasi = False
-        try:
-            yeni_islem = islem_cikar(saglayici, " ".join(cumleler)).ifade
-        except (LlmZamanAsimi, LlmGecersizYanit) as hata:
-            hatalar.append(f"{deneme}. deneme, işlem çıkarma: {hata}")
-            yeni_islem, yeni_islem_hatasi = None, True
+        yeni_islem, yeni_islem_hatasi = None, False
+        if not hesaplanamaz:
+            try:
+                yeni_islem = islem_cikar(saglayici, " ".join(cumleler)).ifade
+            except (LlmZamanAsimi, LlmGecersizYanit) as hata:
+                hatalar.append(f"{deneme}. deneme, işlem çıkarma: {hata}")
+                yeni_islem_hatasi = True
 
-        sonuc = denetle(soru_metni, asil_islem, cumleler, yeni_islem, siklar, siklar, max_kelime)
+        sonuc = denetle(
+            soru_metni, asil_islem, cumleler, yeni_islem, siklar, siklar, max_kelime,
+            hesaplanamaz=hesaplanamaz,
+        )
         aday = {"cumleler": cumleler, "islem": yeni_islem, **sonuc}
         if sonuc["durum"] == "gecti" and sonuc["denetim"]["cumle_uzunlugu"]["gecti"]:
             return _sonuc(aday, deneme, hatalar)
@@ -153,7 +162,7 @@ def soru_uyarla(
         if secilen is None or aday["durum"] == "gecti" or secilen["durum"] != "gecti":
             secilen = aday
         if not asil_kullanilir:
-            break  # asıl işlem yokken yeniden üretim sonucu değiştirmez
+            break  # asıl işlem yokken yeniden üretim sonucu değiştirmez (görsele bağlı soru hariç)
         # Geçici hatanın gerekçesi modele yol göstermez; yalnızca denetim gerekçesi gider.
         gerekce = None if yeni_islem_hatasi else sonuc["gerekce"]
 
