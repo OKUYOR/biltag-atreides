@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -39,6 +39,18 @@ async function uyarlanmisKagit() {
   return kagit.id;
 }
 
+test("dosya sürüklenip bırakılır; desteklenmeyen tür alınmaz", async () => {
+  render(<YeniKagit />);
+  const alan = await screen.findByRole("region", { name: "Kâğıt dosyası" });
+  const birak = (ad: string) => fireEvent.drop(alan, { dataTransfer: { types: ["Files"], files: [new File(["x"], ad)] } });
+  birak("notlar.txt");
+  expect(screen.getByRole("alert").textContent).toContain("Yalnızca JPG, PNG, WebP, PDF veya Word");
+  expect(screen.queryByText("Seçildi")).toBeNull();
+  birak("kagit.PNG");
+  expect(screen.getByText("kagit.PNG")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("yükle, metni onayla, karşılaştır, onayla akışı tıklanarak biter", async () => {
   const k = userEvent.setup();
   render(<YeniKagit />);
@@ -47,9 +59,9 @@ test("yükle, metni onayla, karşılaştır, onayla akışı tıklanarak biter",
 
   const kamera = screen.getByLabelText<HTMLInputElement>("Fotoğraf çek");
   expect([kamera.type, kamera.getAttribute("capture")]).toEqual(["file", "environment"]);
-  // Hazır görsel galeriden veya bilgisayardan seçilir: kamera zorlanmaz.
-  const gorsel = screen.getByLabelText<HTMLInputElement>("Görsel seç");
-  expect([gorsel.accept, gorsel.getAttribute("capture")]).toEqual(["image/jpeg,image/png,image/webp", null]);
+  // Diğer her şey tek alandan seçilir: kamera zorlanmaz.
+  const alan = screen.getByLabelText<HTMLInputElement>(/sürükleyin/);
+  expect([alan.accept, alan.getAttribute("capture")]).toEqual([".pdf,.docx,.jpg,.jpeg,.png,.webp", null]);
   await k.upload(kamera, new File(["x"], "kagit.jpg", { type: "image/jpeg" }));
   await k.click(await screen.findByRole("checkbox", { name: /Öğrenci A/ }));
   await k.click(screen.getByRole("checkbox", { name: /Öğrenci B/ }));

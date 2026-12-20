@@ -24,7 +24,7 @@ Jüri "başka bir kâğıtla dener misiniz?" derse aynı tarzda üç kâğıt da
 ## Önceki akşam
 1. Sunum laptopunda `git pull && docker compose up --build`. `.env` içinde `BEP_SIFRE_ANAHTARI`, `ORNEK_PAROLA` ve EVREN değerleri dolu olsun ([Kurulum](kurulum.md)). EVREN anahtarının son kullanma tarihine bakın.
 2. **Kayıt.** `.env` içine `LLM_KAYIT_DOSYASI=/veri/llm_kayit.json` yazın, `docker compose up -d --force-recreate backend`.
-3. Demo verisini sıfırlayın (aşağıdaki komut), sonra demoyu bir kez **PDF ile** yapın: laptoptan "PDF veya Word seç" ile `docs/demo/ozgun-kagit.pdf`, metne dokunmadan onay, iki öğrenci, ceviz sorusunda aşağıdaki cümleler, "Geri al", iki kâğıdı onaylama. İnternetsiz yedek yalnızca bu adımları oynatır.
+3. Demo verisini sıfırlayın (aşağıdaki komut), sonra demoyu bir kez **PDF ile** yapın: laptoptan `docs/demo/ozgun-kagit.pdf` dosyasını yükleme alanına bırakın (veya alana tıklayıp seçin), metne dokunmadan onay, iki öğrenci, ceviz sorusunda aşağıdaki cümleler, "Geri al", iki kâğıdı onaylama. İnternetsiz yedek yalnızca bu adımları oynatır.
 4. Telefondan da bir kez baştan sona deneyin: `http://<laptop IP>:3000`, fotoğraf çek ([Telefondan bağlanma](kurulum.md#telefondan-bağlanma)).
 5. Demo videosunu çekin; laptopa, telefona ve USB belleğe koyun.
 

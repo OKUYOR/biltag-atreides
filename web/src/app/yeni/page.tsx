@@ -6,18 +6,20 @@ import { gecici } from "@/api/hata";
 import { apiAl } from "@/api/istemci";
 import { AltCubuk, EkranBasligi, GeriBaglantisi } from "@/arayuz/Ekran";
 import { OgrenciSecimi } from "@/arayuz/OgrenciSecimi";
-import { Simge, type SimgeAdi } from "@/arayuz/Simge";
-import { ALAN, Dugme, Hata, SINIFLAR, Yukleniyor, hataMetni } from "@/arayuz/parcalar";
+import { Simge } from "@/arayuz/Simge";
+import { ALAN, Dugme, Hata, SINIFLAR, Yukleniyor, dugmeSinifi, hataMetni } from "@/arayuz/parcalar";
 import { useVeri } from "@/arayuz/useVeri";
 import { metinYolu } from "@/arayuz/yollar";
 
 const BOLUM = "text-[15px] font-semibold";
 const ETIKET = "block min-w-0 text-xs font-medium text-ikincil";
+const KABUL = ".pdf,.docx,.jpg,.jpeg,.png,.webp";
 
 export default function YeniKagit() {
   const yonlendir = useRouter();
   const { veri, hata, yenile } = useVeri((api) => api.ogrenciler(), "ogrenciler");
   const [dosya, setDosya] = useState<File | null>(null);
+  const [ustunde, setUstunde] = useState(false);
   const [baslik, setBaslik] = useState("Matematik kâğıdı");
   const [sinif, setSinif] = useState<number | null>(null);
   const [secili, setSecili] = useState<string[]>([]);
@@ -25,6 +27,13 @@ export default function YeniKagit() {
   const [tekrarlanabilir, setTekrarlanabilir] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const [gidiyor, setGidiyor] = useState(false);
+
+  // Bırakılan dosya `accept` süzgecinden geçmez; tür burada denetlenir.
+  const birak = (d: File) => {
+    const uygun = KABUL.split(",").some((uzanti) => d.name.toLowerCase().endsWith(uzanti));
+    setUyari(uygun ? null : "Yalnızca JPG, PNG, WebP, PDF veya Word (.docx) dosyası yüklenebilir.");
+    if (uygun) setDosya(d);
+  };
 
   // Sınıf seçilmediyse işaretlenen ilk öğrencinin sınıfı gelir.
   const sinifDegeri = sinif ?? veri?.ogrenciler.find((o) => o.id === secili[0])?.sinif ?? null;
@@ -50,15 +59,50 @@ export default function YeniKagit() {
   return (
     <main className="flex flex-1 flex-col">
       <EkranBasligi ust="Adım 1 / 4" baslik="Kâğıt yükle" aciklama="Boş matematik kâğıdınızı ekleyin, ardından öğrencilerinizi seçin." />
-      <form ref={form} onSubmit={(o) => void gonder(o)} className="flex flex-1 flex-col" noValidate>
+      <form
+        ref={form}
+        onSubmit={(o) => void gonder(o)}
+        // Dosya formun neresine bırakılırsa bırakılsın alınır; tarayıcı dosyayı açıp sayfadan çıkmaz.
+        onDragOver={(o) => {
+          if (!o.dataTransfer.types.includes("Files")) return;
+          o.preventDefault();
+          setUstunde(true);
+        }}
+        onDragLeave={(o) => { if (!o.currentTarget.contains(o.relatedTarget as Node | null)) setUstunde(false); }}
+        onDrop={(o) => {
+          if (!o.dataTransfer.types.includes("Files")) return;
+          o.preventDefault();
+          setUstunde(false);
+          const birakilan = o.dataTransfer.files[0];
+          if (birakilan && !gidiyor) birak(birakilan);
+        }}
+        className="flex flex-1 flex-col"
+        noValidate
+      >
         <div className="kap pb-8">
           <div className="flex max-w-xl flex-col gap-6">
             <section aria-label="Kâğıt dosyası" className="flex flex-col gap-2.5">
               <h2 className={BOLUM}>Kâğıdı ekle</h2>
-              <div className="grid grid-cols-3 gap-2.5">
-                <DosyaSecici etiket="Fotoğraf çek" simge="kamera" kabul="image/jpeg,image/png,image/webp" kamera sec={setDosya} />
-                <DosyaSecici etiket="Görsel seç" simge="gorsel" kabul="image/jpeg,image/png,image/webp" sec={setDosya} />
-                <DosyaSecici etiket="PDF veya Word seç" simge="belge-yukle" kabul=".pdf,.docx" sec={setDosya} />
+              <label className={`flex min-h-[180px] cursor-pointer flex-col items-center justify-center gap-3 rounded-[15px] border-2 border-dashed px-4 py-6 text-center hover:border-birincil has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil ${ustunde ? "border-birincil bg-birincil-zemin" : "border-cizgi-guclu bg-yuzey"}`}>
+                <span className="grid size-11 place-items-center rounded-[11px] bg-birincil-zemin"><Simge ad="belge-yukle" /></span>
+                <span className="text-[15px] font-semibold">
+                  {ustunde ? "Bırakın, dosya eklensin" : (
+                    <>
+                      <span className="pointer-coarse:hidden">Dosyayı buraya sürükleyin veya tıklayıp seçin</span>
+                      <span className="hidden pointer-coarse:inline">Dosya seçmek için dokunun</span>
+                    </>
+                  )}
+                </span>
+                <span className="text-xs text-ikincil">JPG, PNG, WebP, PDF veya Word (.docx)</span>
+                <DosyaGirdisi kabul={KABUL} sec={setDosya} />
+              </label>
+              {/* Kamera yalnızca dokunmatik cihazda ayrı düğmedir; bilgisayarda dosya penceresinden farkı yoktur. */}
+              <div className="hidden pointer-coarse:block">
+                <label className={`${dugmeSinifi("yan")} relative w-full cursor-pointer justify-center has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil`}>
+                  <Simge ad="kamera" />
+                  Fotoğraf çek
+                  <DosyaGirdisi kabul="image/jpeg,image/png,image/webp" kamera sec={setDosya} />
+                </label>
               </div>
               <div aria-live="polite">
                 {dosya ? (
@@ -72,7 +116,7 @@ export default function YeniKagit() {
                       <Simge ad="carpi" />
                     </button>
                   </div>
-                ) : <p className="text-[13px] text-ikincil">Boş kâğıdın fotoğrafı, PDF veya Word dosyası.</p>}
+                ) : null}
               </div>
             </section>
 
@@ -113,23 +157,19 @@ export default function YeniKagit() {
 }
 
 /** `kamera`: telefonda doğrudan kamerayı açar (canlı kamera erişimi HTTPS isterdi). */
-function DosyaSecici({ etiket, simge, kabul, kamera, sec }: { etiket: string; simge: SimgeAdi; kabul: string; kamera?: boolean; sec: (d: File) => void }) {
+function DosyaGirdisi({ kabul, kamera, sec }: { kabul: string; kamera?: boolean; sec: (d: File) => void }) {
   return (
-    <label className="miknatis kart relative flex min-h-[100px] cursor-pointer flex-col items-center justify-center gap-[9px] px-2 py-3 text-center text-xs font-semibold hover:border-birincil has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-birincil">
-      <span className="grid size-9 place-items-center rounded-[9px] bg-birincil-zemin"><Simge ad={simge} /></span>
-      {etiket}
-      <input
-        type="file"
-        accept={kabul}
-        capture={kamera ? "environment" : undefined}
-        className="sr-only"
-        onChange={(o) => {
-          const secilen = o.target.files?.[0];
-          if (secilen) sec(secilen);
-          // Aynı dosya kaldırıldıktan sonra yeniden seçilebilsin.
-          o.target.value = "";
-        }}
-      />
-    </label>
+    <input
+      type="file"
+      accept={kabul}
+      capture={kamera ? "environment" : undefined}
+      className="sr-only"
+      onChange={(o) => {
+        const secilen = o.target.files?.[0];
+        if (secilen) sec(secilen);
+        // Aynı dosya kaldırıldıktan sonra yeniden seçilebilsin.
+        o.target.value = "";
+      }}
+    />
   );
 }
