@@ -114,6 +114,13 @@ def test_kesirli_soru_elle_kontrole_duser():
     assert sonuc.sorular[0].elle_kontrol is True
 
 
+def test_alt_alta_kesirden_kalan_kopuk_ekli_soru_elle_kontrole_duser():
+    """Alt alta yazilmis kesir metin katmaninda "3 'ü" gibi kopuk ek birakir; metin bozuk okunur."""
+    tasarim = SayfaTasarimi(yazilar=[Yazi(20, 40, "1. 40 kişilik sınıfın 3 'ü basketbola gidiyor.", 12)])
+    sonuc, _ = _coz([tasarim])
+    assert sonuc.sorular[0].elle_kontrol is True
+
+
 def test_soru_bulunamazsa_bos_liste():
     tasarim = SayfaTasarimi(yazilar=[Yazi(20, 40, "Aşağıdaki işlemleri yapınız", 12)])
     sonuc, sayfalar = _coz([tasarim])

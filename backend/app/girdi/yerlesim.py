@@ -777,7 +777,7 @@ def sayfalari_coz(sayfalar: list[HamSayfa]) -> OkumaSonucu:
     sonuc_sorular: list[BulunanSoru] = []
     for sira, soru in enumerate(bulunan, start=1):
         metin = _soru_metni(soru)
-        elle = soru.elle_kontrol or not metin or kural.kesir_var_mi(metin)
+        elle = soru.elle_kontrol or not metin or kural.kesir_var_mi(metin) or kural.kopuk_ek_var_mi(metin)
         # Yaprak ancak butun satirlari bu sorunun metniyse soru parcasidir.
         soru_satirlari = {id(s) for s, _ in soru.satirlar}
         yapraklar = {id(y): y for _, y in soru.satirlar}

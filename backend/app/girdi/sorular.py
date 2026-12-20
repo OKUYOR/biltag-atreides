@@ -182,6 +182,18 @@ def kesir_var_mi(metin: str) -> bool:
     return _KESIR.search(metin) is not None
 
 
+# --- Kopuk ek -------------------------------------------------------------------------------
+
+# Kesmeyle baslayan, onunde kelime olmayan ek: " 'ü basketbol", " 'si voleybol". Ekin baglandigi
+# sayi veya kesir metinde yok (ayri kutuda, cizimde ya da alt alta yazilmis kesirde); metin
+# yeniden yazilirsa soru bozulur.
+_KOPUK_EK = re.compile(r"(?:^|\s)['‘’`]\w")
+
+
+def kopuk_ek_var_mi(metin: str) -> bool:
+    return _KOPUK_EK.search(metin) is not None
+
+
 # --- Cevabi metinden hesaplanamayan soru -----------------------------------------------------
 
 # Gorsele gonderme: cevap icin gereken sayilar gorselde durur. Kelime basi aranir (kucuk harfli
