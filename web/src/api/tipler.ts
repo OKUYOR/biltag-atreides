@@ -138,6 +138,8 @@ export interface Karsilastirma {
   gecti: boolean;
   asil: string | null;
   yeni: string | null;
+  /** Cevap görsele bağlı, karşılaştırma yapılmadı: `gecti` burada "doğru" demek değildir. */
+  hesaplanmadi?: boolean;
 }
 export interface Denetim {
   sayilar: { gecti: boolean; asil: string[]; yeni: string[] };
@@ -146,6 +148,8 @@ export interface Denetim {
   olumsuzluk_kosul: { gecti: boolean; eksik: string[]; fazla: string[] };
   siklar: { gecti: boolean };
   cumle_uzunlugu: { gecti: boolean; sinir: number; en_uzun: number };
+  /** Yalnızca cevabı hesaplanamayan soruda: görsele gönderme ve öncüller korundu mu. */
+  gonderme?: { gecti: boolean; eksik: string[]; asil_oncul: string[]; yeni_oncul: string[] };
 }
 export interface UyarlanmisSoru {
   id: string;
