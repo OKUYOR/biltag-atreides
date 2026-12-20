@@ -16,8 +16,8 @@ const SECENEKLER: [Sonuc, string][] = [["dogru", "Doğru"], ["yanlis", "Yanlış
 const BASLIK = "Nasıl geçti?";
 const ACIKLAMA = "Elinizdeki kâğıda bakıp işaretleyin.";
 /** "10'dan 8'e" ekleri. */
-const DAN = { 6: "6'dan", 8: "8'den", 10: "10'dan" } as const;
-const YA = { 6: "6'ya", 8: "8'e", 10: "10'a" } as const;
+const DAN = { 4: "4'ten", 6: "6'dan", 8: "8'den", 10: "10'dan", 12: "12'den" } as const;
+const YA = { 4: "4'e", 6: "6'ya", 8: "8'e", 10: "10'a", 12: "12'ye" } as const;
 
 export function Isaretle({ kagitId }: { kagitId: string }) {
   const { veri, hata, yenile } = useVeri((api) => Promise.all([api.kagit(kagitId), api.ogrenciler()]), kagitId);

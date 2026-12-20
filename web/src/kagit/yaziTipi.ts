@@ -15,4 +15,4 @@ export const yaziTipiSec = (ayar: Pick<Ayarlar, "yazi_tipi" | "opendyslexic">): 
 
 /** docs/05: kelime sınırı dışındaki ayarlar varsayılandan saparsa kâğıt sınıfınkinden farklı görünür. */
 export const farkliGorunur = (a: AyarIstegi) =>
-  a.yazi_tipi !== "arial" || a.punto !== 14 || a.renkli_hece || a.opendyslexic;
+  a.yazi_tipi !== "arial" || a.punto !== 14 || a.satir_araligi !== 1.5 || a.renkli_hece || a.opendyslexic;

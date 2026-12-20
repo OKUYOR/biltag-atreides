@@ -58,13 +58,13 @@ function satirlaraBol(metin: string, genislik: number, olc: (m: string) => numbe
 /** Her cümle yeni satırda başlar; metin, soru numarasının sağından hizalanır. */
 export function metniOlc(
   font: Font,
-  { etiket, cumleler, punto, genislik_mm }: { etiket: string; cumleler: string[]; punto: number; genislik_mm: number },
+  { etiket, cumleler, punto, genislik_mm, satir_araligi = SATIR_ARALIGI }: { etiket: string; cumleler: string[]; punto: number; genislik_mm: number; satir_araligi?: number },
 ): OlculmusMetin {
   const girinti = etiket ? metinGenisligi(font, `${etiket} `, punto) : 0;
   const satirlar = cumleler
     .flatMap((c) => satirlaraBol(c, genislik_mm - girinti, (m) => metinGenisligi(font, m, punto)))
     .map((metin) => ({ metin, x_mm: girinti }));
-  const satir_boyu_mm = punto * PUNTO_MM * SATIR_ARALIGI;
+  const satir_boyu_mm = punto * PUNTO_MM * satir_araligi;
   const em_mm = (punto * PUNTO_MM) / font.unitsPerEm;
   // Uzun harfli yazı tipinde (OpenDyslexic) son satırın kuyruğu satır boyunu aşar; payı eklenir.
   const tasma_mm = Math.max(0, (font.ascent - font.descent) * em_mm - satir_boyu_mm);

@@ -113,7 +113,7 @@ def _ornek(model: type[BaseModel]) -> dict[str, Any]:
     ("alan", "deger"),
     [
         ("max_kelime", 7),
-        ("max_kelime", 12),
+        ("max_kelime", 13),
         ("yazi_tipi", "comic_sans"),
         ("punto", 15),
         ("renkli_hece", "evet"),
@@ -125,14 +125,14 @@ def test_ayar_guncelleme_izinsiz_deger_reddedilir(alan: str, deger: Any):
         s.AyarGuncellemeIstegi.model_validate(veri)
 
 
-@pytest.mark.parametrize("deger", [6, 8, 10])
+@pytest.mark.parametrize("deger", [4, 6, 8, 10, 12])
 def test_ayar_guncelleme_izinli_max_kelime(deger: int):
     veri = _ornek(s.AyarGuncellemeIstegi) | {"max_kelime": deger}
     assert s.AyarGuncellemeIstegi.model_validate(veri).max_kelime == deger
 
 
-@pytest.mark.parametrize(("alan", "deger"), [("profil", "okuma_destegi"), ("satir_araligi", 2.0)])
-def test_ayar_guncellemede_profil_ve_satir_araligi_gonderilemez(alan: str, deger: Any):
+@pytest.mark.parametrize(("alan", "deger"), [("profil", "okuma_destegi"), ("satir_araligi", 1.0)])
+def test_ayar_guncellemede_profil_ve_dar_satir_araligi_gonderilemez(alan: str, deger: Any):
     veri = _ornek(s.AyarGuncellemeIstegi) | {alan: deger}
     with pytest.raises(ValidationError):
         s.AyarGuncellemeIstegi.model_validate(veri)

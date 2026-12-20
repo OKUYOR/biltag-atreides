@@ -72,9 +72,9 @@ test("seçilen öğrencilerin kâğıtları tek PDF'te, her birinin numarasıyla
 });
 
 test("görünüm uyarısı yalnızca kelime sınırı dışındaki ayarda çıkar", () => {
-  const varsayilan = { max_kelime: 10, yazi_tipi: "arial", punto: 14, renkli_hece: false, opendyslexic: false } as const;
+  const varsayilan = { max_kelime: 10, yazi_tipi: "arial", punto: 14, satir_araligi: 1.5, renkli_hece: false, opendyslexic: false } as const;
   expect(farkliGorunur(varsayilan)).toBe(false);
   expect(farkliGorunur({ ...varsayilan, max_kelime: 6 })).toBe(false);
-  for (const a of [{ yazi_tipi: "verdana" }, { punto: 16 }, { renkli_hece: true }, { opendyslexic: true }] as const)
+  for (const a of [{ yazi_tipi: "verdana" }, { punto: 16 }, { satir_araligi: 2 }, { renkli_hece: true }, { opendyslexic: true }] as const)
     expect(farkliGorunur({ ...varsayilan, ...a })).toBe(true);
 });

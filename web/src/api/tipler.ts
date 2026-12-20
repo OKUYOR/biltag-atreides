@@ -1,7 +1,7 @@
 // docs/11-ornek-json.md, bölüm 4-13. Alan eklemek veya değiştirmek gerekirse önce o belge değişir.
 
-export type Punto = 14 | 16;
-export type MaxKelime = 6 | 8 | 10;
+export type Punto = 14 | 16 | 18;
+export type MaxKelime = 4 | 6 | 8 | 10 | 12;
 export type YaziTipi = "arial" | "verdana";
 
 // ---- 7. Hata ----
@@ -29,10 +29,11 @@ export interface AyarIstegi {
   punto: Punto;
   renkli_hece: boolean;
   opendyslexic: boolean;
+  /** 1,5 veya 2. */
+  satir_araligi: number;
 }
 export interface Ayarlar extends AyarIstegi {
   profil: "okuma_destegi";
-  satir_araligi: number;
 }
 export interface BepBelgesi {
   dosya_adi: string;

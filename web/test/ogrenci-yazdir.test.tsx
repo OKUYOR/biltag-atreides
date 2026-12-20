@@ -107,7 +107,7 @@ test("öğrenci eklenir, ayarları seçilir; görünümü bozan ayar uyarır; ta
   render(<OgrenciDetayi ogrenciId={id} />);
   await screen.findByRole("heading", { name: "Öğrenci C" });
   const secili = () => screen.getAllByRole<HTMLInputElement>("radio").filter((r) => r.checked).map((r) => `${r.name}: ${r.labels![0]!.textContent}`);
-  expect(secili()).toEqual(["Cümlede en fazla kelime: 10", "Yazı tipi: Arial", "Punto: 14"]);
+  expect(secili()).toEqual(["Cümlede en fazla kelime: 10", "Yazı tipi: Arial", "Punto: 14", "Satır aralığı: 1,5"]);
   expect(screen.getAllByRole("switch").map((a) => `${a.getAttribute("aria-label")}: ${a.getAttribute("aria-checked")}`))
     .toEqual(["Renkli hece: false", "OpenDyslexic yazı tipi: false"]);
   expect(document.body.textContent).not.toMatch(/disleksi|tanı/i);
@@ -170,6 +170,19 @@ test("görüntülenen belge her zaman PDF türüyle açılır", async () => {
   asil(sekme as unknown as Window, new Blob(["<script></script>"], { type: "text/html" }));
   expect(olustur.mock.calls[0]![0].type).toBe("application/pdf");
   expect(sekme.location.href).toBe("blob:deneme");
+});
+
+test("ön ayar yalnızca alanları doldurur; düzey kaydedilmez, tanı yazmaz", async () => {
+  const k = userEvent.setup();
+  const kaydet = vi.spyOn(sahteApi, "ayarKaydet");
+  render(<OgrenciDetayi ogrenciId="ogr-a" />);
+  await k.click(await screen.findByRole("button", { name: "Çok destek" }));
+  expect(screen.getByRole("button", { name: /Çok destek/ }).getAttribute("aria-pressed")).toBe("true");
+  expect(document.body.textContent).not.toMatch(/disleksi/i);
+  await k.click(screen.getByRole("button", { name: "Kaydet" }));
+  await screen.findByText("Ayarlar kaydedildi.");
+  expect(kaydet.mock.calls[0]![1]).toEqual({ max_kelime: 6, yazi_tipi: "arial", punto: 18, satir_araligi: 2, renkli_hece: false, opendyslexic: false });
+  kaydet.mockRestore();
 });
 
 test("öğrenci ancak basılı tutulunca silinir, kâğıtları da gider", async () => {
