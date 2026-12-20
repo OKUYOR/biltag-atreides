@@ -176,6 +176,14 @@ def sekil_etiketi_mi(metin: str) -> bool:
     return _SEKIL_ETIKETI.fullmatch(metin.strip()) is not None
 
 
+# Sag kenardaki puan notu: "(10 puan)", "(5 P)", "10 puan".
+_PUAN_NOTU = re.compile(r"^\s*(?:\(\s*\d{1,3}\s*(?:puan|p)\.?\s*\)|\d{1,3}\s*puan)\s*[.!]?\s*$")
+
+
+def puan_notu_mu(metin: str) -> bool:
+    return _PUAN_NOTU.match(turkce_kucuk(metin)) is not None
+
+
 def cevap_alani_mi(metin: str) -> bool:
     """"Cevap: ....", "Islem:" gibi ogrencinin yazacagi yerin etiketi."""
 
