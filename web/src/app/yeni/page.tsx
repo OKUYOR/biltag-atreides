@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { gecici } from "@/api/hata";
 import { apiAl } from "@/api/istemci";
 import { AltCubuk, EkranBasligi, GeriBaglantisi } from "@/arayuz/Ekran";
@@ -28,12 +28,36 @@ export default function YeniKagit() {
   const form = useRef<HTMLFormElement>(null);
   const [gidiyor, setGidiyor] = useState(false);
 
-  // Bırakılan dosya `accept` süzgecinden geçmez; tür burada denetlenir.
-  const birak = (d: File) => {
-    const uygun = KABUL.split(",").some((uzanti) => d.name.toLowerCase().endsWith(uzanti));
-    setUyari(uygun ? null : "Yalnızca JPG, PNG, WebP, PDF veya Word (.docx) dosyası yüklenebilir.");
-    if (uygun) setDosya(d);
-  };
+  // Dosya sayfanın neresine bırakılırsa bırakılsın alınır; tarayıcı dosyayı açıp sayfadan çıkmaz.
+  useEffect(() => {
+    const dosyaMi = (o: DragEvent) => !!o.dataTransfer?.types.includes("Files");
+    const uzerinde = (o: DragEvent) => {
+      if (!dosyaMi(o)) return;
+      o.preventDefault();
+      setUstunde(true);
+    };
+    // `relatedTarget` yoksa sürükleme pencereden çıkmıştır.
+    const ayrildi = (o: DragEvent) => { if (!o.relatedTarget) setUstunde(false); };
+    const birakildi = (o: DragEvent) => {
+      if (!dosyaMi(o)) return;
+      o.preventDefault();
+      setUstunde(false);
+      const d = o.dataTransfer?.files[0];
+      if (!d || gidiyor) return;
+      // Bırakılan dosya `accept` süzgecinden geçmez; tür burada denetlenir.
+      const uygun = KABUL.split(",").some((uzanti) => d.name.toLowerCase().endsWith(uzanti));
+      setUyari(uygun ? null : "Yalnızca JPG, PNG, WebP, PDF veya Word (.docx) dosyası yüklenebilir.");
+      if (uygun) setDosya(d);
+    };
+    window.addEventListener("dragover", uzerinde);
+    window.addEventListener("dragleave", ayrildi);
+    window.addEventListener("drop", birakildi);
+    return () => {
+      window.removeEventListener("dragover", uzerinde);
+      window.removeEventListener("dragleave", ayrildi);
+      window.removeEventListener("drop", birakildi);
+    };
+  }, [gidiyor]);
 
   // Sınıf seçilmediyse işaretlenen ilk öğrencinin sınıfı gelir.
   const sinifDegeri = sinif ?? veri?.ogrenciler.find((o) => o.id === secili[0])?.sinif ?? null;
@@ -59,26 +83,7 @@ export default function YeniKagit() {
   return (
     <main className="flex flex-1 flex-col">
       <EkranBasligi ust="Adım 1 / 4" baslik="Kâğıt yükle" aciklama="Boş matematik kâğıdınızı ekleyin, ardından öğrencilerinizi seçin." />
-      <form
-        ref={form}
-        onSubmit={(o) => void gonder(o)}
-        // Dosya formun neresine bırakılırsa bırakılsın alınır; tarayıcı dosyayı açıp sayfadan çıkmaz.
-        onDragOver={(o) => {
-          if (!o.dataTransfer.types.includes("Files")) return;
-          o.preventDefault();
-          setUstunde(true);
-        }}
-        onDragLeave={(o) => { if (!o.currentTarget.contains(o.relatedTarget as Node | null)) setUstunde(false); }}
-        onDrop={(o) => {
-          if (!o.dataTransfer.types.includes("Files")) return;
-          o.preventDefault();
-          setUstunde(false);
-          const birakilan = o.dataTransfer.files[0];
-          if (birakilan && !gidiyor) birak(birakilan);
-        }}
-        className="flex flex-1 flex-col"
-        noValidate
-      >
+      <form ref={form} onSubmit={(o) => void gonder(o)} className="flex flex-1 flex-col" noValidate>
         <div className="kap pb-8">
           <div className="flex max-w-xl flex-col gap-6">
             <section aria-label="Kâğıt dosyası" className="flex flex-col gap-2.5">

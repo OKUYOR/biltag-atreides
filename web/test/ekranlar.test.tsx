@@ -46,6 +46,9 @@ test("dosya sürüklenip bırakılır; desteklenmeyen tür alınmaz", async () =
   birak("notlar.txt");
   expect(screen.getByRole("alert").textContent).toContain("Yalnızca JPG, PNG, WebP, PDF veya Word");
   expect(screen.queryByText("Seçildi")).toBeNull();
+  // Alanın dışına, örneğin başlığa bırakılan dosya da alınır.
+  const baslik = screen.getByRole("heading", { name: "Kâğıt yükle" });
+  expect(fireEvent.drop(baslik, { dataTransfer: { types: ["Files"], files: [] } })).toBe(false);
   birak("kagit.PNG");
   expect(screen.getByText("kagit.PNG")).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
