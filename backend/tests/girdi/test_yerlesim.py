@@ -462,11 +462,14 @@ def test_genis_araligin_ardindaki_ayri_oge_soru_metnine_katilmaz(sagdaki):
 
 def test_genis_araliktaki_cizim_yaziyi_birlestirmez():
     # "eder?" ile sagdaki yazi arasinda kucuk bir sekil var: iki yazi ayni satir degildir.
+    # Yazinin genisligi yazi tipine gore degisir (CI: DejaVu, Windows: Arial): konumlar olculur.
+    soru = Yazi(20, 40, "1. 5 ile 3 kaç eder?")
+    olcum = pdf_sayfalari(metinli_pdf([SayfaTasarimi(yazilar=[soru])]))[0]
+    son_mm = max(o.kutu.x1 for o in olcum.satirlar) * 25.4 / olcum.dpi
     tasarim = SayfaTasarimi(
-        yazilar=[Yazi(20, 40, "1. 5 ile 3 kaç eder?"), Yazi(72, 40, "Kutu")], sekiller=[Sekil(62, 39, 5, 5, 60)]
+        yazilar=[soru, Yazi(son_mm + 12.5, 40, "Kutu")], sekiller=[Sekil(son_mm + 5, 39, 3, 5, 60)]
     )
 
     sonuc, _ = _coz([tasarim])
 
-    assert "Kutu" not in sonuc.sorular[0].asil_metin
-
+    assert [s.asil_metin for s in sonuc.sorular] == ["5 ile 3 kaç eder?"]
