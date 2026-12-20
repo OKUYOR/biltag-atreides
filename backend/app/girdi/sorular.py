@@ -199,6 +199,15 @@ def kesir_var_mi(metin: str) -> bool:
 _KOPUK_EK = re.compile(r"(?:^|\s)['‘’`]\w")
 
 
+# Islecten sonra yan yana iki kisa sayi ("5×4 10"): OCR aradaki isleci (cogu zaman eksi) dusurmustur.
+# Uc basamakli gruplar ("+ 84 589") binlik yazimidir.
+_DUSEN_ISLEC = re.compile(r"[+×÷*]\s*\d{1,2}\s+\d{1,2}(?![\d.,])")
+
+
+def dusen_islec_var_mi(metin: str) -> bool:
+    return _DUSEN_ISLEC.search(metin) is not None
+
+
 def kopuk_ek_var_mi(metin: str) -> bool:
     return _KOPUK_EK.search(metin) is not None
 

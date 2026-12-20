@@ -112,3 +112,12 @@ def test_resimle_ayni_bloktaki_numara_dizideki_boslugu_doldurur():
 def test_sekil_kosesindeki_harf_soru_metnine_girmez():
     sonuc = yerlesim.sayfalari_coz([_sayfa([("1. Dikdortgeni adlandiriniz.", 200, 300), ("P", 220, 362)])])
     assert sonuc.sorular[0].asil_metin == "Dikdortgeni adlandiriniz."
+
+
+def test_ocr_isleci_dusurdugunde_soru_elle_kontrole_duser():
+    sonuc = yerlesim.sayfalari_coz([_sayfa([("1. 100 + 2 + 5x4 10 kac eder?", 200, 300)])])
+    assert not sonuc.sorular[0].elle_kontrol  # "x" harfi islec sayilmaz
+    sonuc = yerlesim.sayfalari_coz([_sayfa([("1. 100 + 2 + 7 10 kac eder?", 200, 300)])])
+    assert sonuc.sorular[0].elle_kontrol
+    assert not kural.dusen_islec_var_mi("12 + 84 589 kac eder")
+    assert kural.dusen_islec_var_mi("100 + 2 + 5×4 10")
