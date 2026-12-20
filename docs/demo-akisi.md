@@ -4,6 +4,16 @@ Senaryo: [UI-UX Rehberi](05-ui-ux-rehberi.md#demo-senaryosu-3-dakika). Kurulum: 
 
 Demo kâğıdı `docs/demo/ozgun-kagit.pdf`: okul başlığı, resim ve 3 soru (ceviz, elma, kalem). Basılı bir kopyası masada durur.
 
+Jüri "başka bir kâğıtla dener misiniz?" derse aynı tarzda üç kâğıt daha var. Okul adları ve sorular uydurmadır. Kâğıtlar `python docs/demo/kaynak/uret.py` ile yeniden üretilir.
+
+| Dosya | Sorular |
+|---|---|
+| `docs/demo/kagit-toplama-cikarma.pdf` | Otobüs, kumbara, manav, kütüphane |
+| `docs/demo/kagit-carpma-bolme.pdf` | Simit (bölme), tiyatro, kalem kutusu, bahçe |
+| `docs/demo/kagit-karisik.pdf` | Bilye ve kırtasiye (iki adımlı), kitap, çiçekçi |
+
+2026-12-20 ölçümü canlı EVREN ile, arayüz kullanılmadan doğrudan API üzerinden yapıldı. Her kâğıt hem PDF olarak hem de 200 dpi resme çevrilip OCR ile okutuldu, ikisi de iki öğrenciye uyarlandı. 24 soru, 48 uyarlamanın tamamı denetimden geçti. Uyarlama kâğıt başına 24–33 sn sürdü. Resimden okunan metin özgün metinle harfi harfine aynı çıktı. Gerçek telefon fotoğrafı bu kadar temiz değildir; o yüzden telefonla bir kez deneyin. Bu kâğıtlar internetsiz kayda girmez: kayıttan oynatma yalnızca `ozgun-kagit.pdf` ile çalışır.
+
 ## Roller
 | Rol | Kim | Ne yapar |
 |---|---|---|
